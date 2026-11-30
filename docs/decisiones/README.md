@@ -13,3 +13,4 @@ Se escribe una cuando la decisión afecta a más de un objetivo o es difícil de
 | 0005 | [Pantallas sin desplazamiento y revisión de la profesora](0005-sin-desplazamiento-y-revision-profesora.md) | Propuesta |
 | 0006 | [Cambiar o cancelar un solo día, avisos y plan B ordenado](0006-planificacion-por-dias-y-plan-b.md) | Propuesta |
 | 0007 | [La letra sale del perfil y las pantallas se encuadran](0007-letra-del-perfil-y-encuadre.md) | Propuesta |
+| 0008 | [Sesión con el colegio: «Mi horario» en dos pantallas, flechas a los lados y menos cosas](0008-sesion-con-el-colegio.md) | Propuesta |

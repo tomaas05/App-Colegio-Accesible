@@ -108,6 +108,11 @@ a.tarjeta:hover {
 .chip--no_realizable {
   border-style: dashed;
 }
+/* «Lo siguiente» (sesión con el colegio): la tarea o la clase más cercana cuando no hay
+   ninguna ahora. Mismo dibujo que «Ahora», con el borde discontinuo y otra palabra. */
+.chip--siguiente {
+  border-style: dashed;
+}
 .chip--vencida,
 .chip--tiempo_agotado {
   color: var(--error);
@@ -401,6 +406,81 @@ a.tarjeta:hover {
 .botones-tarea .boton--principal {
   width: 100%;
 }
+/* Sesión con el colegio: «Empezar» o «Terminar» y «No puedo hacerla», las dos opciones de la
+   tarea, son dos botones muy grandes, del mismo tamaño y uno al lado del otro, con su icono
+   encima del texto. «No puedo hacerla» va con el borde y el texto de aviso (--error, 4,9:1
+   sobre su fondo), así se distinguen sin depender solo del color: icono ✕ y texto. */
+.zona-botones--dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: var(--separacion);
+}
+.zona-botones--dos .botones-tarea,
+.zona-botones--dos .botones-tarea form {
+  height: 100%;
+}
+.boton--tarea {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em;
+  width: 100%;
+  height: 100%;
+  min-height: max(var(--toque-grande), 3.4em);
+  padding: 0.5rem 0.75rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+  border-width: 3px;
+  border-radius: var(--radio-tarjeta);
+}
+.boton--tarea .icono {
+  flex: none;
+  width: 1.5em; /* em: crece con la letra del perfil */
+  height: 1.5em;
+  stroke-width: 3;
+}
+.boton--no-puedo {
+  color: var(--error);
+  background: var(--error-fondo);
+  border-color: var(--error);
+}
+.boton--no-puedo:hover {
+  background: var(--blanco);
+}
+/* Móvil con letra grande: el icono al lado del texto, para que quepa el paso de la tarea.
+   Con la tarea en marcha y pasos por hacer, «Te faltan N pasos para poder terminar» ya lo dicen
+   «Paso 1 de 3» y las marcas de arriba: se sigue anunciando (zona aria-live), pero no se ve, y
+   «No puedo hacerla» ocupa todo el ancho. Así cabe el paso con la letra 24 (la de por defecto
+   desde la sesión con el colegio) en un móvil de 360 × 640. */
+@media (max-width: 30rem) {
+  html:is([data-letra="24"], [data-letra="32"]) .ejec--pasos .zona-botones--dos:has(.botones-tarea > .estado-grande) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .ejec--pasos .botones-tarea:has(> .estado-grande) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .boton--tarea {
+    flex-direction: row;
+    flex-wrap: wrap;
+    min-height: var(--toque-grande);
+    padding-inline: 0.4rem;
+    font-size: var(--letra-m);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .boton--tarea .icono {
+    width: 1.2em;
+    height: 1.2em;
+  }
+}
 /* Lo que dice la zona del botón cuando no hay botón («Podrás empezar a las…», «¡Hecha!»):
    grande y en una caja tranquila (no parece un botón: sin borde de píldora), en el mismo sitio
    donde aparecerá «Empezar» (acta del 19/11, c). */
@@ -509,7 +589,7 @@ a.tarjeta:hover {
 
 /* --- B08 · ¿Has terminado? --- */
 dialog.confirmar {
-  width: min(24rem, calc(100% - 2rem));
+  width: min(36rem, calc(100% - 2rem));
   padding: 1.25rem;
   color: var(--texto);
   background: var(--blanco);
@@ -543,6 +623,13 @@ dialog.confirmar::backdrop {
 }
 .fila-botones .boton {
   min-width: 6.5rem;
+}
+/* Los dos botones de la confirmación, grandes y del mismo ancho (sesión con el colegio). */
+.fila-botones > :is(form, .boton) {
+  flex: 1 1 10em;
+}
+.fila-botones .boton--tarea {
+  min-height: max(var(--toque-grande), 3em);
 }
 
 /* --- Temporizador de tarea en curso (HU-07-01) --- */
@@ -708,7 +795,7 @@ dialog.confirmar::backdrop {
 .tiempo__agotado-opciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: var(--separacion); /* 12 px entre botones (antes 7 px: se podía pulsar el de al lado) */
 }
 
 /* --- Tarea cancelada (HU-03-05): tachada y más clara; la etiqueta «✕ Cancelada» --- */
@@ -788,10 +875,6 @@ dialog.confirmar::backdrop {
  * En la tarea (B07): «No puedo hacerla» debajo del principal, más pequeño, y la nota de
  * que es una del plan B. B11: las actividades del plan B como tarjetas que se pulsan, en
  * columna en el móvil y en fila desde 48rem (la imagen arriba, como en la agenda). */
-.boton--no-puedo {
-  align-self: center;
-  margin-top: var(--separacion);
-}
 .ficha__plan-b {
   font-weight: 700;
   color: var(--petroleo);

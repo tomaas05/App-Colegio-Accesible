@@ -293,14 +293,16 @@ def pasos_en_pantalla(cliente, asignacion):
 
 
 def test_veo_la_lista_de_pasos_con_imagen_descripcion_y_estado(entra_lucia, hora, mochila):
-    """Prueba de aceptación 1, antes de empezar: todos pendientes y ninguno se puede pulsar."""
+    """Prueba de aceptación 1, antes de empezar: todos pendientes y ninguno se puede pulsar.
+
+    Sesión con el colegio: la etiqueta «Pendiente» ya no se ve (sin chip); solo se lee."""
     hora(9, 0)
     assert pasos_en_pantalla(entra_lucia, mochila) == [
         {
             "actual": False,
             "imagen": texto,
-            "texto": f"Paso {numero} {texto}",
-            "estado": "○ Pendiente",
+            "texto": f"Paso {numero} {texto} Pendiente",
+            "estado": "",
             "boton": None,
         }
         for numero, texto in enumerate(PASOS_MOCHILA, start=1)
@@ -315,7 +317,8 @@ def test_en_marcha_veo_en_que_paso_estoy_y_cuantos_me_quedan(
     hora(9, 5)
     en_pantalla = pasos_en_pantalla(entra_lucia, mochila)
     estados_vistos = [p["estado"] for p in en_pantalla]
-    assert estados_vistos == ["✓ Hecho", "▶ Ahora", "○ Pendiente", "○ Pendiente"]
+    # Sesión con el colegio: solo se ven «Hecho» y «Ahora»; «Pendiente» solo se lee.
+    assert estados_vistos == ["✓ Hecho", "▶ Ahora", "", ""]
     assert [p["actual"] for p in en_pantalla] == [False, True, False, False]
     # Un solo botón «Hecho», el del paso 2: no se puede saltar ninguno (prueba 3).
     assert [p["boton"] for p in en_pantalla] == [None, "Hecho, paso 2", None, None]
@@ -357,12 +360,16 @@ def test_al_hacer_el_ultimo_paso_aparece_terminar(entra_lucia, hora, mochila, pa
         entra_lucia.post(url_hecho(mochila, paso))
     html = entra_lucia.get(url_detalle(mochila)).content.decode()
     # Ni «Terminar» ni su ventana (la de «No puedo hacerla», HU-07-04, sí está).
-    assert "falta 1 paso" in html and ">Terminar<" not in html and 'id="confirmar-fin"' not in html
+    assert (
+        "falta 1 paso" in html
+        and "</span> Terminar</a>" not in html
+        and 'id="confirmar-fin"' not in html
+    )
 
     entra_lucia.post(url_hecho(mochila, pasos[-1]))
     html = entra_lucia.get(url_detalle(mochila)).content.decode()
     assert "Todos los pasos hechos" in html and "data-paso" not in html
-    assert ">Terminar<" in html and '<dialog class="confirmar"' in html
+    assert "</span> Terminar</a>" in html and '<dialog class="confirmar"' in html
     entra_lucia.post(reverse("agenda:terminar", args=[mochila.pk]))
     empezada.refresh_from_db()
     assert empezada.estado == EstadoEjecucion.HECHA
@@ -401,5 +408,5 @@ def test_una_tarea_sin_pasos_no_muestra_la_zona_de_pasos(entra_lucia, hora, luci
     regar = lucia.asignaciones.get(tarea__nombre="Regar las plantas")
     servicios.empezar(lucia, regar.pk, a_las(12, 5))
     html = entra_lucia.get(url_detalle(regar)).content.decode()
-    assert 'id="pasos"' not in html and ">Terminar<" in html
+    assert 'id="pasos"' not in html and "</span> Terminar</a>" in html
     assert Ejecucion.objects.get(asignacion=regar, fecha=timezone.localdate()).pasos.count() == 0

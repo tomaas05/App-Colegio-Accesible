@@ -45,8 +45,8 @@
         <div class="campo campo--casilla">{{ form.usa_lector_pantalla }} {{ form.usa_lector_pantalla.label_tag }}</div>
       </fieldset>
 
-      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso data-solo="estudiante" data-solo-metodo="imagenes"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
-        <legend>Sus 3 imágenes *</legend>
+      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso="{{ imagenes_por_contrasena }}" data-solo="estudiante" data-solo-metodo="imagenes"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
+        <legend>Sus {{ imagenes_por_contrasena }} imágenes *</legend>
         {% if form.imagenes.errors %}<p class="campo__error" id="id_imagenes_error">{{ form.imagenes.errors.0 }}</p>{% endif %}
         <ul class="losetas losetas--acceso" id="id_imagenes">
           {% for imagen in form.fields.imagenes.queryset %}
@@ -59,7 +59,7 @@
           </li>
           {% endfor %}
         </ul>
-        <p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 3.</p>
+        <p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de {{ imagenes_por_contrasena }}.</p>
       </fieldset>
 
       <fieldset class="parte parte--caja" data-solo="adulto">

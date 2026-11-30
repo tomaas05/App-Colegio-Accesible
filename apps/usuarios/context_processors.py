@@ -4,6 +4,7 @@ Sin efectos secundarios y sin consultas a la base de datos: solo lee `request.us
 (ya cargado por la sesión) y resuelve direcciones.
 """
 
+from .acceso import IMAGENES_POR_CONTRASENA
 from .navegacion import inicio_de, navegacion_de
 
 
@@ -13,7 +14,12 @@ def navegacion(request):
     El estudiante no tiene panel lateral: su pantalla tiene pocos elementos.
     """
     usuario = getattr(request, "user", None)
-    contexto = {"inicio_url": inicio_de(usuario), "nav_principal": None}
+    contexto = {
+        "inicio_url": inicio_de(usuario),
+        "nav_principal": None,
+        # Cuántas imágenes tiene la contraseña del estudiante (los textos y usuarios.js).
+        "imagenes_por_contrasena": IMAGENES_POR_CONTRASENA,
+    }
     if getattr(usuario, "is_authenticated", False) and not usuario.es_estudiante:
         # Con una contraseña temporal no hay a dónde ir: sin panel lateral (HU-01-02, B15).
         if not usuario.debe_cambiar_contrasena:

@@ -64,6 +64,8 @@ def test_antes_de_la_primera_no_hay_anterior_y_despues_de_la_ultima_no_hay_sigui
 
 
 def test_si_caben_todas_se_ven_todas(lucia):
+    lucia.perfil.max_tarjetas = 6  # por defecto son 3 desde la sesión con el colegio
+    lucia.perfil.save()
     agenda = servicios.agenda_del_dia(lucia, a_las(12, 5))  # 5 tareas, máximo 6
     assert len(agenda.visibles) == 5 and agenda.restantes == 0
 

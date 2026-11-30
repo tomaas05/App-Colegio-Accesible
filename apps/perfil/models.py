@@ -90,7 +90,7 @@ class CreacionTareas(models.TextChoices):
 
 
 class MetodoAcceso(models.TextChoices):
-    IMAGENES = "imagenes", "Tres imágenes"
+    IMAGENES = "imagenes", "Dos imágenes"
     CONTRASENA = "contrasena", "Contraseña de texto"
 
 
@@ -103,8 +103,9 @@ class Perfil(models.Model):
     tipo_letra = models.CharField(
         max_length=20, choices=TipoLetra.choices, default=TipoLetra.NUNITO
     )
+    # Sesión con el colegio: los tamaños por defecto, más grandes (letra 24 en lugar de 20).
     tamano_letra = models.PositiveSmallIntegerField(
-        "tamaño de letra", choices=TamanoLetra.choices, default=TamanoLetra.MEDIANA
+        "tamaño de letra", choices=TamanoLetra.choices, default=TamanoLetra.GRANDE
     )
     tamano_botones = models.PositiveSmallIntegerField(
         "tamaño de los botones", choices=TamanoBotones.choices, default=TamanoBotones.NORMAL
@@ -130,7 +131,8 @@ class Perfil(models.Model):
     max_tarjetas = models.PositiveSmallIntegerField(
         "máximo de tarjetas",
         choices=MaxTarjetas.choices,
-        default=MaxTarjetas.SEIS,
+        # Sesión con el colegio: por defecto muchas menos cosas en pantalla (antes 6).
+        default=MaxTarjetas.TRES,
         validators=[MinValueValidator(1), MaxValueValidator(6)],
     )
     tipo_temporizador = models.CharField(

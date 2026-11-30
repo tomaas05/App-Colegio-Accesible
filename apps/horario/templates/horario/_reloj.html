@@ -1,0 +1,18 @@
+{# Reloj de agujas con la franja de la clase resaltada (templatetags/reloj.py). Decorativo:  #}
+{# la hora escrita va al lado, oculta a la vista. Colores de tokens.css: la franja en      #}
+{# --verde (3:1 sobre blanco, 1.4.11) con borde --verde-oscuro; esfera, números y agujas en #}
+{# --petroleo y --texto.                                                                   #}
+{# Los números (12, 3, 6 y 9) solo se ven si el reloj es lo bastante grande para leerlos     #}
+{# con la letra del perfil (container query en horario.css); si no, quedan las marcas.     #}
+<span class="reloj-caja"><svg class="reloj-agujas" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+  <circle class="reloj-agujas__esfera" cx="{{ centro }}" cy="{{ centro }}" r="{{ radio }}"/>
+  <path class="reloj-agujas__franja" d="{{ franja }}"/>
+  {% for m in marcas %}<line class="reloj-agujas__marca{% if m.grande %} reloj-agujas__marca--grande{% endif %}" x1="{{ m.x1 }}" y1="{{ m.y1 }}" x2="{{ m.x2 }}" y2="{{ m.y2 }}"/>{% endfor %}
+  {% for n in numeros %}<text class="reloj-agujas__numero" x="{{ n.x }}" y="{{ n.y }}" text-anchor="middle" dominant-baseline="central" font-size="15">{{ n.n }}</text>{% endfor %}
+  {# Un halo del color del fondo debajo de cada aguja: se ve igual sobre la franja y fuera. #}
+  <line class="reloj-agujas__halo reloj-agujas__halo--horas" x1="{{ centro }}" y1="{{ centro }}" x2="{{ horas.x }}" y2="{{ horas.y }}"/>
+  <line class="reloj-agujas__halo" x1="{{ centro }}" y1="{{ centro }}" x2="{{ minutos.x }}" y2="{{ minutos.y }}"/>
+  <line class="reloj-agujas__aguja reloj-agujas__aguja--horas" x1="{{ centro }}" y1="{{ centro }}" x2="{{ horas.x }}" y2="{{ horas.y }}"/>
+  <line class="reloj-agujas__aguja reloj-agujas__aguja--minutos" x1="{{ centro }}" y1="{{ centro }}" x2="{{ minutos.x }}" y2="{{ minutos.y }}"/>
+  <circle class="reloj-agujas__eje" cx="{{ centro }}" cy="{{ centro }}" r="3.5"/>
+</svg></span>

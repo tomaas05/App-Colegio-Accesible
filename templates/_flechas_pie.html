@@ -1,0 +1,13 @@
+{# Las mismas flechas que _flecha_lado.html, para el móvil (sesión con el colegio). En      #}
+{# vertical no caben a los lados con la letra y los botones grandes del perfil, y arriba y   #}
+{# abajo de la lista costarían dos filas: van juntas al pie, ‹ a la izquierda y › a la       #}
+{# derecha, después de la lista (orden del DOM = visual = barrido). En la tableta y el       #}
+{# ordenador no se ven: se usan las de los lados. paginar.js las mueve todas a la vez.       #}
+{# Recibe: de (id de la lista). Delante, «Página 2 de 3» solo para el lector de pantalla (se  #}
+{# anuncia al pasar), fuera de las flechas para que se lea con las del pie y con las de los  #}
+{# lados.                                                                                     #}
+<div class="visualmente-oculto" data-paginador="{{ de }}" hidden><p data-pag-estado></p></div>
+<div class="flechas-pie" data-paginador="{{ de }}" hidden>
+  <button class="flecha-lado__boton" type="button" data-pag="-1" aria-label="Antes">{% include "_icono.html" with nombre="flecha-antes" only %}</button>
+  <button class="flecha-lado__boton" type="button" data-pag="1" aria-label="Después">{% include "_icono.html" with nombre="flecha-despues" only %}</button>
+</div>

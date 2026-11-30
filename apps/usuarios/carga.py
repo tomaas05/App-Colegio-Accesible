@@ -5,7 +5,7 @@ una fila mal no impide crear las demás, y se dice cuál es y por qué.
 
 Columnas (la primera fila son los nombres; da igual mayúsculas y tildes):
     nombre; apellidos; imagenes; contrasena
-- imagenes: 3 palabras de la rejilla separadas por espacios («perro sol flor»).
+- imagenes: 2 palabras de la rejilla separadas por espacios («perro sol»).
 - contrasena: su contraseña de texto, si no entra con imágenes.
 Una de las dos, no las dos. Separador «;» (el Excel en español) o «,».
 """
@@ -18,6 +18,7 @@ from django.db import transaction
 
 from apps.perfil.models import MetodoAcceso
 
+from .acceso import IMAGENES_POR_CONTRASENA
 from .forms import CrearCuentaForm
 from .models import ImagenAcceso, Rol
 from .texto import normalizar
@@ -26,7 +27,7 @@ MAXIMO_FILAS = 500
 COLUMNAS = ["nombre", "apellidos", "imagenes", "contrasena"]
 PLANTILLA = (
     "nombre;apellidos;imagenes;contrasena\r\n"
-    "Lucía;García Pérez;perro sol flor;\r\n"
+    "Lucía;García Pérez;perro sol;\r\n"
     "Mateo;López Ruiz;;mateo2026\r\n"
 )
 
@@ -103,7 +104,9 @@ def cargar_lista(archivo, clase):
             )
             continue
         if not palabras and not contrasena:
-            resultado.errores.append((numero, nombre, "Pon sus 3 imágenes o su contraseña."))
+            resultado.errores.append(
+                (numero, nombre, f"Pon sus {IMAGENES_POR_CONTRASENA} imágenes o su contraseña.")
+            )
             continue
         desconocidas = [p for p in palabras if normalizar(p) not in imagenes_por_palabra]
         if desconocidas:

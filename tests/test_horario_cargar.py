@@ -135,8 +135,9 @@ def test_pa1_un_dia_que_no_es_lectivo_ensena_otro(client, datos):
 
 
 def test_mi_horario_marca_el_dia_de_hoy_y_no_repite_el_dia_elegido(client, datos, monkeypatch):
-    """Revisión de la rama correcciones-profesora: junto a los botones de los días salía otra
-    vez la forma y el nombre del día elegido. Ahora «hoy» va en el botón de su día."""
+    """Sesión con el colegio: «Mi horario» tiene dos pantallas. En la de los días, solo las
+    formas del colegio (sin el nombre escrito) y hoy marcado; en la de un día, el día en el
+    título (con su forma) y la frase de por dónde vamos, sin los botones de los días."""
     miercoles = date(2026, 11, 18)
     from datetime import datetime, time
 
@@ -148,21 +149,22 @@ def test_mi_horario_marca_el_dia_de_hoy_y_no_repite_el_dia_elegido(client, datos
     monkeypatch.setattr(horario, "ahora", lambda: a_las_diez)
     client.force_login(Estudiante.objects.get(codigo_estudiante="A01").usuario)
 
-    html = client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
-    # «hoy» está una sola vez y en el botón del miércoles, aunque se mire el lunes.
-    assert html.count('class="mi-horario__dia-hoy"') == 1
-    boton_hoy = html.split('class="mi-horario__dia-hoy"')[0].rsplit("<li>", 1)[1]
-    assert 'href="?dia=3"' in boton_hoy and "aria-current" not in boton_hoy
-    # El título del día elegido ya no repite la forma con la letra.
-    titulo = html.split('id="dia-titulo">')[1].split("</h2>")[0]
-    assert titulo.strip().startswith("Lunes") and "dia-forma" not in titulo
-    # Retrospectiva del 19/11: dice por dónde vamos (en el móvil, junto al título).
-    assert "ya ha pasado" in titulo and "Ya ha pasado. Hoy es miércoles." in html
+    dias = client.get(reverse("horario:mi_horario")).content.decode()
+    # Hoy, una sola vez y en el miércoles: aria-current, la flecha y «, hoy» para el lector.
+    assert dias.count('aria-current="date"') == 1
+    hoy = dias.split('aria-current="date"')[0].rsplit("<li>", 1)[1]
+    assert 'href="?dia=3"' in hoy and "dia-elegir--hoy" in hoy
+    assert '<span class="visualmente-oculto">Miércoles, hoy</span>' in dias
+    # Solo los iconos a la vista: el nombre de cada día es texto oculto (se sigue leyendo).
+    for nombre in ("Lunes", "Martes", "Jueves", "Viernes"):
+        assert f'<span class="visualmente-oculto">{nombre}</span>' in dias
+    assert dias.count('class="dia-forma dia-forma--') == 5 + 1  # los 5 días y la barra
 
-    # Mirando el día de hoy, el título lo dice (es lo que se ve en el móvil).
-    html = client.get(reverse("horario:mi_horario")).content.decode()
-    titulo = html.split('id="dia-titulo">')[1].split("</h2>")[0]
-    assert "Miércoles" in titulo and "Hoy" in titulo
+    lunes = client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
+    assert 'class="dia-elegir' not in lunes and "mi-horario__dia" not in lunes
+    titulo = lunes.split('<h1 id="titulo">')[1].split("</h1>")[0]
+    assert "dia-forma--1" in titulo and "Lunes" in titulo
+    assert "Ya ha pasado. Hoy es miércoles." in lunes
 
 
 # --- PA2: las franjas son las mismas para todo el centro y todos los días ---
@@ -285,7 +287,7 @@ def test_pa4_el_estudiante_tambien_ve_imagen_y_nombre(client, ptval1):
     html = client.get(reverse("horario:mi_horario"), {"dia": 2}).content.decode()
     for c in HorarioClase.objects.filter(clase=ptval1, dia_semana=2).select_related("asignatura"):
         assert c.asignatura.imagen.url in html
-        assert f'<b class="tarjeta__nombre">{c.asignatura.nombre}</b>' in html
+        assert f'<b class="clase__nombre">{c.asignatura.nombre}</b>' in html
 
 
 # --- PA5: fuera de las franjas del horario, el familiar puede crear tareas para casa ---

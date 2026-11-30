@@ -95,23 +95,31 @@ def cargar_horario(request):
 @estudiante_requerido
 @require_GET
 def mi_horario(request):
-    """El estudiante ve el horario de su clase (PA1 y PA4), un día cada vez.
-
-    Por defecto, hoy (o el lunes si es fin de semana); ?dia=1…5 para otro día.
+    """El estudiante ve el horario de su clase (PA1 y PA4), en dos pantallas (sesión con el
+    colegio): sin ?dia, los días de lunes a viernes, solo con su forma (es donde entra al
+    iniciar sesión); con ?dia=1…5, el horario de ese día.
     """
     ahora = servicios.ahora()
     hoy = ahora.isoweekday()
-    dia = servicios.dia_por_defecto(_numero(request.GET.get("dia")), hoy)
+    dia = _numero(request.GET.get("dia"))
+    if dia not in DiaLectivo.values:
+        return render(
+            request,
+            "horario/mi_horario_dias.html",
+            {"dias": servicios.dias(), "hoy": hoy},
+        )
     clase = request.estudiante.clase
     es_hoy = dia == hoy
     casillas = list(servicios.del_dia(clase, dia))
-    # Retrospectiva del 19/11: que se sepa por dónde vamos. Hoy, cada clase dice si ya ha
-    # pasado, si es ahora o si viene después (y la flecha «Ahora» avanza); otro día, una frase.
+    # Hoy, cada clase sabe si ya ha pasado, si es ahora o si viene después; se destaca la de
+    # ahora o, si no hay, la siguiente, y la línea se abre por ella (o por la última si el
+    # día ya ha acabado). Otro día, una frase dice por dónde vamos.
     if es_hoy:
         filas = servicios.momentos(casillas, ahora.time())
     else:
         filas = [(c, "") for c in casillas]
-    inicio = next((c for c, m in filas if m in ("ahora", "despues")), None)
+    destacada, como = servicios.destacada(filas) if es_hoy else (None, "")
+    perfil = getattr(request.estudiante, "perfil", None)
     return render(
         request,
         "horario/mi_horario.html",
@@ -120,12 +128,13 @@ def mi_horario(request):
             "dia": DiaLectivo(dia),
             "es_hoy": es_hoy,
             "hoy": hoy,
-            "dias": servicios.dias(),
             "casillas": casillas,
             "filas": filas,
-            "inicio": inicio,
+            "destacada": destacada,
+            "como_destacada": como,
+            "inicio": servicios.inicio_de_pagina(filas) if es_hoy else None,
+            "maximo": perfil.max_tarjetas if perfil else 3,
             "donde_estamos": "" if es_hoy else servicios.donde_estamos(dia, hoy),
-            "donde_corto": "" if es_hoy else servicios.donde_estamos_corto(dia, hoy),
             "ahora": ahora,
         },
     )

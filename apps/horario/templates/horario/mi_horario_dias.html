@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Mi horario · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# HU-03-11 · Mi horario, primera pantalla (sesión con el colegio): elegir el día. Es donde  #}
+{# entra el estudiante al iniciar sesión. Los alumnos pidieron separar los días del horario #}
+{# de un día y dejar solo los iconos que ya usan en el colegio (letra, forma y color del    #}
+{# boceto B30, _dia_forma.html): el nombre escrito sobraba. El nombre se sigue leyendo.     #}
+{# Hoy lleva la misma flecha que «Ahora» en la línea de tiempo y un marco grueso (no solo   #}
+{# el color); los fines de semana no se marca ninguno.                                     #}
+{% block pantalla %}pantalla--ancha mi-horario mi-horario--dias{% endblock %}
+{% block volver %}{% include "_salir_estudiante.html" %}{% endblock %}
+{% block h1 %}Mi horario{% endblock %}
+
+{% block contenido %}
+<div class="encaja encaja--centro">
+  <ul class="dias-elegir" aria-label="Elige un día">
+    {% for valor, nombre in dias %}
+    <li>
+      <a class="dia-elegir{% if valor == hoy %} dia-elegir--hoy{% endif %}" href="?dia={{ valor }}"{% if valor == hoy %} aria-current="date"{% endif %}>
+        {% if valor == hoy %}<span class="dia-elegir__flecha" aria-hidden="true"></span>{% endif %}
+        {% include "_dia_forma.html" with numero=valor only %}
+        <span class="visualmente-oculto">{{ nombre }}{% if valor == hoy %}, hoy{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+<div class="pie">
+  <div class="pie__acciones">{% include "_boton_tareas.html" %}</div>
+</div>
+{% endblock %}

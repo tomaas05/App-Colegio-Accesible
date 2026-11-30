@@ -1,10 +1,12 @@
 /*
  * Despega · Tareas del centro: anotar quién come (HU-05-04, boceto B61). Opcional: sin
  * JavaScript cada toque recarga la pantalla y funciona igual.
- *  1. Un toque en un compañero cambia su marca sin recargar (HTMX). El botón no se
- *     sustituye, así que el foco se queda en él y el barrido sigue donde estaba.
- *  2. Intro mantenido se repite solo: la repetición no cuenta como otro toque (si no,
- *     «Come» pasaría a «No come» sin querer). Un toque cada medio segundo como mucho.
+ *  1. «Come» o «No come» cambian la marca del compañero sin recargar (HTMX). Los botones no
+ *     se sustituyen, así que el foco se queda en el pulsado y el barrido sigue donde
+ *     estaba; al llegar la marca guardada (data-marca) se les pone aria-pressed (sesión con
+ *     el colegio: dos botones con icono en lugar de un toque que va cambiando).
+ *  2. Intro mantenido se repite solo: la repetición no cuenta como otro toque. Un toque
+ *     cada medio segundo como mucho en cada compañero.
  *  3. Si la respuesta no es la pantalla de la clase (sesión caducada, ya no es el
  *     encargado…), se recarga: lo mismo que pasaría sin JavaScript. Si la clase se ha
  *     terminado en otra pestaña, el servidor pide cargarla de nuevo (HX-Redirect).
@@ -57,13 +59,32 @@
     }
   });
 
+  // La marca guardada manda: cada botón dice si está pulsado y la tarjeta, cómo está.
+  function pintarMarcas() {
+    document.querySelectorAll("form[data-marcar]").forEach(function (form) {
+      var dato = form.querySelector("[data-marca]");
+      if (!dato) return;
+      var marca = dato.dataset.marca;
+      form.querySelectorAll('button[name="come"]').forEach(function (boton) {
+        var pulsado = (boton.value === "1" && marca === "come") || (boton.value === "0" && marca === "no_come");
+        boton.setAttribute("aria-pressed", pulsado ? "true" : "false");
+      });
+      var tarjeta = form.closest(".comedor__companero");
+      if (tarjeta) {
+        tarjeta.classList.toggle("comedor__companero--come", marca === "come");
+        tarjeta.classList.toggle("comedor__companero--no-come", marca === "no_come");
+      }
+    });
+  }
+  document.addEventListener("htmx:afterSwap", pintarMarcas);
+
   document.addEventListener("htmx:sendError", function (evento) {
     var mensajes = document.getElementById("mensajes");
     if (!esMarcar(evento) || !mensajes) return;
     var aviso = document.createElement("div");
     aviso.className = "aviso-error aviso-error--estudiante";
     aviso.setAttribute("role", "alert");
-    aviso.textContent = "No se ha podido guardar. Vuelve a tocar al compañero.";
+    aviso.textContent = "No se ha podido guardar. Vuelve a pulsar «Come» o «No come».";
     mensajes.replaceChildren(aviso);
   });
 })();

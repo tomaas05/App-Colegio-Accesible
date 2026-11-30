@@ -168,7 +168,9 @@ def terminar(request, pk):
         if t.en_curso:
             messages.error(request, "Todavía te faltan pasos por hacer.")
         return redirect("agenda:detalle", pk=pk)
-    return _confirmar(request, t, "¿Has terminado?", reverse("agenda:terminar", args=[pk]))
+    return _confirmar(
+        request, t, "¿Has terminado?", reverse("agenda:terminar", args=[pk]), "He terminado"
+    )
 
 
 @estudiante_requerido
@@ -210,12 +212,24 @@ def bravo(request, pk):
     )
 
 
-def _confirmar(request, t, pregunta, accion):
-    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>."""
+def _confirmar(request, t, pregunta, accion, si, no_puedo=False):
+    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>.
+
+    Sesión con el colegio: sin «Sí / No». El botón que confirma repite la acción («He
+    terminado», «No puedo hacerla») y el otro dice «Volver a la tarea»: ante «¿No puedes
+    hacerla?», el alumnado pulsaba «No» queriendo decir que no podía.
+    """
     return render(
         request,
         "agenda/confirmar.html",
-        {"t": t, "pregunta": pregunta, "accion": accion, "estudiante": request.estudiante},
+        {
+            "t": t,
+            "pregunta": pregunta,
+            "accion": accion,
+            "si": si,
+            "no_puedo": no_puedo,
+            "estudiante": request.estudiante,
+        },
     )
 
 
@@ -244,7 +258,14 @@ def no_puedo(request, pk):
     if request.method == "GET":
         if not t.puede_decir_no_puedo:
             return redirect("agenda:detalle", pk=pk)
-        return _confirmar(request, t, "¿No puedes hacerla?", reverse("agenda:no_puedo", args=[pk]))
+        return _confirmar(
+            request,
+            t,
+            "¿No puedes hacerla?",
+            reverse("agenda:no_puedo", args=[pk]),
+            "No puedo hacerla",
+            no_puedo=True,
+        )
     try:
         t = servicios.no_puedo(request.estudiante, pk, por=request.user)
     except servicios.ErrorDeAgenda as error:

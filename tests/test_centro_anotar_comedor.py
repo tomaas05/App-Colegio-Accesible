@@ -96,7 +96,11 @@ def test_pa1_veo_los_companeros_de_una_clase_con_su_avatar(entra):
         e = est(codigo)
         assert e.usuario.first_name in pagina
         assert e.avatar.url in pagina
-    assert pagina.count("Sin marcar") == 6
+    # Sesión con el colegio: cada compañero, dos botones con icono («Come» y «No come»), y
+    # ninguno pulsado mientras no se marca.
+    assert pagina.count('name="come" value="1"') == pagina.count('name="come" value="0"') == 6
+    assert pagina.count('aria-pressed="false"') == 12 and 'aria-pressed="true"' not in pagina
+    assert pagina.count("</span> No come</button>") == 6
     assert "Daniela" not in pagina
 
 
@@ -141,9 +145,10 @@ def test_pa2_con_htmx_solo_cambia_la_marca_y_el_recuento(entra):
 
     assert respuesta.status_code == 200
     pagina = html(respuesta)
-    for destino in ("comedor-cuenta", "comedor-acciones", "mensajes", "marca-A02-siguiente"):
+    for destino in ("comedor-cuenta", "comedor-acciones", "mensajes"):
         assert f'id="{destino}"' in pagina  # lo que cambia hx-select-oob
-    assert 'id="marca-A02"' in pagina and 'comedor__marca--come" id="marca-A02"' in pagina
+    # La marca que cambia HTMX y que centro.js pasa a aria-pressed de los dos botones.
+    assert 'id="marca-A02" data-marca="come"' in pagina
     assert "Mateo: come." in pagina  # lo que oye el lector de pantalla
     assert 'Marcados 1 de 6<span class="comedor__solo-ancho"> · Comen hoy: 1' in pagina
 
@@ -160,15 +165,19 @@ def test_pa2_el_total_del_centro_cuenta_los_que_comen(entra, hugo):
 # --- PA3: puedo corregir una marca mientras la clase no esté terminada -------------------
 
 
-def test_pa2_los_toques_recorren_el_ciclo(entra):
-    """Sin marcar → Come → No come → Come, con lo que envía cada vez la pantalla."""
-    vistos = []
-    for _ in range(3):
-        pagina = html(entra.get(url_clase(ptval(1))))
-        valor = pagina.split('id="marca-A05-siguiente" value="')[1][0]
-        tocar(entra, "A05", data={"come": valor})
-        vistos.append(AsistenciaComedor.objects.get(fecha=HOY, estudiante=est("A05")).come)
-    assert vistos == [True, False, True]
+def test_pa2_no_come_se_marca_de_una_vez_con_su_boton(entra):
+    """Sesión con el colegio: quien no va al comedor se marca con «No come» directamente, sin
+    pasar por «Come» (antes cada toque recorría Sin marcar → Come → No come)."""
+    tocar(entra, "A05", data={"come": "0"})
+    assert AsistenciaComedor.objects.get(fecha=HOY, estudiante=est("A05")).come is False
+    pagina = html(entra.get(url_clase(ptval(1))))
+    # El botón de su marca sale pulsado; el otro, no.
+    tarjeta = pagina.split('id="marca-A05"')[1].split("</li>")[0]
+    assert 'value="0" class="boton-comedor boton-comedor--no-come" aria-pressed="true"' in tarjeta
+    assert 'value="1" class="boton-comedor boton-comedor--come" aria-pressed="false"' in tarjeta
+    # Y se corrige con «Come» (PA3).
+    tocar(entra, "A05", data={"come": "1"})
+    assert AsistenciaComedor.objects.get(fecha=HOY, estudiante=est("A05")).come is True
 
 
 def test_pa2_el_mismo_toque_dos_veces_no_lo_deshace(entra):

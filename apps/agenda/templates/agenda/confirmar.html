@@ -6,7 +6,8 @@
 
 {# HU-02-07 · Confirmar una acción importante: B08 «¿Has terminado?» y «¿No puedes      #}
 {# hacerla?» en una página. Solo se usa si el navegador no abre el <dialog> de tarea.html #}
-{# (agenda/_confirmar.html). Pictograma, una frase corta, «Sí» y «No» (RF2.5.1).         #}
+{# (agenda/_confirmar.html). Pictograma, la pregunta y los mismos dos botones: el que      #}
+{# repite la acción y «Volver a la tarea» (sesión con el colegio: sin «Sí / No»).          #}
 {% block pantalla %}pantalla--estrecha agenda{% endblock %}
 {% block volver %}{% url 'agenda:detalle' t.asignacion.pk as atras %}{% include "_volver.html" with url=atras texto="Tarea" etiqueta="Volver a la tarea sin cambiar nada" only %}{% endblock %}
 {% block h1 %}{{ pregunta }}{% endblock %}
@@ -18,9 +19,9 @@
   <div class="fila-botones">
     <form method="post" action="{{ accion }}">
       {% csrf_token %}
-      <button type="submit" class="boton boton--principal">Sí</button>
+      <button type="submit" class="boton boton--tarea {% if no_puedo %}boton--no-puedo{% else %}boton--principal{% endif %}"><span class="icono-boton" aria-hidden="true">{% if no_puedo %}{% include "_icono.html" with nombre="x" only %}{% else %}{% include "_icono.html" with nombre="check" only %}{% endif %}</span> {{ si }}</button>
     </form>
-    <a class="boton" href="{% url 'agenda:detalle' t.asignacion.pk %}">No</a>
+    <a class="boton boton--aux boton--tarea boton--volver-tarea" href="{% url 'agenda:detalle' t.asignacion.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="flecha-antes" only %}</span> Volver a la tarea</a>
   </div>
 </div>
 {% endblock %}

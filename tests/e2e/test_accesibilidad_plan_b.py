@@ -67,14 +67,15 @@ def test_no_puedo_y_elegir_con_teclado(live_server, page, client, lucia):
     page.get_by_role("link", name="No puedo hacerla").click()
     dialogo = page.get_by_role("dialog", name="¿No puedes hacerla?")
     dialogo.wait_for()
-    # El foco empieza en «No»: pulsar sin querer no cambia nada (HU-02-07).
-    assert page.evaluate("document.activeElement.textContent") == "No"
+    # El foco empieza en «Volver a la tarea»: pulsar sin querer no cambia nada (HU-02-07).
+    # Sesión con el colegio: sin «Sí / No», que confundía ante «¿No puedes hacerla?».
+    assert page.evaluate("document.activeElement.textContent.trim()") == "Volver a la tarea"
     revisar(page, "¿No puedes hacerla?", 1280, 800)
     page.keyboard.press("Enter")
     assert not dialogo.is_visible()
 
     page.get_by_role("link", name="No puedo hacerla").click()
-    dialogo.get_by_role("button", name="Sí").click()
+    dialogo.get_by_role("button", name="No puedo hacerla").click()
     page.get_by_role("heading", name="Puedes hacer esto").wait_for()
     page.get_by_role("button", name="Escuchar música").focus()
     page.keyboard.press("Enter")

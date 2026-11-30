@@ -27,6 +27,10 @@
  * un antecesor) para que no cuente (un paso quitado, la sección de otro rol).
  * Fuera de la lista: data-solo-ultima="lista" (solo en la última página, p. ej. «Guardar»)
  * y data-solo-primera="lista".
+ * Flechas a los lados (sesión con el colegio): en lugar de un solo paginador al pie, la lista
+ * puede tener dos, uno a cada lado (templates/_flecha_lado.html), con el mismo data-paginador.
+ * Los dos se enseñan, se esconden y se activan juntos: ‹ va antes de la lista en el DOM y ›
+ * después, así el orden de barrido es el que se ve.
  * Listas que el servidor ya trae por páginas (Usuarios): data-url-anterior y data-url-siguiente
  * en el paginador hacen que, al llegar al principio o al final, los botones pidan la página
  * anterior o siguiente al servidor; data-total y data-desde permiten «{desde} a {hasta} de {de}».
@@ -73,13 +77,23 @@
   function preparar(lista) {
     if (!lista.id || buscar(lista)) return;
     // El paginador es opcional: sin él solo se enseña la página inicial (el paso que toca).
-    var nav = document.querySelector('[data-paginador="' + lista.id + '"]') || document.createElement("nav");
+    // Puede haber más de uno (las flechas a los lados): el primero manda y los demás le siguen.
+    var navs = Array.prototype.slice.call(document.querySelectorAll('[data-paginador="' + lista.id + '"]'));
+    if (!navs.length) navs = [document.createElement("nav")];
+    var nav = navs[0];
+    var botones = [];
+    var estado = null;
+    navs.forEach(function (n) {
+      botones = botones.concat(Array.prototype.slice.call(n.querySelectorAll("[data-pag]")));
+      estado = estado || n.querySelector("[data-pag-estado]");
+    });
     var e = {
       lista: lista,
       nav: nav,
+      navs: navs,
       zona: lista.closest(".encaja") || lista.parentElement,
-      estado: nav.querySelector("[data-pag-estado]"),
-      botones: nav.querySelectorAll("[data-pag]"),
+      estado: estado,
+      botones: botones,
       fijo: parseInt(lista.dataset.porPagina, 10) || 0,
       variable: lista.hasAttribute("data-pag-variable"),
       cortes: null,
@@ -94,10 +108,12 @@
     };
     listas.push(e);
 
-    nav.addEventListener("click", function (evento) {
-      var boton = evento.target.closest("[data-pag]");
-      if (!boton || boton.disabled) return;
-      ir(e, e.pagina + parseInt(boton.dataset.pag, 10), boton);
+    navs.forEach(function (n) {
+      n.addEventListener("click", function (evento) {
+        var boton = evento.target.closest("[data-pag]");
+        if (!boton || boton.disabled) return;
+        ir(e, e.pagina + parseInt(boton.dataset.pag, 10), boton);
+      });
     });
 
     // Al añadir o quitar elementos (un paso nuevo, resultados de una búsqueda) se vuelve a medir.
@@ -125,6 +141,13 @@
       cola.forEach(function (uno) {
         ajustar(uno, false);
       });
+    });
+  }
+
+  // Enseña o esconde todos los paginadores de la lista a la vez (el del pie o las dos flechas).
+  function ocultarNav(e, ocultar) {
+    e.navs.forEach(function (n) {
+      n.hidden = ocultar;
     });
   }
 
@@ -171,16 +194,16 @@
       e.sinEncaje = true;
     } else if (e.fijo) {
       por = e.fijo;
-      e.nav.hidden = total <= por;
+      ocultarNav(e, total <= por);
     } else if (e.variable) {
       // Tamaños distintos: primero se prueba con todo; si no cabe, se llena página a página.
       items.forEach(function (it) {
         it.hidden = false;
       });
-      e.nav.hidden = true;
+      ocultarNav(e, true);
       var cortes = [0, total];
       if (total > 1 && !caben(zona)) {
-        e.nav.hidden = false;
+        ocultarNav(e, false);
         if (e.estado && !e.estado.textContent) e.estado.textContent = e.plantilla.replace("{n}", 1).replace("{total}", total);
         colocarNav(e);
         cortes = [0];
@@ -214,9 +237,9 @@
       items.forEach(function (it, i) {
         it.hidden = i >= n;
       });
-      e.nav.hidden = true;
+      ocultarNav(e, true);
       if (n < total || !caben(zona)) {
-        e.nav.hidden = total <= 1;
+        ocultarNav(e, total <= 1);
         if (e.estado && !e.estado.textContent) e.estado.textContent = e.plantilla.replace("{n}", 1).replace("{total}", total);
         colocarNav(e);
         while (n > 1 && !caben(zona)) {
@@ -266,7 +289,7 @@
     });
     e.primero = desde;
     var hayMasEnElServidor = Boolean(e.nav.dataset.urlAnterior || e.nav.dataset.urlSiguiente);
-    e.nav.hidden = e.paginas <= 1 && !hayMasEnElServidor;
+    ocultarNav(e, e.paginas <= 1 && !hayMasEnElServidor);
     e.botones.forEach(function (b) {
       var d = parseInt(b.dataset.pag, 10);
       var url = d < 0 ? e.nav.dataset.urlAnterior : e.nav.dataset.urlSiguiente;
@@ -342,7 +365,10 @@
       }
     } else if (boton && boton.disabled) {
       // El botón pulsado ya no sirve (primera o última página): el foco pasa al otro.
-      var otro = e.nav.querySelector("[data-pag]:not(:disabled)");
+      // El que se ve: en el móvil las flechas del pie, en pantallas anchas las de los lados.
+      var otro = e.botones.filter(function (b) {
+        return !b.disabled && b.offsetParent !== null;
+      })[0];
       if (otro) otro.focus();
     }
   }

@@ -26,6 +26,10 @@ def test_ningun_componente_pone_la_letra_en_px_ni_en_rem():
     for archivo in CSS.glob("*.css"):
         for n, linea in enumerate(archivo.read_text("utf-8").splitlines(), 1):
             m = re.search(r"font-size:\s*([^;]+);", linea)
+            # Única excepción: la muestra de cada tamaño de letra del perfil (perfil.css,
+            # sesión con el colegio), que enseña un tamaño absoluto y lo marca en la línea.
+            if "muestra absoluta" in linea:
+                continue
             if m and re.search(r"\d(px|rem)\b", m.group(1)) and "clamp(" not in m.group(1):
                 malos.append(f"{archivo.name}:{n}: {m.group(1)}")
     assert not malos, "\n".join(malos)

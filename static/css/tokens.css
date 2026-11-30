@@ -258,27 +258,14 @@
   padding-block: 0.2rem;
 }
 /* Contenido de los botones del estudiante (RF4.2.4, HU-04-02: imagen, texto o ambos) */
-/* «Salir», «Mi semana» y «Mi horario» llevan su icono SVG en el marcado (.icono-boton). */
-html[data-contenido-botones] .botones-tarea form button.boton--principal::before {
-  content: "▶ ";
-}
-html[data-contenido-botones] .botones-tarea a[data-confirmar="confirmar-fin"]::before {
-  content: "✓ ";
-}
-html[data-contenido-botones] .boton--no-puedo::before {
-  content: "✕ ";
-}
+/* «Salir», «Mi semana» y «Mi horario» llevan su icono SVG en el marcado (.icono-boton). Desde
+   la sesión con el colegio también «Empezar», «Terminar», «No puedo hacerla» y los botones de
+   la confirmación (SVG grandes en lugar de «▶», «✓» y «✕» en ::before). */
 html[data-contenido-botones] .botones-tarea a[href*="/plan-b/"]::before {
   content: "⇄ ";
 }
 html[data-contenido-botones] [data-ocultar-temporizador]::before {
   content: "⏱ ";
-}
-html[data-contenido-botones] .confirmar .boton--principal::before {
-  content: "✓ ";
-}
-html[data-contenido-botones] .confirmar form[method="dialog"] .boton::before {
-  content: "✕ ";
 }
 
 /* Modo «texto»: oculta los iconos/pictogramas de los botones */

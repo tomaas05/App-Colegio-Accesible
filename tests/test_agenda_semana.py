@@ -202,9 +202,12 @@ def test_el_horario_de_clase_no_se_puede_cambiar(client, lucia):
     """PA5: solo para ver: ni formularios ni se acepta un POST."""
     url = reverse("horario:mi_horario")
     html = client.get(url, {"dia": 1}).content.decode()
-    # El único formulario es «Salir» (es su pantalla de inicio, retrospectiva del 19/11).
+    # Ningún formulario. Desde la sesión con el colegio, el horario de un día es la segunda
+    # pantalla de «Mi horario» (la primera, elegir el día, es la de inicio y lleva «Salir»).
     principal = html.split("<main", 1)[1]
-    assert principal.count("<form") == 1 and 'class="salir-est"' in principal
+    assert principal.count("<form") == 0
+    inicio = client.get(url).content.decode().split("<main", 1)[1]
+    assert inicio.count("<form") == 1 and 'class="salir-est"' in inicio
     assert Franja.objects.exists() and lucia.clase.horario.exists()
     assert client.post(url, {"dia": 1}).status_code == 405
 

@@ -1,0 +1,6 @@
+{% load pictos %}
+{# «Tareas de hoy» desde «Mi horario» (sesión con el colegio): el alumnado no encontraba sus #}
+{# tareas hasta que se lo enseñábamos, porque era un botón pequeño y con más texto que      #}
+{# icono. Ahora es el botón grande de la pantalla, con el pictograma de la agenda de ARASAAC #}
+{# (static/img/pictogramas/mis-tareas.png) y siempre en el mismo sitio, abajo a la derecha.  #}
+<a class="boton boton--tareas" href="{% url 'agenda:dia' %}"><span class="boton--tareas__picto" aria-hidden="true">{% pictograma "mis-tareas" "" "boton--tareas__img" %}</span> Tareas de hoy</a>

@@ -205,14 +205,15 @@ def test_pa6_el_cambio_afecta_solo_a_ese_estudiante(client, datos, monkeypatch):
     assert "Lavarse las manos" in html_lucia
     assert "Preparar la mochila" not in html_lucia
 
-    # Hugo conserva los valores por defecto (semana, 6 tarjetas, imagen y texto).
+    # Hugo conserva los valores por defecto (semana, 3 tarjetas desde la sesión con el
+    # colegio, imagen y texto).
     assert hugo.perfil.alcance_agenda == AlcanceAgenda.SEMANA
-    assert hugo.perfil.max_tarjetas == 6
+    assert hugo.perfil.max_tarjetas == 3
     assert hugo.perfil.contenido_botones == ContenidoBotones.AMBOS
 
     client.force_login(hugo.usuario)
     html_hugo = client.get(reverse("agenda:dia")).content.decode()
     assert 'data-contenido-botones="ambos"' in html_hugo
-    assert 'data-max="6"' in html_hugo
+    assert 'data-max="3"' in html_hugo
     assert "Preparar la mochila" in html_hugo
     assert "Mi semana" in html_hugo

@@ -6,7 +6,9 @@
 
 {# Boceto B06 · Tareas de hoy. Revisión con la profesora: una sola línea de tiempo, en      #}
 {# horizontal (tableta y ordenador) o en vertical (móvil), nunca partida en filas. Las que  #}
-{# no caben pasan a otra pantalla con «Antes / Después»; se abre por la tarea de ahora.     #}
+{# no caben pasan a otra pantalla; se abre por la tarea de ahora. Sesión con el colegio:   #}
+{# para pasar, flechas grandes a los lados (no «Antes / Después» al pie) y, si no hay tarea #}
+{# ahora, la siguiente se destaca («› Lo siguiente»): siempre se sabe cuál toca.           #}
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
 {% block volver %}{% include "_salir_estudiante.html" %}{% endblock %}
 {% block h1 %}Tareas de hoy{% endblock %}
@@ -17,11 +19,18 @@
   <p class="vacio">{% include "agenda/_imagen_vacia.html" %} <span>Hoy no tienes tareas.</span></p>
 </div>
 {% else %}
+<div class="con-flechas">
+{% include "_flecha_lado.html" with de="tareas" lado="antes" only %}
 <div class="encaja encaja--centro">
-  <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-max="{% if agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas|default:6 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
+  <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-max="{% if agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas|default:3 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
     {% for t in agenda.en_alcance %}
     {% url 'agenda:detalle' t.asignacion.pk as enlace %}
-    {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}
+    {% if t == agenda.actual %}
+    {% include "agenda/_tarjeta.html" with inicio=True %}
+    {% elif not agenda.actual and t == agenda.siguiente %}
+    {% include "agenda/_tarjeta.html" with inicio=True cercana=True %}
+    {% elif not agenda.actual and not agenda.siguiente and forloop.last %}
+    {# El día ya ha acabado: se abre por la última, la más cercana a ahora. #}
     {% include "agenda/_tarjeta.html" with inicio=True %}
     {% else %}
     {% include "agenda/_tarjeta.html" %}
@@ -29,10 +38,12 @@
     {% endfor %}
   </ol>
 </div>
+{% include "_flecha_lado.html" with de="tareas" lado="despues" only %}
+</div>
 {% endif %}
 
 <div class="pie">
-  {% include "_paginador.html" with de="tareas" que="Más tareas de hoy" anterior="Antes" siguiente="Después" only %}
+  {% include "_flechas_pie.html" with de="tareas" only %}
   <div class="pie__acciones">
     {# La siguiente tarea, 10 minutos antes de que empiece (RF2.10.1). Solo aquí, no dentro de otra tarea. #}
     <div id="siguiente" class="pie-siguiente" role="status">{% include "agenda/_aviso_siguiente.html" %}</div>

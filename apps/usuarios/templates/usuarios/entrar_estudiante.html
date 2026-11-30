@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block titulo %}{% if con_imagenes %}Elige tus 3 imágenes{% else %}Escribe tu contraseña{% endif %} · Despega{% endblock %}
+{% block titulo %}{% if con_imagenes %}Elige tus {{ imagenes_por_contrasena }} imágenes{% else %}Escribe tu contraseña{% endif %} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">{% endblock %}
 
 {# HU-01-06, pruebas de aceptación 3, 4, 5 y 6. Lo que se pide sale de perfil.metodo_acceso. #}
 {% block volver %}{% url 'usuarios:avatares' estudiante.clase.pk as atras %}{% include "_volver.html" with url=atras siguiente=next only %}{% endblock %}
-{% block h1 %}{% if con_imagenes %}Elige tus 3 imágenes{% else %}Escribe tu contraseña{% endif %}{% endblock %}
+{% block h1 %}{% if con_imagenes %}Elige tus {{ imagenes_por_contrasena }} imágenes{% else %}Escribe tu contraseña{% endif %}{% endblock %}
 {# Para que el estudiante vea que ha pulsado su avatar y no el de otro. #}
 {% block acciones %}<p class="barra__quien quien"><img class="quien__avatar" src="{{ estudiante.avatar.url }}" alt="" width="40" height="40"><span>{{ estudiante.usuario.first_name }}</span></p>{% endblock %}
 
@@ -15,10 +15,11 @@
   {% csrf_token %}
 
   {% if con_imagenes %}
-  <fieldset class="rejilla-acceso" data-rejilla-acceso>
-    <legend class="visualmente-oculto">Tus 3 imágenes, en cualquier orden</legend>
-    {# Las 12 a la vez, sin páginas: así cada imagen está siempre en el mismo sitio. La rejilla #}
-    {# reparte el alto que queda (4 × 3 en vertical, 6 × 2 en horizontal).                      #}
+  <fieldset class="rejilla-acceso" data-rejilla-acceso="{{ imagenes_por_contrasena }}">
+    <legend class="visualmente-oculto">Tus {{ imagenes_por_contrasena }} imágenes, en cualquier orden</legend>
+    {# Sesión con el colegio: menos opciones para que sea fácil de recordar y no abrume. Las 6 #}
+    {# a la vez, sin páginas: así cada imagen está siempre en el mismo sitio. La rejilla reparte #}
+    {# el alto que queda (2 × 3 en vertical, 3 × 2 en horizontal).                              #}
     <ul class="losetas losetas--acceso">
       {% for imagen in form.fields.imagenes.queryset %}
       <li>
@@ -60,8 +61,9 @@
 
   <input type="hidden" name="next" value="{{ next }}">
   <div class="pie pie--entrar">
-    {# Solo con JavaScript (usuarios.js): cuántas lleva elegidas. #}
-    {% if con_imagenes %}<p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 3.</p>{% endif %}
+    {# Solo con JavaScript (usuarios.js): cuántas lleva elegidas. Sesión con el colegio: había #}
+    {# demasiada información; se ve el ✓ de cada imagen elegida y la cuenta solo se anuncia.  #}
+    {% if con_imagenes %}<p class="contador visualmente-oculto" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de {{ imagenes_por_contrasena }}.</p>{% endif %}
     <button class="boton--principal" type="submit">Entrar</button>
   </div>
 </form>

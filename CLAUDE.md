@@ -8,7 +8,7 @@ Lee antes de tocar nada: [README.md](README.md), [docs/contribuir.md](docs/contr
 
 1. **Git:** no hagas commits, push ni PR salvo que te lo pidan. Al acabar un paso, da el título y la descripción del commit (`AGENDA-xxx Verbo en presente…`, en español). `main` está protegida: se trabaja en una rama.
 2. **Una rama por trabajo**, creada desde `main` actualizada ([docs/contribuir.md](docs/contribuir.md)).
-3. **Sin desplazamiento** ([decisión 0005](docs/decisiones/0005-sin-desplazamiento-y-revision-profesora.md)). El estudiante nunca hace scroll. Lo que no cabe se pagina con `static/js/paginar.js` (`data-paginar`, `data-pag-variable`, `templates/_paginador.html`). Nada de `loading="lazy"` ni de listas que se desplazan.
+3. **Sin desplazamiento** ([decisión 0005](docs/decisiones/0005-sin-desplazamiento-y-revision-profesora.md)). El estudiante nunca hace scroll. Lo que no cabe se pagina con `static/js/paginar.js` (`data-paginar`, `data-pag-variable`, `templates/_paginador.html`; en las líneas de tiempo del estudiante, flechas a los lados con `_flecha_lado.html` y `_flechas_pie.html`, [decisión 0008](docs/decisiones/0008-sesion-con-el-colegio.md)). Nada de `loading="lazy"` ni de listas que se desplazan.
 4. **WCAG 2.2 AA como mínimo:**
    - botones de 48 px o más (`var(--toque)`; el perfil los pone a 48, 64 u 80) y 12 px de separación (`var(--separacion)`);
    - foco visible de 4 px;

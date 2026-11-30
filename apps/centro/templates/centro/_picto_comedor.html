@@ -1,0 +1,4 @@
+{% load pictos %}
+{# El pictograma del comedor de ARASAAC («Come») y, con tachado, el mismo con un aspa      #}
+{# grande encima («No come»). Decorativo: el texto va al lado.                              #}
+<span class="picto-comedor{% if tachado %} picto-comedor--tachado{% endif %}">{% pictograma "comedor" "" "picto-comedor__img" %}{% if tachado %}<svg class="picto-comedor__aspa" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="picto-comedor__aspa-halo" d="M5 5l14 14M19 5 5 19"/><path class="picto-comedor__aspa-trazo" d="M5 5l14 14M19 5 5 19"/></svg>{% endif %}</span>

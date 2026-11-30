@@ -55,7 +55,7 @@
       <section class="parte parte--caja" aria-labelledby="ayuda-t">
         <h2 id="ayuda-t">1. Prepara el archivo</h2>
         <div class="admin__nota">
-          <p>Una fila por estudiante. En <b>imagenes</b>, 3 palabras de la rejilla separadas por espacios (por ejemplo «perro sol flor»); o, si entra con contraseña, rellena <b>contrasena</b> y deja <b>imagenes</b> vacía.</p>
+          <p>Una fila por estudiante. En <b>imagenes</b>, {{ imagenes_por_contrasena }} palabras de la rejilla separadas por espacios (por ejemplo «perro sol»); o, si entra con contraseña, rellena <b>contrasena</b> y deja <b>imagenes</b> vacía.</p>
           <p>Imágenes que hay ahora: {% for imagen in imagenes %}{{ imagen.descripcion_imagen }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
           <p><a class="tabla__enlace" href="{% url 'usuarios:plantilla' %}" download>Descargar la plantilla CSV</a> (se abre con Excel o LibreOffice).</p>
         </div>

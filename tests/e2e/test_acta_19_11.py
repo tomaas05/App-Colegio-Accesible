@@ -53,15 +53,16 @@ def test_a_mi_horario_crece_con_la_letra_del_perfil(live_server, page, client, d
     sofia = Estudiante.objects.get(codigo_estudiante=PEOR_PERFIL)
     con_sesion(page, live_server, client, sofia.usuario)
     tamano(page, nombre)
+    # Sesión con el colegio: la primera pantalla de «Mi horario» son los días, solo con su forma.
     page.goto(live_server.url + reverse("horario:mi_horario"))
     base = letra_del_perfil(page)
     assert base == 32
     assert caja(page.locator("#titulo"))["letra"] >= base
     fecha = page.locator(".barra__fecha time span:visible").first
     assert caja(fecha)["letra"] >= base * 0.8
-    dia = page.locator(".mi-horario__dia .dia-forma").first
+    dia = page.locator(".dia-elegir .dia-forma").first
     assert caja(dia)["letra"] >= base * 0.8
-    assert caja(page.locator(".mi-horario__dia").first)["alto"] >= 79.5  # botones de 80
+    assert caja(page.locator(".dia-elegir").first)["alto"] >= 79.5  # botones de 80
     revisar(page, letra=True)
 
 

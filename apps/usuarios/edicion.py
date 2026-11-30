@@ -36,7 +36,7 @@ def puede_restablecer(cuenta, quien):
     """Solo a los adultos y nunca a uno mismo (quien administra ya sabe su contraseña).
 
     Los estudiantes no entran con usuario y contraseña de adulto: su forma de entrar
-    (3 imágenes o una contraseña corta) se elige al crear la cuenta.
+    (2 imágenes o una contraseña corta) se elige al crear la cuenta.
     """
     return cuenta.es_adulto and cuenta.pk != quien.pk
 

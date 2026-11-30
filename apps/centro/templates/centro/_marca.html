@@ -1,3 +1,5 @@
-{# La marca de un compañero (B61): símbolo y texto. id: lo que cambia HTMX al tocarlo.      #}
-{# En el móvil, «Sin marcar» se queda en «○» a la vista (el lector sigue diciendo el texto). #}
-<span class="comedor__marca{% if c.come %} comedor__marca--come{% elif c.no_come %} comedor__marca--no-come{% endif %}" id="{{ id }}">{% if c.come %}<span aria-hidden="true">✓</span> <span class="comedor__texto-marca">Come</span>{% elif c.no_come %}<span aria-hidden="true">✕</span> <span class="comedor__texto-marca">No come</span>{% else %}<span aria-hidden="true">○</span> <span class="comedor__texto-marca">Sin marcar</span>{% endif %}</span>
+{# La marca de un compañero (B61). id: lo que cambia HTMX al pulsar «Come» o «No come».      #}
+{# Mientras se anota, no se ve: la dicen los dos botones (el pulsado, aria-pressed) y        #}
+{# data-marca es lo que lee centro.js para ponerles aria-pressed tras guardar. Con la clase  #}
+{# terminada (ya no hay botones), se ve con su icono y su texto, nunca solo el color.        #}
+<span class="comedor__marca{% if c.come %} comedor__marca--come{% elif c.no_come %} comedor__marca--no-come{% endif %}{% if not dia.terminada %} comedor__marca--dato{% endif %}" id="{{ id }}" data-marca="{% if c.come %}come{% elif c.no_come %}no_come{% endif %}">{% if dia.terminada %}<span class="comedor__marca-picto" aria-hidden="true">{% if c.come %}{% include "centro/_picto_comedor.html" %}{% elif c.no_come %}{% include "centro/_picto_comedor.html" with tachado=True %}{% endif %}</span> {% if c.come %}Come{% elif c.no_come %}No come{% else %}Sin marcar{% endif %}{% endif %}</span>

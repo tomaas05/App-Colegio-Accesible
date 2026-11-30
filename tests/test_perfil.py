@@ -177,8 +177,8 @@ def test_pa5_la_configuracion_se_mantiene_cuando_vuelve_a_entrar(client, datos):
     )
     client.post(reverse("usuarios:salir"))
 
-    # Lucía entra con sus 3 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
-    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol", "flor")]
+    # Lucía entra con sus 2 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
+    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol")]
     entrar_lucia = reverse("usuarios:entrar_estudiante", args=["A01"])
     client.post(entrar_lucia, {"imagenes": ids})
     client.get(reverse("inicio"))  # volver a la portada limpia la sesión activa

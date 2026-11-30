@@ -488,6 +488,104 @@ button:disabled,
 .paginador--apilado [data-pag="1"] {
   margin-left: auto;
 }
+/* --- Flechas a los lados de la línea de tiempo (sesión con el colegio) ---
+ * templates/_flecha_lado.html. En lugar de «Antes / Después» al pie, una flecha grande y sin
+ * texto a la vista a cada lado de la lista: ‹ a la izquierda, › a la derecha. Orden del DOM =
+ * visual = barrido: ‹, la lista, ›. En el móvil la línea va en vertical y no hay sitio a los
+ * lados con la letra grande: las flechas van juntas al pie (templates/_flechas_pie.html), en
+ * una fila, como iba «Antes / Después». En la primera o la última página la flecha que no
+ * lleva a ningún sitio no se ve (sigue ocupando su sitio para que nada se mueva) y paginar.js
+ * pasa el foco a la otra. */
+.con-flechas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--separacion);
+  min-width: 0;
+  min-height: 0;
+}
+.js .con-flechas {
+  flex: 1 1 0; /* como .encaja: se queda el alto que sobra, no el de su contenido */
+}
+.js .con-flechas:has(.sin-encaje) {
+  flex: 1 0 auto;
+}
+.con-flechas > .encaja {
+  min-width: 0;
+}
+.flecha-lado,
+.flecha-lado[hidden],
+.flechas-pie[hidden] {
+  display: none;
+}
+.flechas-pie {
+  display: flex;
+  flex: 1 1 100%;
+  gap: var(--separacion);
+}
+.flechas-pie .flecha-lado__boton {
+  flex: 1 1 0;
+}
+.flecha-lado__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0;
+  color: var(--blanco);
+  background: var(--petroleo);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.flecha-lado__boton:hover {
+  background: var(--verde-oscuro);
+}
+.flecha-lado__boton .icono {
+  width: 2em; /* em: crece con la letra del perfil */
+  height: 2em;
+  stroke-width: 3;
+}
+.flecha-lado__boton:disabled {
+  visibility: hidden;
+}
+@media (min-width: 48rem) {
+  .con-flechas {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr); /* la lista se queda el alto que hay, no el suyo */
+  }
+  /* Cada cosa en su columna aunque las flechas estén escondidas (una sola página): la lista
+     siempre en la del medio, con todo el ancho. Mismo orden que el DOM. */
+  .con-flechas > .flecha-lado--antes {
+    grid-column: 1;
+  }
+  .con-flechas > .encaja {
+    grid-column: 2;
+  }
+  .con-flechas > .flecha-lado--despues {
+    grid-column: 3;
+  }
+  .flecha-lado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .flecha-lado[hidden],
+  .flechas-pie,
+  .flechas-pie:not([hidden]) {
+    display: none;
+  }
+  .flecha-lado__boton {
+    width: max(var(--toque-grande), 2.6em);
+    height: min(100%, 14em);
+  }
+  .flecha-lado__boton .icono {
+    width: 2.4em;
+    height: 2.4em;
+  }
+}
+
 /* El texto del centro se lee pero no se ve: los botones ya dicen a dónde llevan. */
 .paginador--sin-estado .paginador__estado {
   position: absolute;
@@ -537,6 +635,32 @@ button:disabled,
   align-items: center;
   gap: var(--separacion);
   margin-left: auto;
+}
+/* «Tareas de hoy» desde «Mi horario» (sesión con el colegio): el botón principal de la
+   pantalla, grande y con el pictograma de la agenda (templates/_boton_tareas.html). */
+.boton--tareas {
+  min-height: var(--toque-grande);
+  padding: 0.35rem 1.5rem 0.35rem 0.5rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+  font-weight: 800;
+  color: var(--blanco);
+  background: var(--petroleo);
+  border-color: var(--petroleo);
+}
+.boton--tareas:hover {
+  background: var(--verde-oscuro);
+}
+.boton--tareas__picto {
+  display: inline-flex;
+  flex: none;
+  padding: 0.15em;
+  background: #ffffff; /* el pictograma está hecho para fondo blanco */
+  border-radius: 0.6rem;
+}
+.boton--tareas__img {
+  width: 2em; /* em: crece con la letra del perfil */
+  height: 2em;
 }
 /* «Hay cambios sin guardar»: una línea encima del pie, a la derecha, sobre «Guardar». */
 .pie__estado {
@@ -811,21 +935,23 @@ fieldset.parte:not(.parte--caja) {
 }
 /* En vertical (móvil) la flecha se pone sobre la línea, sin quitar sitio a las tarjetas: un
    triángulo que apunta a la tarjeta, con la punta en el borde derecho de la línea. */
+/* Sesión con el colegio: la flecha se veía pequeña. Ahora mide el doble y en em (crece con la
+   letra del perfil). */
 .linea__flecha {
   position: absolute;
   z-index: 1;
   top: calc(var(--avance, 0) * 100%);
-  left: -0.45rem;
-  width: 1.35rem;
-  height: 1.4rem;
-  margin-top: -0.7rem;
+  left: -0.6rem;
+  width: min(1.3em, 2.1rem); /* sin tapar la tarjeta: la línea deja 1,75rem a la izquierda */
+  height: min(1.5em, 2.4rem);
+  margin-top: max(-0.75em, -1.2rem);
   pointer-events: none;
   background: var(--petroleo);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .linea__flecha--hueco {
   top: 0;
-  margin-top: -1rem; /* en el hueco de 0,6rem entre dos tarjetas */
+  margin-top: calc(-0.3rem + max(-0.75em, -1.2rem)); /* centrada en el hueco entre dos */
 }
 .linea__flecha-texto {
   position: absolute;
@@ -839,7 +965,7 @@ fieldset.parte:not(.parte--caja) {
   /* Solo el triángulo: la tarjeta de ahora ya dice «▶ Ahora» y así la línea no pierde alto
      (con letra 32 el texto encima ocupaba 70 px). */
   .linea[data-ahora] {
-    --alto-flecha: 0.85rem;
+    --alto-flecha: 1.6em;
   }
   .linea[data-ahora] > li {
     padding: calc(1.9rem + var(--alto-flecha)) 0 0;
@@ -859,9 +985,9 @@ fieldset.parte:not(.parte--caja) {
   .linea__flecha {
     top: 0;
     left: calc(var(--avance, 0) * 100%);
-    width: 1.5rem;
+    width: 2.2em;
     height: calc(var(--alto-flecha) + 0.55rem);
-    margin: 0 0 0 -0.75rem;
+    margin: 0 0 0 -1.1em;
     clip-path: polygon(0 0, 100% 0, 50% 100%);
   }
   .linea__flecha--hueco {

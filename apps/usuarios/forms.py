@@ -1,7 +1,7 @@
 """Formularios de usuarios y acceso (Manu).
 
 HU-01-07: entrada de tutor, profesional, familiar y administrador (boceto B12).
-HU-01-06: entrada del estudiante con 3 imágenes o con contraseña.
+HU-01-06: entrada del estudiante con 2 imágenes o con contraseña.
 HU-01-01: crear una cuenta (B21) y cargar una lista de estudiantes.
 HU-01-04: vínculos de un estudiante con su tutor y su familiar (B25).
 HU-01-02: editar una cuenta (B23) y cambiar la contraseña temporal (B15).
@@ -69,7 +69,7 @@ class EntrarAdultoForm(AuthenticationForm):
 
 
 class EntrarConImagenesForm(forms.Form):
-    """HU-01-06. El estudiante elige sus 3 imágenes de la rejilla común, en cualquier orden."""
+    """HU-01-06. El estudiante elige sus 2 imágenes de la rejilla común, en cualquier orden."""
 
     imagenes = forms.ModelMultipleChoiceField(
         queryset=ImagenAcceso.objects.filter(activa=True),
@@ -134,7 +134,7 @@ TAMANO_MAXIMO_AVATAR = 2 * 1024 * 1024  # 2 MB
 class CrearCuentaForm(forms.Form):
     """B21 · Crear cuenta. Los campos obligatorios dependen del rol.
 
-    Un estudiante necesita clase y forma de entrar (3 imágenes o contraseña);
+    Un estudiante necesita clase y forma de entrar (2 imágenes o contraseña);
     un adulto, usuario y contraseña inicial. Todo se comprueba aquí, en el
     servidor, aunque el navegador esconda las secciones que no tocan.
     """
@@ -176,7 +176,7 @@ class CrearCuentaForm(forms.Form):
         widget=forms.RadioSelect,
     )
     imagenes = forms.ModelMultipleChoiceField(
-        label="Sus 3 imágenes",
+        label=f"Sus {IMAGENES_POR_CONTRASENA} imágenes",
         queryset=ImagenAcceso.objects.filter(activa=True),
         required=False,
         widget=forms.CheckboxSelectMultiple,

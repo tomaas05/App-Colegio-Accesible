@@ -69,6 +69,19 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
   ```
 
   Ejemplos: «Mi semana» (7 columnas solo si caben con esa letra) y el pie de la agenda (el icono de «Mi semana» se oculta si el botón mide menos de 7 veces su letra, salvo en el perfil «solo imagen»).
+- **Flechas a los lados** ([decisión 0008](../../../docs/decisiones/0008-sesion-con-el-colegio.md)): en las líneas de tiempo del estudiante (horario, tareas, semana, comedor), en lugar de `_paginador.html`:
+
+  ```html
+  <div class="con-flechas">
+    {% include "_flecha_lado.html" with de="tareas" lado="antes" only %}
+    <div class="encaja encaja--centro"><ol class="linea" id="tareas" data-paginar> … </ol></div>
+    {% include "_flecha_lado.html" with de="tareas" lado="despues" only %}
+  </div>
+  <div class="pie">{% include "_flechas_pie.html" with de="tareas" only %} …</div>
+  ```
+
+  ‹ antes de la lista y › después (orden de barrido). En el móvil las de los lados no se ven y
+  las del pie sí (en vertical no caben a los lados con letra 32). `paginar.js` las mueve juntas.
 - **Paginador sin sitio** (`.paginador--apilado`, lo pone `paginar.js`): el texto «2 de 4» se sigue leyendo pero no se ve, y los dos botones quedan en una fila. No se usa `order`.
 - **Píldoras y chips de estado:** `white-space: nowrap` y `width: fit-content`. El borde va con `--petroleo` o `--error`, nunca con `--naranja`. Si no caben, se acorta el texto visible (`.solo-ancho`) y el nombre completo se sigue leyendo.
 - **Aviso en el sitio del botón** («Podrás empezar a las…»): `.estado-grande` (`--letra-l`, caja menta sin forma de píldora, para que no parezca un botón).

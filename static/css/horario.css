@@ -190,17 +190,9 @@
   }
 }
 
-/* --- Mi horario (estudiante): grande, con imagen y nombre --- */
-.mi-horario h2 {
-  margin: 0;
-}
-.mi-horario__cab {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-}
+/* Píldoras de los días (L M X J V) del horario del administrador (B37). Antes las compartía
+   «Mi horario»; desde la sesión con el colegio el estudiante elige el día en su propia
+   pantalla (.dia-elegir, abajo). */
 .mi-horario__dias {
   display: flex;
   flex-wrap: wrap;
@@ -243,20 +235,10 @@
   border: 2px solid var(--petroleo);
   border-radius: 999px;
 }
-/* El día elegido, escrito: en tableta y ordenador lo dice ya el botón marcado, así que aquí
-   solo lo lee el lector de pantalla (es el nombre de la lista de clases). */
-.mi-horario__hoy {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-/* En el móvil, de cada día solo la forma con su letra (el nombre lo lee el lector de
-   pantalla y el día elegido se ve escrito al lado). */
+/* En el móvil, de cada día solo la forma con su letra (el nombre lo lee el lector). */
 @media (max-width: 47.99rem) {
-  .mi-horario__dia-nombre {
+  .mi-horario__dia-nombre,
+  .mi-horario__dia-hoy {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -264,12 +246,7 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  .mi-horario__cab,
-  .mi-horario__cab nav {
-    width: 100%;
-  }
-  /* Los cinco días en una fila, aunque el perfil pida botones de 80 px: se reparten el ancho,
-     pero ninguno baja de 48 px (si no caben, el último salta de fila). */
+  /* Los cinco días en una fila: se reparten el ancho, pero ninguno baja de 48 px. */
   .mi-horario__dias li {
     flex: 1 1 0;
     min-width: 3rem;
@@ -279,129 +256,257 @@
     min-width: 0;
     padding: 0.2rem;
   }
-  /* La forma crece con la letra pero nunca más que su botón (con letra 32, a 360 px). */
   .mi-horario__dia .dia-forma {
     width: min(2.4em, 100%);
     height: auto;
     aspect-ratio: 1;
   }
-  /* En el móvil los botones llevan solo la letra: el nombre del día elegido se ve escrito. */
-  .mi-horario__hoy {
-    position: static;
-    display: inline-flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem 0.6rem;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    font-size: var(--letra-l);
-    white-space: normal;
-  }
-  /* «hoy» no cabe junto a la letra: lo dice el título de debajo («Lunes ▶ Hoy»). */
-  .mi-horario__dia-hoy {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+}
+
+/* --- Mi horario (estudiante) ---
+ * Sesión con el colegio: dos pantallas. La primera, los días de lunes a viernes solo con su
+ * forma (boceto B30); la segunda, el horario de un día con muchas menos cosas: dibujo,
+ * nombre y un reloj de agujas con la franja resaltada. Las asignaturas no se pulsan, así que
+ * no parecen botones (sin borde). Letra con --letra-* y dibujos en em o con mínimos de alto
+ * (dvh), para que quepan sin desplazarse con cualquier perfil. */
+.mi-horario h2 {
+  margin: 0;
+}
+.mi-horario .barra__titulo h1 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* Primera pantalla: elegir el día. Cada día es un botón grande con su forma y su letra. */
+.dias-elegir {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--separacion);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dia-elegir {
+  /* Los cinco días caben siempre a la vista: 3 + 2 en un móvil de 360 × 640 con letra 32. */
+  --lado-dia: min(8rem, 19vw, 13dvh);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: calc(var(--lado-dia) * 0.28) 0.75rem 0.75rem;
+  text-decoration: none;
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.dia-elegir:hover {
+  background: var(--menta-hover);
+}
+/* En la tableta y el ordenador los cinco van en una fila y sobra alto: más grandes. */
+@media (min-width: 48rem) {
+  .dia-elegir {
+    --lado-dia: min(10rem, 14vw, 22dvh);
   }
 }
+.dia-elegir .dia-forma {
+  width: var(--lado-dia);
+  height: var(--lado-dia);
+  font-size: var(--letra-2xl);
+}
+/* Hoy: marco grueso, fondo menta y, encima, la flecha de «Ahora» (no solo el color). */
+.dia-elegir--hoy {
+  background: var(--menta);
+  border-width: 6px;
+}
+.dia-elegir__flecha {
+  position: absolute;
+  top: calc(var(--lado-dia) * 0.04);
+  left: calc(50% - var(--lado-dia) * 0.14);
+  width: calc(var(--lado-dia) * 0.28);
+  height: calc(var(--lado-dia) * 0.2);
+  background: var(--petroleo);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* Segunda pantalla: el horario de un día. */
 .mi-horario__vacio {
   font-size: var(--letra-m);
 }
-
-/* Móvil con letra grande: «Mi horario» es la pantalla de inicio y lleva «Tareas de hoy» al
-   pie (retrospectiva del 19/11). Para que quepa al menos una clase, el dibujo es algo más
-   pequeño y la hora no se parte. */
-@media (max-width: 30rem) {
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__casilla {
-    column-gap: 0.5rem;
-    padding-inline: 0.5rem;
-  }
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__casilla .tarjeta__imagen {
-    width: 2.75rem;
-    height: 2.75rem;
-  }
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario .linea > li {
-    padding-left: 1.5rem;
-  }
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__cab {
-    row-gap: 0.25rem;
-  }
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__hoy {
-    margin: 0;
-    line-height: 1.15;
-  }
+/* Cada asignatura: sin borde ni fondo (no se pulsa). En el móvil, en una fila (dibujo,
+   nombre y reloj); en horizontal, en columna (dibujo, nombre, reloj grande debajo). */
+.clase {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.25rem;
+  width: 100%;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radio-tarjeta);
 }
-
-/* --- Por dónde vamos (retrospectiva del 19/11) ---
- * Hoy: la clase de ahora destacada (borde grueso, fondo menta y «▶ Ahora»), las que ya han
- * pasado más apagadas y con «✓ Ya ha pasado» en borde discontinuo, las que vienen con
- * «○ Después». Otro día: una frase con la forma de hoy. Nunca solo el color. */
-.mi-horario__casilla--pasada {
-  border-style: dashed;
+.clase__imagen {
+  grid-row: 1 / 3;
+  width: min(4.5rem, 12dvh);
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 1rem;
 }
-.mi-horario__casilla--pasada .tarjeta__imagen {
-  opacity: 0.6;
-}
-.chip--pasada {
+.clase__nombre {
+  grid-column: 2;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
   color: var(--petroleo);
-  border-style: dashed;
 }
-.mi-horario .linea .chip {
-  justify-self: center;
+.clase .chip {
+  grid-column: 2;
 }
+.clase .reloj-caja {
+  grid-column: 3;
+  grid-row: 1 / 3;
+  width: min(5.5rem, 15dvh);
+}
+/* La de ahora (o la siguiente): fondo menta, «▶ Ahora» o «› Lo siguiente», el punto grande
+   de la línea y la flecha. Sin borde de botón: no se pulsa. */
+.clase--destacada {
+  background: var(--menta);
+}
+@media (min-width: 48rem) {
+  .clase {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    height: 100%;
+    padding: 0.6rem 0.5rem 0.75rem;
+    text-align: center;
+  }
+  .clase > *,
+  .clase .chip,
+  .clase .reloj-caja {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .clase__imagen {
+    width: min(100%, 7rem, 15dvh);
+  }
+  .clase .reloj-caja {
+    width: min(100%, 11rem, 26dvh);
+  }
+  /* Las asignaturas son más anchas que las tarjetas de tareas: el reloj se ve grande. */
+  .mi-horario__linea > li {
+    max-width: 22rem;
+  }
+}
+
+/* Reloj de agujas (templatetags/reloj.py). Esfera, marcas y agujas con los colores del
+   perfil; la franja en --verde con borde --verde-oscuro (≥ 3:1 sobre la esfera, 1.4.11). Los
+   números y las agujas llevan un halo del color de la esfera para leerse sobre la franja
+   también con alto contraste y en el tema oscuro. */
+.reloj-caja {
+  display: block;
+  container: reloj / inline-size;
+}
+.reloj-agujas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+/* Los números miden 15 de 100: se leen con la letra del perfil (≥ 80 %) si el reloj mide al
+   menos 5,4 veces esa letra, y nunca por debajo de 16 px (107 px de reloj). Si no, no se ven
+   y quedan las marcas largas de las 12, las 3, las 6 y las 9. */
+@container reloj (width < 5.4em) {
+  .reloj-agujas__numero {
+    display: none;
+  }
+}
+@container reloj (width < 6.7rem) {
+  .reloj-agujas__numero {
+    display: none;
+  }
+}
+.reloj-agujas__esfera {
+  fill: var(--blanco);
+  stroke: var(--petroleo);
+  stroke-width: 3;
+}
+.reloj-agujas__franja {
+  fill: var(--verde);
+  stroke: var(--verde-oscuro);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.reloj-agujas__marca {
+  stroke: var(--petroleo);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.reloj-agujas__marca--grande {
+  stroke-width: 3.5;
+}
+.reloj-agujas__numero {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  fill: var(--texto);
+  stroke: var(--blanco);
+  stroke-width: 3;
+  paint-order: stroke;
+}
+.reloj-agujas__halo {
+  stroke: var(--blanco);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.reloj-agujas__halo--horas {
+  stroke-width: 8;
+}
+.reloj-agujas__aguja {
+  stroke: var(--petroleo);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.reloj-agujas__aguja--horas {
+  stroke-width: 5;
+}
+.reloj-agujas__eje {
+  fill: var(--petroleo);
+}
+
+/* --- Por dónde vamos (retrospectiva del 19/11): el día que se ve no es hoy --- */
 .mi-horario__donde {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.6rem;
   margin: 0;
-  padding: 0.4rem 0.75rem;
+  padding: 0.2rem 0.75rem;
   font-family: var(--fuente-titulos);
-  font-size: var(--letra-s);
+  font-size: var(--letra-xs);
   font-weight: 800;
   color: var(--petroleo);
   background: var(--menta);
   border-radius: 1rem;
 }
-.mi-horario__donde-corto {
-  display: none;
+.mi-horario__donde .dia-forma {
+  width: 1.8em;
+  height: 1.8em;
+  font-size: 1em;
 }
-/* En el móvil el título del día se ve: la frase va en corto a su lado («Lunes, hoy no hay
-   clase») y la caja de la frase larga no se pinta, para que quepa al menos una clase. */
-@media (max-width: 47.99rem) {
-  .mi-horario__donde {
+/* Móvil: lo justo para que quepa al menos una clase con letra 32 y botones de 80. La forma
+   del día del título no se ve (la fecha de la barra ya la lleva) y, con letra 24 o 32, la
+   frase de «por dónde vamos» solo se lee (la pantalla de días ya marca cuál es hoy). */
+@media (max-width: 30rem) {
+  .mi-horario .barra__titulo h1 .dia-forma {
     display: none;
   }
-  .mi-horario__donde-corto {
-    display: inline;
-    font-size: var(--letra-xs);
-    font-weight: 700;
-    color: var(--texto);
-  }
-}
-@media (max-width: 30rem) {
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__hoy:has(.mi-horario__donde-corto) {
-    font-size: var(--letra-m);
-    column-gap: 0.4rem;
-  }
-}
-/* La frase de «por dónde vamos», la etiqueta de cada clase y el sitio de la flecha ocupan
-   alto: en horizontal el dibujo se ajusta para que la línea quepa entera. */
-@media (min-width: 48rem) {
-  .mi-horario .linea .tarjeta__imagen {
-    width: min(100%, 9rem, 16dvh);
-  }
-}
-/* Móvil con letra 24 o 32: lo justo para que quepa la clase de ahora. Hoy, el título del día
-   no se ve (la barra ya dice la fecha y el día está marcado arriba; se sigue leyendo) y la
-   clase de ahora se distingue por su borde grueso, el fondo y la flecha; la etiqueta solo se lee. */
-@media (max-width: 30rem) {
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__hoy--hoy {
+  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__donde {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -409,24 +514,24 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  html:is([data-letra="24"], [data-letra="32"]) .mi-horario .linea .chip {
-    position: absolute; /* no se ve, pero se sigue leyendo («Ahora», «Ya ha pasado») */
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
+}
+/* Móvil con letra 24 o 32: dibujo y reloj algo más pequeños, para que el nombre quepa en la
+   fila; si una palabra larga no cabe, se parte con guion (lang="es") y no a mitad sin aviso. */
+@media (max-width: 30rem) {
+  html:is([data-letra="24"], [data-letra="32"]) .clase {
+    column-gap: 0.4rem;
+    padding-inline: 0.35rem;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .clase__imagen {
+    width: min(3rem, 10dvh);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .clase .reloj-caja {
+    width: min(4.5rem, 13dvh);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .mi-horario__linea > li {
+    padding-left: 1.5rem;
   }
 }
-/* La frase de otro día, en una línea tranquila (no quita sitio a la línea de clases). */
-@media (min-width: 48rem) {
-  .mi-horario__donde {
-    padding-block: 0.2rem;
-    font-size: var(--letra-xs);
-  }
-  .mi-horario__donde .dia-forma {
-    width: 1.8em;
-    height: 1.8em;
-    font-size: 1em;
-  }
+.clase__nombre {
+  hyphens: auto;
 }

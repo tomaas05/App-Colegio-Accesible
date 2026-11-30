@@ -319,6 +319,25 @@
 .opcion__fuente {
   font-family: var(--fuente-texto);
 }
+/* Tamaño de letra (sesión con el colegio): cada opción escrita con el tamaño que verá el
+   estudiante, para previsualizarla antes de elegir. Única excepción a «nunca rem en la
+   letra»: aquí se enseña un tamaño absoluto, que no debe cambiar con la letra de la tarjeta
+   (la de la opción elegida). En rem, así el zoom del navegador la sigue agrandando (1.4.4). */
+.opcion__letra {
+  line-height: 1.2;
+}
+.opcion__letra--16 {
+  font-size: 1rem; /* muestra absoluta */
+}
+.opcion__letra--20 {
+  font-size: 1.25rem; /* muestra absoluta */
+}
+.opcion__letra--24 {
+  font-size: 1.5rem; /* muestra absoluta */
+}
+.opcion__letra--32 {
+  font-size: 2rem; /* muestra absoluta */
+}
 /* Sin JavaScript se ven todas las categorías seguidas: cada una con su separación. */
 html:not(.js) .perfil-panel {
   padding-bottom: 0.75rem;

@@ -50,7 +50,8 @@ def test_pantallas_del_estudiante(live_server, page, estudiante, tamano, pantall
     ruta = {
         "bravo": reverse("agenda:bravo", args=[estudiante.manos.pk]),
         "agenda": reverse("agenda:dia"),
-        "mi-horario": reverse("horario:mi_horario"),
+        "mi-horario": reverse("horario:mi_horario")
+        + f"?dia={min(timezone.localdate().isoweekday(), 5)}",
     }[pantalla]
     page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
     page.goto(live_server.url + ruta)
@@ -154,7 +155,7 @@ def test_mi_horario_de_hoy_dice_por_donde_vamos(live_server, page, estudiante, t
     lunes = timezone.make_aware(datetime.combine(hoy - timedelta(days=hoy.weekday()), time(10, 30)))
     monkeypatch.setattr(horario, "ahora", lambda: lunes)
     page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
-    page.goto(live_server.url + reverse("horario:mi_horario"))
+    page.goto(live_server.url + reverse("horario:mi_horario") + "?dia=1")
     ahora = page.locator("li.linea__ahora")
     ahora.wait_for()
     assert "Educación física" in ahora.inner_text() and "Ahora" in ahora.inner_text()

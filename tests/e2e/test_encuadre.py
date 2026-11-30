@@ -30,15 +30,16 @@ PANTALLAS_ESTUDIANTE = [
     "tarea-antes-de-la-hora",
     "semana",
     "mi-horario",
+    "mi-horario-dia",
 ]
 # Pendiente de decidir con el dueño de la pantalla (Tomás): con letra 32 y botones de 80, la
 # parte «Hacerla» de una tarea en marcha (pasos, el paso con «Hecho», el aviso y «No puedo
 # hacerla») mide ella sola más que un móvil pequeño. Hoy se desplaza <main>, el último recurso
-# de la decisión 0005. Para quitarlo hay que partir «Hacerla» en más pantallas.
+# de la decisión 0005. Para quitarlo hay que partir «Hacerla» en más pantallas. Desde la sesión
+# con el colegio (decisión 0008) ya cabe en el Android de 412 × 780.
 PENDIENTES = {
     ("peor", "movil-360", "tarea-en-curso"),
     ("peor", "iphone-15-safari", "tarea-en-curso"),
-    ("peor", "android-chrome", "tarea-en-curso"),
 }
 
 
@@ -66,6 +67,8 @@ def url_estudiante(est, pantalla):
         "tarea-antes-de-la-hora": reverse("agenda:detalle", args=[cuento.pk]),
         "semana": reverse("agenda:semana"),
         "mi-horario": reverse("horario:mi_horario"),
+        # Sesión con el colegio: «Mi horario» son dos pantallas (los días y un día).
+        "mi-horario-dia": reverse("horario:mi_horario") + "?dia=1",
     }[pantalla]
 
 

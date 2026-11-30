@@ -113,8 +113,10 @@ _ENCUADRE = """({letra}) => {
   }
   // Objetivos de 48 px o más (los enlaces dentro de un párrafo están exentos, WCAG 2.5.8).
   const OBJETIVOS = 'a[href], button, summary, select, input:not([type=hidden]), textarea';
-  // Dos objetivos no se solapan (uno taparía al otro: no se podría pulsar).
-  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS));
+  // Dos objetivos no se solapan (uno taparía al otro: no se podría pulsar). Con una ventana
+  // modal abierta, lo de detrás es inerte: solo cuentan los objetivos de la ventana.
+  const modal = document.querySelector('dialog[open]:modal');
+  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS) && (!modal || modal.contains(e)));
   for (let i = 0; i < objetivos.length; i++)
     for (let j = i + 1; j < objetivos.length; j++) {
       const a = objetivos[i], b = objetivos[j];
@@ -138,7 +140,13 @@ _ENCUADRE = """({letra}) => {
     const base = parseFloat(raiz.getPropertyValue('--tamano-base')) * parseFloat(raiz.fontSize);
     for (const el of vistos) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-      const fs = parseFloat(getComputedStyle(el).fontSize);
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      // Un texto dentro de un SVG (los números del reloj de «Mi horario») se mide con el
+      // tamaño con el que se ve, no con el de sus unidades.
+      if (el.ownerSVGElement) {
+        const m = el.getScreenCTM();
+        if (m) fs *= Math.hypot(m.a, m.b);
+      }
       if (fs < base * 0.79)
         fallos.push(`letra de ${fs.toFixed(1)} px (perfil ${base} px): ` + nombre(el));
     }
@@ -191,5 +199,7 @@ def ir_a(page, selector, intentos=30):
             return
         donde = page.evaluate(_DONDE, selector)
         assert donde, f"{selector} no está en ninguna lista paginada y no se ve"
-        page.click(f"[data-paginador='{donde['id']}'] [data-pag='{donde['paso']}']")
+        # :visible: una lista puede tener varios paginadores (las flechas de los lados y las del
+        # pie, sesión con el colegio) y solo se ven unos según el ancho.
+        page.click(f"[data-paginador='{donde['id']}'] [data-pag='{donde['paso']}']:visible")
     assert page.locator(selector).first.is_visible(), selector

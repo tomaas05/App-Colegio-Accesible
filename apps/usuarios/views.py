@@ -2,7 +2,7 @@
 
 HU-01-07: entrar como tutor, profesional o familiar (B12) y su pantalla principal (B13).
 HU-01-06: entrar como estudiante: portada con las clases (B01 + B02), avatar (B03) y
-3 imágenes o contraseña.
+2 imágenes o contraseña.
 HU-01-08 (Javi): el profesional elige los estudiantes que atiende (B26).
 HU-01-09 (Javi): el profesional consulta la agenda de los estudiantes que atiende (B27).
 HU-01-01: usuarios (B20), crear cuenta (B21) y cargar una lista de estudiantes (solo admin).
@@ -35,6 +35,7 @@ from apps.comun.models import Notificacion, pendientes
 from apps.perfil.models import MetodoAcceso
 
 from . import atencion, bajas, consulta, edicion
+from .acceso import IMAGENES_POR_CONTRASENA
 from .carga import PLANTILLA, cargar_lista
 from .forms import (
     CambiarContrasenaForm,
@@ -198,7 +199,7 @@ def avatares(request, pk):
 
 @require_http_methods(["GET", "POST"])
 def entrar_estudiante(request, codigo):
-    """Tras pulsar su avatar: 3 imágenes o contraseña, según su perfil (PA3, PA4, PA5).
+    """Tras pulsar su avatar: 2 imágenes o contraseña, según su perfil (PA3, PA4, PA5).
 
     Sin bloqueo tras varios fallos: un niño no puede quedarse fuera de su agenda
     (ver docs/decisiones/0002-entrada-y-sesion.md).
@@ -304,7 +305,7 @@ def crear_cuenta(request):
         if usuario.es_estudiante:
             estudiante = usuario.estudiante
             como = (
-                "con sus 3 imágenes"
+                f"con sus {IMAGENES_POR_CONTRASENA} imágenes"
                 if estudiante.perfil.metodo_acceso == MetodoAcceso.IMAGENES
                 else "con su contraseña"
             )

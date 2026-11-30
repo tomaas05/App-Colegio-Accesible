@@ -8,11 +8,15 @@
 {# clase con su imagen y su tutor (como en la hoja de comedor del colegio), cuántos lleva  #}
 {# marcados o «✓ Terminada». Al pie, cuántos comen hoy en el centro, qué clases le faltan   #}
 {# y un botón grande para volver a la tarea «Comedor».                                       #}
+{% block pantalla %}comedor-est{% endblock %}
 {% block volver %}{% include "_volver.html" with url=volver texto="Tarea" etiqueta="Volver a la tarea Comedor" only %}{% endblock %}
 {% block h1 %}¿Quién come hoy?{% endblock %}
 
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
+{# Flechas a los lados para pasar de página, como en la agenda (sesión con el colegio). #}
+<div class="con-flechas">
+{% include "_flecha_lado.html" with de="clases-comedor" lado="antes" only %}
 <div class="encaja encaja--centro">
   <ul class="losetas" id="clases-comedor" aria-labelledby="titulo" data-paginar>
     {% for c in resumen.clases %}
@@ -31,8 +35,10 @@
     {% endfor %}
   </ul>
 </div>
+{% include "_flecha_lado.html" with de="clases-comedor" lado="despues" only %}
+</div>
 <div class="pie comedor__pie">
-  {% include "_paginador.html" with de="clases-comedor" que="Más clases" only %}
+  {% include "_flechas_pie.html" with de="clases-comedor" only %}
   <p class="comedor__total"><span><span aria-hidden="true">🍽️</span> Comen hoy: <strong>{{ resumen.comen }}</strong></span> <span class="comedor__faltan">{{ resumen.texto_faltan }}</span></p>
   {# Revisión con Javi: volver a la tarea tiene que verse bien, no solo arriba en la esquina. #}
   {# Abajo, donde va siempre el botón principal. Con todas las clases terminadas es lo que   #}

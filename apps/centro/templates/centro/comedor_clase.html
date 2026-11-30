@@ -4,40 +4,47 @@
 {% block titulo %}Comedor · {{ dia.clase.nombre }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
 
-{# Boceto B61 · HU-05-04. Los compañeros de la clase con su avatar y su nombre (PA1). Cada   #}
-{# toque cambia la marca: «○ Sin marcar» → «✓ Come» → «✕ No come» → «✓ Come»… (PA2, PA3),   #}
-{# con símbolo y texto, nunca solo color. Con la clase terminada ya no se puede cambiar.    #}
-{# Con HTMX solo cambia la marca del compañero (el botón no se sustituye: el foco se queda  #}
-{# en él), el pie y los mensajes. Sin JavaScript, cada toque recarga la pantalla.           #}
+{# Boceto B61 · HU-05-04. Los compañeros de la clase con su avatar y su nombre (PA1).      #}
+{# Sesión con el colegio: en lugar de tocar al compañero y que vaya cambiando («○ Sin      #}
+{# marcar» → «✓ Come» → «✕ No come»…), cada uno tiene dos botones con icono: «Come» (el    #}
+{# pictograma del comedor) y «No come» (el mismo, tachado). El marcado está pulsado         #}
+{# (aria-pressed, relleno y con ✓: nunca solo color). Así quien no va al comedor se marca  #}
+{# de una vez, sin pasar por «Come» (PA2, PA3). Con la clase terminada ya no se puede      #}
+{# cambiar. Con HTMX solo cambia la marca (los botones no se sustituyen: el foco se queda   #}
+{# donde estaba; centro.js pone aria-pressed), el pie y los mensajes. Sin JavaScript, cada  #}
+{# toque recarga la pantalla.                                                              #}
+{% block pantalla %}comedor-est{% endblock %}
 {% block volver %}{% url 'centro:comedor_hoy' as atras %}{% include "_volver.html" with url=atras texto="Clases" etiqueta="Volver a las clases" only %}{% endblock %}
 {% block h1 %}{{ dia.clase.nombre }}{% endblock %}
 {% block sub %}<span class="barra__sub">¿Quién come hoy?</span>{% endblock %}
 
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
+{# Flechas a los lados para pasar de página, como en la agenda (sesión con el colegio). #}
+<div class="con-flechas">
+{% include "_flecha_lado.html" with de="companeros" lado="antes" only %}
 <div class="encaja encaja--centro">
-  <ul class="losetas comedor__companeros" id="companeros" aria-labelledby="titulo" data-paginar>
+  {# Como mucho las tarjetas a la vez del perfil del encargado (3 por defecto): con dos botones #}
+  {# por compañero, con 6 a la vez el barrido pasaba por 15 paradas.                          #}
+  <ul class="comedor__companeros" id="companeros" aria-labelledby="titulo" data-paginar data-max="{{ perfil_activo.max_tarjetas|default:3 }}">
     {% for c in dia.companeros %}
     {% url 'centro:comedor_marcar' dia.clase.pk c.estudiante.codigo_estudiante as url_marcar %}
     {% with id="marca-"|add:c.estudiante.codigo_estudiante %}
-    <li{% if ultimo == c.estudiante.codigo_estudiante %} data-pag-inicio{% endif %}>
+    <li class="comedor__companero{% if c.come %} comedor__companero--come{% elif c.no_come %} comedor__companero--no-come{% endif %}"{% if ultimo == c.estudiante.codigo_estudiante %} data-pag-inicio{% endif %}>
+      <img class="comedor__avatar" src="{{ c.estudiante.avatar.url }}" alt="" width="96" height="96">
+      <b class="comedor__nombre" id="{{ id }}-nombre">{{ c.nombre }}</b>
       {% if dia.terminada %}
-      <div class="loseta comedor__companero">
-        <img class="loseta__imagen loseta__imagen--avatar" src="{{ c.estudiante.avatar.url }}" alt="" width="96" height="96">
-        <span class="loseta__nombre">{{ c.nombre }}</span>
-        {% include "centro/_marca.html" %}
-      </div>
+      {% include "centro/_marca.html" %}
       {% else %}
       <form class="comedor__form" method="post" action="{{ url_marcar }}"
             hx-post="{{ url_marcar }}" hx-target="#{{ id }}" hx-select="#{{ id }}" hx-swap="outerHTML"
-            hx-select-oob="#comedor-cuenta:innerHTML,#comedor-acciones,#mensajes,#{{ id }}-siguiente" hx-sync="this:drop" data-marcar>
+            hx-select-oob="#comedor-cuenta:innerHTML,#comedor-acciones,#mensajes" hx-sync="this:drop" data-marcar>
         {% csrf_token %}
-        <input type="hidden" name="come" id="{{ id }}-siguiente" value="{{ c.siguiente|yesno:'1,0' }}">
-        <button type="submit" class="loseta comedor__companero">
-          <img class="loseta__imagen loseta__imagen--avatar" src="{{ c.estudiante.avatar.url }}" alt="" width="96" height="96">
-          <span class="loseta__nombre">{{ c.nombre }}</span>
-          {% include "centro/_marca.html" %}
-        </button>
+        {% include "centro/_marca.html" %}
+        <div class="comedor__botones" role="group" aria-labelledby="{{ id }}-nombre">
+        <button type="submit" name="come" value="1" class="boton-comedor boton-comedor--come" aria-pressed="{% if c.come %}true{% else %}false{% endif %}"><span class="boton-comedor__picto" aria-hidden="true">{% include "centro/_picto_comedor.html" %}</span> Come</button>
+        <button type="submit" name="come" value="0" class="boton-comedor boton-comedor--no-come" aria-pressed="{% if c.no_come %}true{% else %}false{% endif %}"><span class="boton-comedor__picto" aria-hidden="true">{% include "centro/_picto_comedor.html" with tachado=True %}</span> No come</button>
+        </div>
       </form>
       {% endif %}
     </li>
@@ -47,8 +54,10 @@
     {% endfor %}
   </ul>
 </div>
+{% include "_flecha_lado.html" with de="companeros" lado="despues" only %}
+</div>
 <div class="pie comedor__pie">
-  {% include "_paginador.html" with de="companeros" que="Más compañeros" only %}
+  {% include "_flechas_pie.html" with de="companeros" only %}
   {# Lo que acaba de cambiar y el recuento, para el lector de pantalla y para todos. #}
   <p class="comedor__cuenta" id="comedor-cuenta" role="status">{% if anuncio %}<span class="visualmente-oculto">{{ anuncio }} </span>{% endif %}Marcados {{ dia.marcados }} de {{ dia.total }}<span class="comedor__solo-ancho"> · Comen hoy: {{ comen_hoy }}</span></p>
   <p class="pie__acciones" id="comedor-acciones">

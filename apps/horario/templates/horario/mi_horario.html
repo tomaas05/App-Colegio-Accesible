@@ -1,65 +1,55 @@
 {% extends "base.html" %}
-{% load static fechas %}
+{% load static reloj fechas %}
 
 {% block titulo %}Mi horario · {{ dia.label }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
 
-{# HU-03-11, PA1 y PA4: el estudiante ve el horario de su clase, con imagen y nombre.     #}
-{# Boceto B05. Un día cada vez, en la misma línea de tiempo que las tareas (sin partir).  #}
-{# Cada día lleva su letra, su forma y su color, como en el boceto B30.                   #}
+{# HU-03-11, PA1 y PA4: el estudiante ve el horario de su clase, con imagen y nombre.       #}
+{# Boceto B05. Sesión con el colegio: es la segunda pantalla de «Mi horario» (la primera   #}
+{# elige el día), con muchas menos cosas: cada asignatura con su dibujo, su nombre y un     #}
+{# reloj de agujas grande con su franja resaltada (en el colegio trabajan con ese reloj),    #}
+{# en lugar de la hora escrita encima. Las asignaturas no se pulsan (no son tareas), así    #}
+{# que no tienen aspecto de botón: sin borde de tarjeta. Hoy se destaca la de ahora o, si   #}
+{# no hay, la siguiente, y la línea se abre por ella. Flechas a los lados para pasar.      #}
 {% block pantalla %}pantalla--ancha mi-horario{% endblock %}
-{# Retrospectiva del 19/11: es la pantalla de inicio del estudiante (su horario de clase de #}
-{# hoy). Por eso lleva «Salir», como «Tareas de hoy», y sus tareas están a un botón.       #}
-{% block volver %}{% include "_salir_estudiante.html" %}{% endblock %}
-{% block h1 %}Mi horario{% endblock %}
+{% block volver %}{% url 'horario:mi_horario' as atras %}{% include "_volver.html" with url=atras texto="Días" etiqueta="Días, volver a elegir el día" only %}{% endblock %}
+{% block h1 %}{% include "_dia_forma.html" with numero=dia.value only %} {{ dia.label }}{% endblock %}
 
 {% block contenido %}
-<div class="mi-horario__cab">
-  <nav aria-label="Elegir día">
-    <ul class="mi-horario__dias">
-      {% for valor, nombre in dias %}
-      <li><a class="mi-horario__dia" href="?dia={{ valor }}"{% if valor == dia.value %} aria-current="page"{% endif %}>{% include "_dia_forma.html" with numero=valor only %}<span class="mi-horario__dia-nombre">{{ nombre }}</span>{% if valor == hoy %}<span class="mi-horario__dia-hoy"><span class="visualmente-oculto">, </span>hoy</span>{% endif %}</a></li>
-      {% endfor %}
-    </ul>
-  </nav>
-  {# El día elegido, escrito. Con sitio para los nombres (tableta y ordenador) ya lo dice el #}
-  {# botón marcado y este título queda solo para el lector de pantalla; en el móvil, donde  #}
-  {# los botones llevan solo la letra, se ve.                                              #}
-  <h2 class="mi-horario__hoy{% if es_hoy %} mi-horario__hoy--hoy{% endif %}" id="dia-titulo">{{ dia.label }}{% if donde_corto %}<span class="mi-horario__donde-corto"><span class="visualmente-oculto">, </span>{{ donde_corto }}</span>{% endif %}{% if es_hoy %} <span class="chip"><span aria-hidden="true">▶</span> Hoy</span>{% endif %}</h2>
-</div>
 {% if donde_estamos %}
 {# Retrospectiva del 19/11: el día que se ve no es hoy; se dice para saber por dónde vamos. #}
-{# En el móvil va en corto junto al nombre del día (arriba) y esta frase no se pinta.      #}
 <p class="mi-horario__donde">{% dia_semana as numero_hoy %}{% include "_dia_forma.html" with numero=numero_hoy only %}<span>{{ donde_estamos }}</span></p>
 {% endif %}
 
-<div class="encaja encaja--centro">
-  {% if casillas %}
-  <ol class="linea" id="casillas" aria-labelledby="dia-titulo" data-paginar{% if es_hoy %} data-ahora="{{ ahora|time:'H:i' }}"{% endif %}>
-    {% for casilla, momento in filas %}
-    {# data-inicio/fin: para la flecha «Ahora» que avanza por la línea (agenda.js). Hoy, la #}
-    {# página empieza en la clase de ahora (o la siguiente): se abre por donde vamos.        #}
-    <li data-inicio="{{ casilla.franja.hora_inicio|time:'H:i' }}" data-fin="{{ casilla.franja.hora_fin|time:'H:i' }}"{% if momento == "ahora" %} class="linea__ahora"{% endif %}{% if casilla == inicio %} data-pag-inicio{% endif %}>
-      <div class="tarjeta mi-horario__casilla{% if momento == 'ahora' %} tarjeta--ahora{% elif momento == 'pasada' %} mi-horario__casilla--pasada{% endif %}">
-        <span class="tarjeta__hora">De {{ casilla.franja.hora_inicio|time:"H:i" }} a {{ casilla.franja.hora_fin|time:"H:i" }}</span>
-        <img class="tarjeta__imagen" src="{{ casilla.asignatura.imagen.url }}" alt="" width="96" height="96">
-        <b class="tarjeta__nombre">{{ casilla.asignatura.nombre }}</b>
-        {% if momento == "ahora" %}<span class="chip chip--en_curso"><span aria-hidden="true">▶</span> Ahora</span>
-        {% elif momento == "pasada" %}<span class="chip chip--pasada"><span aria-hidden="true">✓</span> Ya ha pasado</span>
-        {% elif momento == "despues" %}<span class="chip chip--pendiente"><span aria-hidden="true">○</span> Después</span>{% endif %}
-      </div>
-    </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p class="mi-horario__vacio vacio">Este día no hay clase.</p>
-  {% endif %}
-</div>
-<div class="pie">
-  {% include "_paginador.html" with de="casillas" que="Más clases del día" anterior="Antes" siguiente="Después" only %}
-  <div class="pie__acciones">
-    <a class="boton boton--aux" href="{% url 'agenda:dia' %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="lista" only %}</span> Tareas de hoy</a>
+{% if casillas %}
+<div class="con-flechas">
+  {% include "_flecha_lado.html" with de="casillas" lado="antes" only %}
+  <div class="encaja encaja--centro">
+    <ol class="linea mi-horario__linea" id="casillas" aria-labelledby="titulo" data-paginar data-max="{{ maximo }}"{% if es_hoy %} data-ahora="{{ ahora|time:'H:i' }}"{% endif %}>
+      {% for casilla, momento in filas %}
+      {# data-inicio/fin: para la flecha «Ahora» que avanza por la línea (agenda.js). #}
+      <li data-inicio="{{ casilla.franja.hora_inicio|time:'H:i' }}" data-fin="{{ casilla.franja.hora_fin|time:'H:i' }}"{% if casilla == destacada %} class="linea__ahora"{% endif %}{% if casilla == inicio %} data-pag-inicio{% endif %}>
+        <div class="clase{% if casilla == destacada %} clase--destacada{% endif %}"{% if casilla == destacada and como_destacada == "ahora" %} aria-current="time"{% endif %}>
+          <img class="clase__imagen" src="{{ casilla.asignatura.imagen.url }}" alt="" width="96" height="96">
+          <b class="clase__nombre">{{ casilla.asignatura.nombre }}</b>
+          {% if casilla == destacada %}{% if como_destacada == "ahora" %}<span class="chip chip--en_curso"><span aria-hidden="true">▶</span> Ahora</span>{% else %}<span class="chip chip--siguiente"><span aria-hidden="true">›</span> Lo siguiente</span>{% endif %}{% endif %}
+          {% reloj casilla.franja.hora_inicio casilla.franja.hora_fin %}
+          <span class="visualmente-oculto">De {{ casilla.franja.hora_inicio|time:"H:i" }} a {{ casilla.franja.hora_fin|time:"H:i" }}{% if momento == "pasada" %}, ya ha pasado{% endif %}</span>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
   </div>
+  {% include "_flecha_lado.html" with de="casillas" lado="despues" only %}
+</div>
+{% else %}
+<div class="encaja encaja--centro">
+  <p class="mi-horario__vacio vacio">Este día no hay clase.</p>
+</div>
+{% endif %}
+<div class="pie">
+  {% if casillas %}{% include "_flechas_pie.html" with de="casillas" only %}{% endif %}
+  <div class="pie__acciones">{% include "_boton_tareas.html" %}</div>
 </div>
 {% endblock %}
 

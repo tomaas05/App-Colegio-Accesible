@@ -80,7 +80,7 @@ def test_3_al_crear_un_estudiante_se_elige_un_avatar_de_la_galeria(client, datos
     entrar(client, "admin")
     html = client.get(reverse("usuarios:crear")).content.decode()
     assert 'name="avatar_galeria" value="miel"' in html
-    imagenes = list(ImagenAcceso.objects.values_list("pk", flat=True)[:3])
+    imagenes = list(ImagenAcceso.objects.values_list("pk", flat=True)[:2])
     client.post(
         reverse("usuarios:crear"),
         {
@@ -131,7 +131,7 @@ def test_4_la_linea_de_hoy_lleva_la_hora_y_cada_tarea_sus_horas(client, lucia, h
 def test_5_el_estudiante_entra_a_su_horario_de_clase(client, datos):
     from apps.usuarios.models import ImagenAcceso
 
-    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol", "flor")]
+    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol")]
     respuesta = client.post(reverse("usuarios:entrar_estudiante", args=["A01"]), {"imagenes": ids})
     assert respuesta["Location"] == reverse("horario:mi_horario")
     html = client.get(respuesta["Location"]).content.decode()
@@ -348,9 +348,11 @@ def test_4_hoy_cada_clase_dice_si_ha_pasado_si_es_ahora_o_si_viene(client, lucia
     from apps.horario import servicios as horario
 
     monkeypatch.setattr(horario, "ahora", lambda: un_lunes(10, 30))
-    html = client.get(reverse("horario:mi_horario")).content.decode()
-    assert html.count("Ya ha pasado") == 1  # Matemáticas, de 9 a 10
-    assert "▶</span> Ahora" in html and "Después" in html
+    html = client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
+    # Sesión con el colegio: a la vista solo «Ahora»; que ya ha pasado se lee.
+    assert html.count(", ya ha pasado") == 1  # Matemáticas, de 9 a 10
+    assert "▶</span> Ahora" in html and 'aria-current="time"' in html
+    assert "chip--pendiente" not in html and "chip--pasada" not in html
     assert 'data-ahora="10:30"' in html and 'mi-horario__donde"' not in html
 
 
@@ -361,7 +363,7 @@ def test_4_otro_dia_lo_dice_en_una_frase(client, lucia, monkeypatch):
     html = client.get(reverse("horario:mi_horario"), {"dia": 3}).content.decode()
     assert "Aún no ha llegado. Hoy es lunes." in html and "data-ahora" not in html
     monkeypatch.setattr(horario, "ahora", lambda: un_lunes(10, 30) + timedelta_dias(5))
-    html = client.get(reverse("horario:mi_horario")).content.decode()
+    html = client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
     assert "Hoy es sábado: no hay clase." in html
 
 

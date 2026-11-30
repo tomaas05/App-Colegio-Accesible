@@ -17,12 +17,13 @@ document.querySelectorAll("[data-ver-clave]").forEach((boton) => {
 });
 
 /*
- * HU-01-06 · Rejilla de la contraseña de imágenes: cuenta las elegidas y, con 3,
- * desactiva el resto para que no se pueda marcar una cuarta. Quitando una se
- * puede elegir otra. El servidor comprueba igualmente que sean 3.
+ * HU-01-06 · Rejilla de la contraseña de imágenes: cuenta las elegidas y, con las que
+ * pide la contraseña (data-rejilla-acceso, 2 desde la sesión con el colegio), desactiva
+ * el resto para que no se pueda marcar otra más. Quitando una se puede elegir otra. El
+ * servidor comprueba igualmente cuántas son.
  */
-const MAXIMO_IMAGENES = 3;
 document.querySelectorAll("[data-rejilla-acceso]").forEach((rejilla) => {
+  const MAXIMO_IMAGENES = parseInt(rejilla.dataset.rejillaAcceso, 10) || 2;
   const casillas = [...rejilla.querySelectorAll('input[type="checkbox"]')];
   const contador = document.querySelector("[data-contador]");
   const numero = document.querySelector("[data-contador-n]");

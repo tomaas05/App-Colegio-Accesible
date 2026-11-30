@@ -1,0 +1,11 @@
+{# Flecha grande a un lado de una lista paginada (sesión con el colegio): en lugar de        #}
+{# «Antes / Después» al pie, una flecha a cada lado de la línea de tiempo, sin texto a la    #}
+{# vista. Se pone una antes de la lista (lado="antes") y otra después (lado="despues"), así   #}
+{# el orden del DOM, el visual y el del barrido coinciden. Las dos comparten data-paginador   #}
+{# y static/js/paginar.js las enseña, esconde y activa juntas. En el móvil no se ven: allí    #}
+{# van juntas al pie (_flechas_pie.html, que se pone también en la pantalla).               #}
+{# Recibe: de (id de la lista), lado y, si hace falta, texto (por defecto «Antes» o «Después»). #}
+{# Sin JavaScript no aparece y la lista se ve entera.                                         #}
+<div class="flecha-lado flecha-lado--{{ lado }}" data-paginador="{{ de }}" hidden>
+  <button class="flecha-lado__boton" type="button" data-pag="{% if lado == 'antes' %}-1{% else %}1{% endif %}" aria-label="{% if texto %}{{ texto }}{% elif lado == 'antes' %}Antes{% else %}Después{% endif %}">{% if lado == "antes" %}{% include "_icono.html" with nombre="flecha-antes" only %}{% else %}{% include "_icono.html" with nombre="flecha-despues" only %}{% endif %}</button>
+</div>

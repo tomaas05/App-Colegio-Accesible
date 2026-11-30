@@ -81,11 +81,15 @@ def test_agenda_vacia_con_mensajes(client, lucia, hora):
 
 def test_la_agenda_es_una_sola_linea_de_tiempo_que_empieza_por_la_de_ahora(client, lucia, hora):
     """Revisión con la profesora: una sola línea (no partida en filas) y, si no cabe, por
-    pantallas con «Antes / Después», empezando por la tarea de ahora."""
+    pantallas, empezando por la tarea de ahora. Sesión con el colegio: se pasa con flechas a
+    los lados (en el móvil, al pie), sin «Antes / Después» escrito."""
     hora(10, 35)
     html = client.get(reverse("agenda:dia")).content.decode()
     assert html.count('<ol class="linea"') == 1 and "data-paginar" in html
-    assert "Antes</button>" in html and "Después <span" in html
+    assert 'class="flecha-lado flecha-lado--antes" data-paginador="tareas"' in html
+    assert 'class="flecha-lado flecha-lado--despues" data-paginador="tareas"' in html
+    assert 'aria-label="Antes"' in html and 'aria-label="Después"' in html
+    assert "Antes</button>" not in html
     inicio = html.index("data-pag-inicio")
     assert html.index("Preparar la mochila") < inicio < html.index("Lavarse las manos")
 
@@ -186,7 +190,7 @@ def test_terminar_con_pasos_sin_hacer_no_se_ofrece(client, lucia, hora):
     hora(9, 1)
     client.post(url_de(lucia, "Preparar la mochila", "empezar"))
     html = client.get(url_de(lucia, "Preparar la mochila")).content.decode()
-    assert "faltan 4 pasos" in html and ">Terminar<" not in html
+    assert "faltan 4 pasos" in html and "</span> Terminar</a>" not in html
     respuesta = client.post(url_de(lucia, "Preparar la mochila", "terminar"), follow=True)
     assert "faltan 4 pasos" in respuesta.content.decode()
     assert de_hoy().get().estado == EstadoEjecucion.EN_CURSO

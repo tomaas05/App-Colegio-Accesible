@@ -44,21 +44,10 @@ TODOS_LOS_DIAS = [1, 2, 3, 4, 5, 6, 7]  # también fin de semana, para poder pro
 CARPETAS_MEDIA = ["avatares", "tareas", "pasos", "asignaturas", "clases", "acceso"]
 
 # Rejilla común de la contraseña de imágenes y combinación de prueba de los estudiantes.
-IMAGENES_ACCESO = [
-    "perro",
-    "gato",
-    "sol",
-    "luna",
-    "coche",
-    "casa",
-    "árbol",
-    "flor",
-    "pelota",
-    "estrella",
-    "pez",
-    "manzana",
-]
-COMBINACION = ["perro", "sol", "flor"]
+# Sesión con el colegio: 6 imágenes (antes 12) y se eligen 2 (antes 3), para que sea más fácil
+# de recordar y no abrume. Seis dibujos bien distintos y sobre fondo blanco.
+IMAGENES_ACCESO = ["perro", "gato", "sol", "flor", "coche", "casa"]
+COMBINACION = ["perro", "sol"]
 CONTRASENA_MATEO = "mateo2026"
 
 # Colores oscuros: el texto blanco encima cumple contraste AA.
@@ -226,7 +215,7 @@ class Command(BaseCommand):
         p.save()
         p = mateo.perfil
         p.tema, p.tipo_temporizador = Tema.OSCURO, TipoTemporizador.NUMERICO
-        # Mateo entra con contraseña de texto; el resto, con tres imágenes.
+        # Mateo entra con contraseña de texto; el resto, con dos imágenes.
         p.metodo_acceso = MetodoAcceso.CONTRASENA
         p.save()
         mateo.usuario.set_password(CONTRASENA_MATEO)
@@ -492,7 +481,8 @@ class Command(BaseCommand):
             "  familiar2    Javier, familiar de Daniela\n"
             "\n  Estudiantes (pulsan su avatar): Lucía, Mateo, Sofía, Hugo, Martina y Leo\n"
             "  en PTVAL 1; Daniela, Pablo y Vega en PTVAL 2.\n"
-            f"  Después eligen 3 imágenes: {', '.join(COMBINACION)} (en cualquier orden).\n"
+            f"  Después eligen {len(COMBINACION)} imágenes: {' y '.join(COMBINACION)}"
+            " (en cualquier orden).\n"
             f"  Mateo, en cambio, escribe la contraseña {CONTRASENA_MATEO}.\n"
             "  Sofía tiene marcado que usa lector de pantalla.\n"
             f"  {Tarea.objects.count()} tareas, {Asignacion.objects.count()} asignaciones, "

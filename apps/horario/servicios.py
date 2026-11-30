@@ -155,6 +155,30 @@ def momentos(casillas, hora):
     return resultado
 
 
+def destacada(filas):
+    """La clase que se destaca hoy (sesión con el colegio: siempre claro cuál es la de ahora
+    o, si no hay, la más cercana): la de ahora; si no, la siguiente (en el recreo o antes de
+    empezar). Con el día ya acabado, ninguna. Devuelve (casilla, «ahora» o «siguiente»)."""
+    for casilla, momento in filas:
+        if momento == "ahora":
+            return casilla, "ahora"
+    for casilla, momento in filas:
+        if momento == "despues":
+            return casilla, "siguiente"
+    return None, ""
+
+
+def inicio_de_pagina(filas):
+    """Por qué clase se abre la línea: la destacada o, con el día acabado, la última (la más
+    cercana a ahora). Otro día, la primera."""
+    casilla, _ = destacada(filas)
+    if casilla:
+        return casilla
+    if filas and all(m == "pasada" for _, m in filas):
+        return filas[-1][0]
+    return None
+
+
 def donde_estamos(dia, hoy):
     """Frase para cuando el día que se ve no es hoy: así se sabe por dónde vamos."""
     de_hoy = NOMBRES_DIA[hoy - 1]
@@ -163,10 +187,3 @@ def donde_estamos(dia, hoy):
     if dia < hoy:
         return f"Ya ha pasado. Hoy es {de_hoy}."
     return f"Aún no ha llegado. Hoy es {de_hoy}."
-
-
-def donde_estamos_corto(dia, hoy):
-    """La misma idea en pocas palabras, junto al nombre del día en el móvil."""
-    if hoy not in DiaLectivo.values:
-        return "hoy no hay clase"
-    return "ya ha pasado" if dia < hoy else "aún no ha llegado"

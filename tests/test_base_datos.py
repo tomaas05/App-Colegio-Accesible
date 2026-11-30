@@ -34,7 +34,7 @@ def test_datos_de_prueba_cargan_y_no_se_duplican(datos):
     from apps.usuarios.models import ImagenAcceso
 
     assert Usuario.objects.filter(rol=Rol.ESTUDIANTE).count() == 9
-    assert ImagenAcceso.objects.count() == 12
+    assert ImagenAcceso.objects.count() == 6  # sesión con el colegio: menos opciones (antes 12)
     assert Tarea.objects.count() == 6
     call_command("cargar_datos_prueba", verbosity=0)  # segunda vez: no hace nada
     assert Tarea.objects.count() == 6
@@ -50,7 +50,9 @@ def test_reiniciar_vuelve_a_cargar(datos):
 def test_cada_estudiante_tiene_perfil_por_defecto(datos):
     assert Perfil.objects.count() == Estudiante.objects.count()
     martina = Estudiante.objects.get(codigo_estudiante="A05").perfil
-    assert (martina.tema, martina.max_tarjetas, martina.tamano_botones) == ("claro", 6, 48)
+    # Sesión con el colegio: por defecto letra 24 (antes 20) y 3 tarjetas (antes 6).
+    assert (martina.tema, martina.max_tarjetas, martina.tamano_botones) == ("claro", 3, 48)
+    assert martina.tamano_letra == 24
 
 
 def test_contrasena_de_imagenes_sin_orden(datos):
@@ -59,10 +61,13 @@ def test_contrasena_de_imagenes_sin_orden(datos):
 
     lucia = Estudiante.objects.get(codigo_estudiante="A01").usuario
     ids = {i.descripcion_imagen: i.pk for i in ImagenAcceso.objects.all()}
-    assert comprobar_contrasena_imagenes(lucia, [ids["flor"], ids["perro"], ids["sol"]])
-    assert comprobar_contrasena_imagenes(lucia, [ids["sol"], ids["flor"], ids["perro"]])
-    assert not comprobar_contrasena_imagenes(lucia, [ids["gato"], ids["perro"], ids["sol"]])
-    assert not comprobar_contrasena_imagenes(lucia, [ids["perro"], ids["sol"]])  # solo 2
+    # Sesión con el colegio: 2 imágenes de una rejilla de 6.
+    assert len(ids) == 6
+    assert comprobar_contrasena_imagenes(lucia, [ids["perro"], ids["sol"]])
+    assert comprobar_contrasena_imagenes(lucia, [ids["sol"], ids["perro"]])
+    assert not comprobar_contrasena_imagenes(lucia, [ids["gato"], ids["perro"]])
+    assert not comprobar_contrasena_imagenes(lucia, [ids["perro"]])  # solo 1
+    assert not comprobar_contrasena_imagenes(lucia, [ids["perro"], ids["sol"], ids["flor"]])
     assert "imagenes:" not in lucia.password  # la combinación nunca se guarda en claro
 
 

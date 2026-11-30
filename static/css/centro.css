@@ -229,22 +229,142 @@ a.centro__tarjeta[href]:hover {
   background: var(--blanco);
 }
 
-/* B61: cada compañero es un botón grande con la forma de las losetas. */
+/* B61 (sesión con el colegio): cada compañero es una tarjeta con su avatar, su nombre y dos
+   botones con icono, «Come» y «No come». La rejilla mide en em (crece con la letra del
+   perfil): con la letra grande caben menos por fila y por página, pero nada se monta ni se
+   sale de su tarjeta (antes se descolocaba al agrandar). */
+.comedor__companeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10.5em), 1fr));
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comedor__companero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  min-width: 0;
+  padding: 0.5rem;
+  background: var(--menta);
+  border: 3px solid var(--petroleo);
+  border-radius: 1.25rem;
+}
+.comedor__avatar {
+  width: min(3em, 12dvh); /* em: crece con la letra, pero nunca se come la pantalla */
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #ffffff;
+  border: 2px solid var(--petroleo);
+  border-radius: 50%;
+}
+.comedor__nombre {
+  min-width: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--petroleo);
+  overflow-wrap: normal;
+  hyphens: auto;
+}
+.comedor__companero > .comedor__form,
+.comedor__companero > .comedor__marca {
+  grid-column: 1 / -1;
+}
 .comedor__form {
-  display: flex;
-  flex: 1;
   margin: 0;
 }
-button.comedor__companero {
-  width: 100%;
-  font: inherit;
+.comedor__botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--separacion);
 }
-.comedor__companero:has(.comedor__marca--come) {
-  border-width: 4px;
+/* La marca guardada, para centro.js; mientras se anota la dicen los botones. */
+.comedor__marca--dato {
+  display: none;
+}
+.boton-comedor {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: var(--toque-grande);
+  padding: 0.35rem 0.25rem;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-s);
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--petroleo);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: 1rem;
+  cursor: pointer;
+}
+.boton-comedor--no-come {
+  color: var(--error);
+  border-color: var(--error);
+}
+.boton-comedor:hover {
+  background: var(--menta-hover);
+}
+/* El pulsado: relleno, borde más grueso y su texto en blanco (no solo el color: el otro
+   botón se queda sin relleno y la tarjeta cambia de borde). */
+.boton-comedor[aria-pressed="true"] {
+  color: var(--blanco);
+  background: var(--petroleo);
+  border-width: 5px;
+}
+.boton-comedor--no-come[aria-pressed="true"] {
+  background: var(--error);
+}
+.comedor__companero--come {
   border-color: var(--verde-oscuro);
+  border-width: 5px;
 }
-.comedor__companero:has(.comedor__marca--no-come) {
+.comedor__companero--no-come {
   border-style: dashed;
+  border-width: 5px;
+}
+/* Pictograma del comedor (ARASAAC) y, para «No come», tachado con un aspa. */
+.picto-comedor {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  width: 1.9em; /* em: crece con la letra del perfil */
+  height: 1.9em;
+  padding: 0.1em;
+  background: #ffffff;
+  border-radius: 0.4em;
+}
+.picto-comedor__img {
+  width: 100%;
+  height: 100%;
+}
+.picto-comedor__aspa {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke-linecap: round;
+}
+.picto-comedor__aspa-halo {
+  stroke: #ffffff;
+  stroke-width: 6;
+}
+.picto-comedor__aspa-trazo {
+  stroke: var(--error);
+  stroke-width: 3.5;
+}
+.comedor__marca-picto {
+  display: inline-flex;
 }
 
 /* Pie: el recuento a la izquierda y «Clase terminada» a la derecha. */
@@ -276,9 +396,6 @@ button.comedor__companero {
 /* En el móvil caben más compañeros por página: losetas algo más bajas, «○» sin el texto
    «Sin marcar» a la vista y el total del centro solo en la pantalla de las clases (B60). */
 @media (max-width: 30rem) {
-  .comedor__companeros {
-    --lado: min(12rem, 40vw, 17dvh);
-  }
   /* El recuento y «Clase terminada» en la misma fila, debajo del paginador. */
   .comedor__pie {
     column-gap: 0.5rem;
@@ -287,14 +404,6 @@ button.comedor__companero {
     min-height: var(--toque);
     padding: 0.4rem 0.75rem;
     font-size: var(--letra-s);
-  }
-  .comedor__marca:not(.comedor__marca--come, .comedor__marca--no-come) .comedor__texto-marca {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
   }
   .comedor__solo-ancho {
     display: none;
@@ -411,5 +520,86 @@ button.comedor__companero {
   .repro__ficha > div {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
+  }
+}
+
+/* --- Anotar quién come en el móvil con letra 24 o 32 (sesión con el colegio) ---
+ * Para que quepa al menos un compañero con sus dos botones sin desplazarse: el subtítulo
+ * «¿Quién come hoy?» solo se lee (el título ya dice la clase y la tarea es esa), el avatar
+ * va algo más pequeño y, en el pie, debajo de las flechas, el recuento y «Clase terminada»
+ * comparten fila (el texto del botón se parte dentro de él si no cabe). */
+@media (max-width: 30rem) {
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est .barra__sub {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__avatar {
+    width: min(2.2em, 9dvh);
+  }
+  /* El pictograma al lado del texto: los botones miden lo que pide el perfil, no más. */
+  html:is([data-letra="24"], [data-letra="32"]) .boton-comedor {
+    flex-direction: row;
+    flex-wrap: wrap;
+    column-gap: 0.3rem;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .boton-comedor .picto-comedor {
+    width: 1.5em;
+    height: 1.5em;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__pie:has(.comedor__cuenta) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  /* B60: cada clase en una fila (dibujo a la izquierda; nombre, tutor y cuántos lleva a la
+     derecha), para que quepa con la letra grande. */
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est #clases-comedor {
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est #clases-comedor .loseta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    justify-items: start;
+    align-items: center;
+    column-gap: 0.6rem;
+    text-align: left;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est #clases-comedor .loseta > :is(.loseta__imagen, .loseta__dibujo) {
+    grid-row: 1 / 4;
+    width: min(4.5rem, 12dvh);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est #clases-comedor .loseta > :not(.loseta__imagen, .loseta__dibujo) {
+    grid-column: 2;
+  }
+  /* B60: qué clases faltan ya lo dice cada clase («2 de 6» o «✓ Terminada») y la clase, su
+     nombre y su dibujo: lo que falta y el tutor se leen, pero no se ven. */
+  html:is([data-letra="24"], [data-letra="32"]) .comedor-est #clases-comedor .loseta__sub,
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__faltan {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__pie > .flechas-pie {
+    grid-column: 1 / -1;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__cuenta,
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__total {
+    font-size: var(--letra-xs);
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__pie .pie__acciones {
+    margin: 0;
+  }
+  html:is([data-letra="24"], [data-letra="32"]) .comedor__pie .boton--principal {
+    max-width: 6.5em;
+    white-space: normal;
+    line-height: 1.1;
   }
 }
