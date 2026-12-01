@@ -8,6 +8,7 @@ from .models import (
     ContenidoBotones,
     CreacionTareas,
     MaxTarjetas,
+    MuestraHora,
     Perfil,
     TipoTemporizador,
 )
@@ -35,6 +36,7 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones",
             "alcance_agenda",
             "max_tarjetas",
+            "muestra_hora",
             "tipo_temporizador",
             "temporizador_visible",
             "puede_ocultar_temporizador",
@@ -55,6 +57,7 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones": forms.RadioSelect,
             "alcance_agenda": forms.RadioSelect,
             "max_tarjetas": forms.RadioSelect,
+            "muestra_hora": forms.RadioSelect,
             "tipo_temporizador": forms.RadioSelect,
             "creacion_tareas": forms.RadioSelect,
         }
@@ -74,6 +77,7 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones",
             "alcance_agenda",
             "max_tarjetas",
+            "muestra_hora",
             "tipo_temporizador",
             "creacion_tareas",
         ):
@@ -101,7 +105,15 @@ class PerfilVisualForm(forms.ModelForm):
             return valor
         if self.instance and self.instance.pk and self.instance.max_tarjetas:
             return self.instance.max_tarjetas
-        return MaxTarjetas.SEIS
+        return MaxTarjetas.TRES
+
+    def clean_muestra_hora(self):
+        valor = self.cleaned_data.get("muestra_hora")
+        if valor:
+            return valor
+        if self.instance and self.instance.pk and self.instance.muestra_hora:
+            return self.instance.muestra_hora
+        return MuestraHora.RELOJ
 
     def clean_tipo_temporizador(self):
         valor = self.cleaned_data.get("tipo_temporizador")

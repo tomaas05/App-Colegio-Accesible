@@ -319,7 +319,7 @@ def test_el_tutor_permite_algunas_categorias(client, datos):
     assert perfil.puede_cambiar == ["tema", "paleta"]  # en el orden de la pantalla
 
 
-@pytest.mark.parametrize("permisos, cuantas", [("todos", 11), ("ninguno", 0)])
+@pytest.mark.parametrize("permisos, cuantas", [("todos", 12), ("ninguno", 0)])
 def test_permitir_todo_o_nada_de_un_toque(client, datos, permisos, cuantas):
     from apps.usuarios.models import Estudiante
 
@@ -512,3 +512,121 @@ def test_vinculos_filtra_tutor_y_familiar(client, datos):
     url = reverse("usuarios:vinculos") + "?estudiante=A01"
     html = entrar(client, "admin").get(url).content.decode()
     assert html.count("data-filtrar=") == 2
+
+
+# --- Cómo se ve la hora (Perfil.muestra_hora) y el reloj que se amplía ---------------------
+
+
+def horario_de(client, codigo="A04", **perfil):
+    """El «Mi horario» de un lunes a las 10:30 del estudiante, con su perfil cambiado."""
+
+    from apps.usuarios.models import Estudiante
+
+    estudiante = Estudiante.objects.get(codigo_estudiante=codigo)
+    for campo, valor in perfil.items():
+        setattr(estudiante.perfil, campo, valor)
+    estudiante.perfil.save()
+    client.force_login(estudiante.usuario)
+    return client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
+
+
+@pytest.mark.parametrize(
+    "modo, dibujo, numeros",
+    [
+        ("reloj", True, False),
+        ("numero", False, True),
+        ("ambos", True, True),
+        ("ninguno", False, False),
+    ],
+)
+def test_el_tutor_elige_como_se_ve_la_hora(client, datos, modo, dibujo, numeros):
+    html = horario_de(client, muestra_hora=modo)
+    assert ('class="reloj-agujas__dibujo"' in html) is dibujo
+    assert ('class="reloj-agujas__texto"' in html) is numeros
+    # Siempre se puede saber la hora (a la vista o con lector de pantalla).
+    assert "09:00" in html and "10:00" in html
+    if modo in ("reloj", "ambos"):
+        assert 'aria-label="De 09:00 a 10:00"' in html
+    if modo == "ninguno":
+        assert '<span class="visualmente-oculto">De 09:00 a 10:00</span>' in html
+    # Solo se amplía si hay reloj.
+    assert ("data-reloj-ampliable" in html) is dibujo
+
+
+def test_por_defecto_el_reloj_y_en_mi_horario_se_puede_ampliar(client, datos):
+    html = horario_de(client)
+    assert 'class="reloj-agujas__dibujo"' in html and 'class="reloj-agujas__texto"' not in html
+    assert 'data-reloj-ampliable data-reloj-titulo="Matemáticas"' in html
+
+
+def test_un_adulto_sin_perfil_ve_el_reloj_y_los_numeros():
+    from datetime import time
+
+    from django.template import Context, Template
+
+    html = Template("{% load reloj %}{% reloj inicio fin %}").render(
+        Context({"inicio": time(9), "fin": time(10)})
+    )
+    assert "reloj-agujas__dibujo" in html and "reloj-agujas__texto" in html
+
+
+def test_en_tareas_de_hoy_el_reloj_no_se_amplia_y_en_la_tarea_si(client, datos):
+    """La tarjeta es un enlace: un botón dentro no vale. Dentro de la tarea, sí se amplía."""
+    from apps.usuarios.models import Estudiante
+
+    hugo = Estudiante.objects.get(codigo_estudiante="A04")
+    client.force_login(hugo.usuario)
+    assert "data-reloj-ampliable" not in client.get(reverse("agenda:dia")).content.decode()
+    manos = hugo.asignaciones.get(tarea__nombre__icontains="manos")
+    html = client.get(reverse("agenda:detalle", args=[manos.pk])).content.decode()
+    assert 'data-reloj-ampliable data-reloj-titulo="Lavarse las manos"' in html
+
+
+def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos):
+    assert 'data-max="3"' in horario_de(client)  # Hugo: el perfil por defecto (3)
+    assert 'data-max="1"' in horario_de(client, max_tarjetas=1)
+
+
+def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, datos, monkeypatch):
+    from datetime import date
+
+    from apps.horario import servicios as horario
+    from apps.usuarios.models import Estudiante
+
+    monkeypatch.setattr(horario, "ahora", lambda: a_las(date(2026, 11, 16), 20))  # lunes
+    client.force_login(Estudiante.objects.get(codigo_estudiante="A04").usuario)
+    html = client.get(reverse("horario:mi_horario")).content.decode()
+    lis = html.split('id="casillas"')[1].split("</ol>")[0].split("<li ")[1:]
+    assert "data-pag-inicio" in lis[-1] and not any("data-pag-inicio" in li for li in lis[:-1])
+
+
+def test_el_tutor_cambia_como_se_ve_la_hora_con_su_muestra(client, datos):
+    from apps.usuarios.models import Estudiante
+
+    tutor = entrar(client, "tutor")
+    html = tutor.get(reverse("perfil:editar", args=["A01"])).content.decode()
+    assert 'data-abrir="hora"' in html and "Cómo se ve la hora" in html
+    assert html.count('class="muestra-hora"') == 3  # reloj, números y los dos («Sin hora», no)
+    tutor.post(reverse("perfil:editar", args=["A01"]), datos_perfil(muestra_hora="numero"))
+    assert Estudiante.objects.get(codigo_estudiante="A01").perfil.muestra_hora == "numero"
+
+
+def test_si_se_le_deja_el_alumno_cambia_como_ve_la_hora(client, datos):
+    estudiante = con_permiso(client, "hora")
+    html = client.get(MI_PANTALLA, {"categoria": "hora"}).content.decode()
+    assert "Reloj de agujas" in html and 'class="muestra-hora"' in html
+    datos_post = {"categoria": "hora", "campo": "muestra_hora", "valor": "ambos"}
+    assert client.post(MI_PANTALLA, datos_post).status_code == 302
+    estudiante.perfil.refresh_from_db()
+    assert estudiante.perfil.muestra_hora == "ambos"
+
+
+def test_la_contrasena_no_ensena_el_contador_pero_si_el_aviso():
+    from pathlib import Path
+
+    plantilla = Path(__file__).resolve().parent.parent / (
+        "apps/usuarios/templates/usuarios/entrar_estudiante.html"
+    )
+    html = plantilla.read_text("utf-8")
+    assert 'class="contador visualmente-oculto" data-contador' in html
+    assert 'class="contador contador--aviso" data-contador-aviso' in html

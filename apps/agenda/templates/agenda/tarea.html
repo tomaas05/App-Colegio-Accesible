@@ -38,7 +38,7 @@
         {# llano (no parece un botón); la hora, en un reloj de agujas con la franja resaltada.  #}
         {% if t.lleva_etiqueta %}<p class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</p>
         {% elif t.es_ahora %}<p class="momento momento--ahora">Ahora</p>{% endif %}
-        {% reloj t.inicio t.fin "ficha__reloj" %}
+        {% reloj t.inicio t.fin "ficha__reloj" titulo=t.tarea.nombre %}
         {# Empezada antes de su hora: tiene lo que dura, desde que empezó. #}
         {% if t.empezada_antes %}<p class="ficha__hora">La has empezado a las {{ t.inicio_tarea|time:"H:i" }}. Tienes hasta las {{ t.fin_tarea|time:"H:i" }}.</p>{% endif %}
         {# HU-07-04: la ha cambiado por una del plan B. #}

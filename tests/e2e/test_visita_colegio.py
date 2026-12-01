@@ -18,8 +18,9 @@ from apps.agenda import servicios as agenda
 from apps.centro import comedor
 from apps.centro import servicios as centro
 from apps.horario import servicios as horario
+from apps.perfil.models import CATEGORIAS_PERFIL
 from apps.usuarios.models import Estudiante, Usuario
-from tests.e2e.ayudas import con_sesion
+from tests.e2e.ayudas import con_sesion, revisar
 
 pytestmark = pytest.mark.e2e
 
@@ -245,9 +246,11 @@ def test_6_el_tutor_lo_permite_todo_de_un_toque(live_server, page, client, datos
     page.set_viewport_size(TABLETA)
     ir(page, live_server, "perfil:editar", "A01")
     casillas = page.locator("input[name=puede_cambiar]")
-    assert casillas.count() == 11 and page.locator("input[name=puede_cambiar]:checked").count() == 0
+    total = len(CATEGORIAS_PERFIL)
+    assert casillas.count() == total
+    assert page.locator("input[name=puede_cambiar]:checked").count() == 0
     page.get_by_role("button", name="Permitir todo").click()
-    expect(page.locator("input[name=puede_cambiar]:checked")).to_have_count(11)
+    expect(page.locator("input[name=puede_cambiar]:checked")).to_have_count(total)
     page.get_by_role("button", name="No permitir nada").click()
     expect(page.locator("input[name=puede_cambiar]:checked")).to_have_count(0)
 
@@ -260,9 +263,11 @@ def test_13_y_16_tareas_de_hoy_con_pictograma_y_reloj_de_agujas(live_server, pag
     tareas = page.get_by_role("link", name="Tareas de hoy")
     expect(tareas).to_be_visible()
     expect(tareas.locator("img")).to_be_visible()
-    reloj = page.locator(".reloj-agujas [role=img]").first
+    # El reloj de cada clase es un botón (se ve en grande) que dice la hora.
+    reloj = page.locator(".reloj-boton").first
     expect(reloj).to_be_visible()
-    assert reloj.get_attribute("aria-label").startswith("De ")
+    expect(reloj.locator(".reloj-agujas__dibujo")).to_be_visible()
+    assert "De " in reloj.text_content()
 
 
 # --- 19 · Buscar dentro de un desplegable largo (sin recargar ni perder lo escrito) ---------
@@ -289,3 +294,43 @@ def test_19_buscar_estudiante_en_el_desplegable_del_comedor(live_server, page, c
     buscar.press("Enter")
     assert "abrir=comedor" in page.url
     expect(page.locator("[data-filtrar-estado]").last).to_contain_text("Coincide")
+
+
+# --- 16 · El reloj se toca para verlo en grande; el tutor elige cómo se ve la hora ---------
+
+
+@pytest.mark.parametrize("tamano", [TABLETA, MOVIL], ids=["tableta", "movil"])
+def test_16_el_reloj_se_toca_y_se_ve_en_grande(live_server, page, lucia, tamano):
+    page.set_viewport_size(tamano)
+    ir(page, live_server, "horario:mi_horario")
+    reloj = page.locator(".reloj-boton:visible").first
+    expect(reloj).to_be_visible()
+    nombre = reloj.locator(":scope > .visualmente-oculto").text_content()
+    assert nombre.startswith("Ver la hora en grande: De ")
+    reloj.click()
+    ventana = page.locator("dialog.reloj-grande")
+    expect(ventana).to_be_visible()
+    cerrar = ventana.get_by_role("button", name="Cerrar")
+    expect(cerrar).to_be_focused()
+    grande = ventana.get_by_role("img").bounding_box()
+    assert grande["width"] >= 0.6 * min(tamano["width"], tamano["height"]) - 1
+    revisar(page)  # axe, sin desplazamiento y nada fuera de la pantalla
+    page.keyboard.press("Escape")
+    expect(ventana).to_be_hidden()
+    expect(reloj).to_be_focused()
+
+
+def test_16_en_tareas_de_hoy_el_reloj_no_es_un_boton(live_server, page, lucia):
+    """La tarjeta entera abre la tarea: un botón dentro de un enlace no vale."""
+    ir(page, live_server, "agenda:dia")
+    assert page.locator(".tarjeta .reloj-boton").count() == 0
+    assert page.locator(".tarjeta .reloj-agujas__dibujo").count() > 0
+
+
+def test_16_con_la_hora_en_numeros_no_hay_reloj(live_server, page, lucia):
+    lucia.perfil.muestra_hora = "numero"
+    lucia.perfil.save(update_fields=["muestra_hora"])
+    ir(page, live_server, "horario:mi_horario")
+    assert page.locator(".reloj-agujas__dibujo").count() == 0
+    assert page.locator(".reloj-boton").count() == 0
+    expect(page.locator(".reloj-agujas__texto").first).to_be_visible()

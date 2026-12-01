@@ -9,6 +9,7 @@ Se lanzan con:  pytest -m e2e
 import pytest
 from axe_playwright_python.sync_playwright import Axe
 from django.urls import reverse
+from playwright.sync_api import expect
 
 from apps.usuarios.models import Usuario
 from tests.e2e.ayudas import ir_a
@@ -118,7 +119,7 @@ def test_rejilla_no_deja_marcar_una_tercera_imagen(live_server, page, datos):
     assert page.locator("[data-contador-n]").inner_text() == "2"
     loseta("luna").click()
     assert not loseta("luna").locator("input").is_checked()
-    assert page.locator("[data-contador-aviso]").is_visible()
+    expect(page.locator("[data-contador-aviso]")).to_be_visible()
     assert page.locator("input[name=imagenes]:disabled").count() == 0
     loseta("gato").click()  # quitar una vuelve a dejar elegir
     loseta("sol").click()

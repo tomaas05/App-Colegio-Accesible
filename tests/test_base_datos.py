@@ -50,7 +50,9 @@ def test_reiniciar_vuelve_a_cargar(datos):
 def test_cada_estudiante_tiene_perfil_por_defecto(datos):
     assert Perfil.objects.count() == Estudiante.objects.count()
     martina = Estudiante.objects.get(codigo_estudiante="A05").perfil
-    assert (martina.tema, martina.max_tarjetas, martina.tamano_botones) == ("claro", 6, 56)
+    # Visita al colegio (decisión 0008): por defecto 3 tarjetas a la vez y la hora con reloj.
+    assert (martina.tema, martina.max_tarjetas, martina.tamano_botones) == ("claro", 3, 56)
+    assert martina.muestra_hora == "reloj"
 
 
 def test_contrasena_de_imagenes_sin_orden(datos):

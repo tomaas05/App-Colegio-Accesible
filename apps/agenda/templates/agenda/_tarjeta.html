@@ -11,7 +11,9 @@
   {% if enlace and t.estado != 'cancelada' %}<a class="tarjeta{% if t.destacada %} tarjeta--ahora{% endif %}{% if t.estado == 'hecha' %} tarjeta--hecha{% elif t.estado == 'vencida' or t.estado == 'no_realizable' %} tarjeta--no-hecha{% endif %}" href="{{ enlace }}"{% if t.destacada %} aria-current="true"{% endif %}>{% else %}<div class="tarjeta{% if t.destacada %} tarjeta--ahora{% endif %}{% if t.estado == 'hecha' %} tarjeta--hecha{% elif t.estado == 'vencida' or t.estado == 'no_realizable' %} tarjeta--no-hecha{% endif %}{% if t.estado == 'cancelada' %} tarjeta--cancelada{% endif %}">{% endif %}
     <img class="tarjeta__imagen" src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
     <span class="tarjeta__nombre">{{ t.tarea.nombre }}{% if t.es_plan_b %} (plan B){% endif %}</span>
-    {% reloj t.inicio t.fin "tarjeta__reloj" %}
+    {# Dentro del enlace de la tarjeta no se amplía (un botón dentro de un enlace no vale): se #}
+    {# amplía dentro de la tarea.                                                              #}
+    {% reloj t.inicio t.fin "tarjeta__reloj" ampliable=False %}
     {% if t.lleva_etiqueta %}<span class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</span>
     {% elif t.es_ahora %}<span class="momento momento--ahora">Ahora</span>
     {% elif agenda and t == agenda.siguiente %}<span class="momento momento--despues">Después</span>{% endif %}

@@ -18,7 +18,7 @@
 <div class="con-flechas">
   {% include "_flecha.html" with de="casillas" sentido="antes" nombre="Clases de antes" only %}
   <div class="encaja encaja--centro">
-    <ol class="linea" id="casillas" aria-labelledby="titulo" data-paginar data-estado="Clases {desde} a {hasta} de {de}"{% if es_hoy %} data-ahora="{{ ahora|time:'H:i' }}"{% endif %}>
+    <ol class="linea" id="casillas" aria-labelledby="titulo" data-paginar data-max="{{ maximo }}" data-estado="Clases {desde} a {hasta} de {de}"{% if es_hoy %} data-ahora="{{ ahora|time:'H:i' }}"{% endif %}>
       {% for casilla, momento in filas %}
       {# data-inicio/fin: para la flecha «Ahora» que avanza por la línea (agenda.js). Hoy, la #}
       {# página empieza en la clase de ahora (o la siguiente): se abre por donde vamos.        #}
@@ -26,7 +26,7 @@
         <div class="tarjeta mi-horario__casilla{% if momento == 'ahora' %} tarjeta--ahora{% elif momento == 'pasada' %} mi-horario__casilla--pasada{% endif %}">
           <img class="tarjeta__imagen" src="{{ casilla.asignatura.imagen.url }}" alt="" width="96" height="96">
           <b class="tarjeta__nombre">{{ casilla.asignatura.nombre }}</b>
-          {% reloj casilla.franja.hora_inicio casilla.franja.hora_fin "tarjeta__reloj" %}
+          {% reloj casilla.franja.hora_inicio casilla.franja.hora_fin "tarjeta__reloj" titulo=casilla.asignatura.nombre %}
           {% if momento == "ahora" %}<span class="momento momento--ahora">Ahora</span>
           {% elif casilla == siguiente %}<span class="momento momento--despues">Después</span>
           {% elif momento == "pasada" %}<span class="momento momento--pasada"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span><span class="visualmente-oculto">Ya ha pasado</span></span>{% endif %}

@@ -22,6 +22,8 @@
   <script src="{% static 'js/paginar.js' %}" defer></script>
   {# Buscar en las listas y en los desplegables de los adultos (decisión 0008). #}
   <script src="{% static 'js/buscar.js' %}" defer></script>
+  {# El reloj de agujas se toca para verlo en grande (decisión 0008). #}
+  <script src="{% static 'js/reloj.js' %}" defer></script>
 </head>
 {# hx-headers envía el token CSRF en todas las peticiones HTMX #}
 <body{% if nav_principal %} class="con-lateral"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>

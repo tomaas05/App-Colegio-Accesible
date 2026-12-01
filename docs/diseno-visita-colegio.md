@@ -8,15 +8,11 @@ En la visita, los propios niños dijeron que las pantallas tenían demasiada inf
 
 ## Qué se ha comprobado
 
-- **Pruebas unitarias:**
-  - 977 pasan, entre ellas las nuevas de `tests/test_visita_colegio.py`;
-  - 2 fallan, igual que en `main`, porque dependen de la fecha:
-    - `test_asignar_tarea::test_error_vigencia_hasta_anterior` (el día 1 de cada mes, «ayer» sale igual que «hoy»);
-    - `test_centro_comedor_menu::test_pa1_un_dia_que_ya_ha_pasado_no_se_asigna`.
-- **Pruebas en navegador:** 643 pasan y 0 fallan.
+- **Pruebas unitarias:** pasan las 992, entre ellas las nuevas de `tests/test_visita_colegio.py`. Las dos que dependían de la fecha (también en `main`) ya están arregladas.
+- **Pruebas en navegador:** 659 pasan y 0 fallan.
   - Incluyen `test_encuadre.py`, con todas las pantallas del alumno y el comedor del encargado en los 6 tamaños y con los 2 perfiles.
   - Comprueban axe sin fallos, sin desplazamiento, nada fuera de su caja, objetivos de 48 px o más y ninguna letra por debajo del 80 % de la del perfil (también los números del reloj).
-  - Una prueba por cada punto de la visita, en `tests/e2e/test_visita_colegio.py`.
+  - Una prueba por cada punto de la visita, en `tests/e2e/test_visita_colegio.py`, más el reloj grande.
 - **Sigue pendiente, como antes:** la tarea en marcha con el peor perfil en 360×640 y 393×659. Son las 2 pruebas marcadas como fallo conocido.
 - **Auditoría `a11y-colegio`:**
   - 0 fallos críticos;
@@ -122,3 +118,26 @@ Todos buscan igual: sin mirar tildes ni mayúsculas («lucia» encuentra a Lucí
 ## 9 · Plan B: el buscador de pictogramas funciona
 
 El buscador de ARASAAC del plan B no enseñaba los resultados, y además filtraba la biblioteca con la palabra buscada. Ya funciona; lo comprueba `tests/test_visita_colegio.py`.
+
+## 10 · La hora, a la medida de cada alumno, y el reloj en grande
+
+- **Qué se ve:** la profesora pidió el reloj de agujas en lugar de la hora escrita, y es lo que sale por defecto. El tutor elige por alumno en el perfil («Cómo se ve la hora»):
+  - el reloj;
+  - la hora en números;
+  - los dos;
+  - ninguno (la hora se sigue leyendo con lector de pantalla).
+- **Quién lo cambia:** también puede dejar que lo cambie el propio alumno en «Mi pantalla».
+- **El reloj en grande:** en «Mi horario» y dentro de una tarea, el reloj se toca para verlo en grande. En «Tareas de hoy» no, porque cada tarjeta ya abre su tarea.
+
+## 11 · Lo que se ha traído de la rama de Tomás
+
+Tomás resolvió la misma visita por otro camino (`correciones-reunion-colegio-tomas`). Se ha quedado una sola rama, con lo útil de la suya:
+
+- Por defecto, 3 tarjetas a la vez (antes 6), también en «Mi horario».
+- Con el día acabado, «Mi horario» se abre por la última clase.
+- Arreglos:
+  - el comedor del administrador ya dice por qué no guarda en un mes pasado (antes, 400 sin aviso);
+  - 12 px entre los botones de «Se acabó el tiempo»;
+  - dos pruebas que dependían de la fecha;
+  - un aviso de Pillow.
+- Su acta de la sesión (`docs/actas/2026-11-30-sesion-colegio.md`) y dos alternativas descartadas para la decisión 0008.

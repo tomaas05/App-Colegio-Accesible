@@ -79,6 +79,16 @@ class MaxTarjetas(models.IntegerChoices):
     SEIS = 6, "6 tarjetas"
 
 
+class MuestraHora(models.TextChoices):
+    """Cómo se ve la hora de cada clase y cada tarea (visita al colegio, decisión 0008). La
+    profesora pidió el reloj de agujas (así trabajan la hora en clase); el tutor lo adapta."""
+
+    RELOJ = "reloj", "Reloj de agujas"
+    NUMERO = "numero", "Hora en números"
+    AMBOS = "ambos", "Reloj y números"
+    NINGUNO = "ninguno", "Sin hora"
+
+
 class TipoTemporizador(models.TextChoices):
     LINEAL = "lineal", "Lineal"
     RADIAL = "radial", "Radial"
@@ -114,6 +124,7 @@ CATEGORIAS_PERFIL = {
     "contenido_botones": ("Contenido de los botones", ["contenido_botones"]),
     "alcance_agenda": ("Qué tareas ve", ["alcance_agenda"]),
     "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
+    "hora": ("Cómo se ve la hora", ["muestra_hora"]),
     "temporizador": (
         "Temporizador",
         [
@@ -164,11 +175,19 @@ class Perfil(models.Model):
         choices=AlcanceAgenda.choices,
         default=AlcanceAgenda.SEMANA,
     )
+    # Visita al colegio (decisión 0008, de la rama de Tomás): por defecto muchas menos cosas a
+    # la vez (antes 6). Los perfiles ya guardados no cambian.
     max_tarjetas = models.PositiveSmallIntegerField(
         "máximo de tarjetas",
         choices=MaxTarjetas.choices,
-        default=MaxTarjetas.SEIS,
+        default=MaxTarjetas.TRES,
         validators=[MinValueValidator(1), MaxValueValidator(6)],
+    )
+    muestra_hora = models.CharField(
+        "cómo se ve la hora",
+        max_length=10,
+        choices=MuestraHora.choices,
+        default=MuestraHora.RELOJ,
     )
     tipo_temporizador = models.CharField(
         max_length=10, choices=TipoTemporizador.choices, default=TipoTemporizador.LINEAL

@@ -477,6 +477,10 @@
   font-weight: 700;
   text-align: center;
 }
+/* «Ya están las 2» al tocar una tercera imagen (entrar del estudiante, decisión 0008). */
+.contador--aviso {
+  color: var(--error);
+}
 .aviso-vacio {
   font-size: var(--letra-m);
 }

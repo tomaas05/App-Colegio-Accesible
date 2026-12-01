@@ -769,7 +769,7 @@ dialog.confirmar::backdrop {
 .tiempo__agotado-opciones {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.45rem;
+  gap: var(--separacion); /* 12 px entre botones (antes 7 px: se podía pulsar el de al lado) */
 }
 
 /* --- Tarea cancelada (HU-03-05): tachada y más clara; la etiqueta «✕ Cancelada» --- */

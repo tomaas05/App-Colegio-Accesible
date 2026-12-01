@@ -103,7 +103,9 @@ def tinta(texto):
     """Los píxeles blancos (las letras) de un marcador de imagen de los datos de prueba."""
     from apps.comun.management.commands.cargar_datos_prueba import imagen
 
-    pixeles = Image.open(imagen(texto, "#0b3c49", "prueba.png")).convert("RGBA").getdata()
+    pixeles = (
+        Image.open(imagen(texto, "#0b3c49", "prueba.png")).convert("RGBA").get_flattened_data()
+    )
     return [p[:3] == (255, 255, 255) for p in pixeles]
 
 

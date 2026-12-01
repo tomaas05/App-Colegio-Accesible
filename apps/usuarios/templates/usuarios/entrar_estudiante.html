@@ -60,8 +60,11 @@
 
   <input type="hidden" name="next" value="{{ next }}">
   <div class="pie pie--entrar">
-    {# Solo con JavaScript (usuarios.js): cuántas lleva elegidas. #}
-    {% if con_imagenes %}<p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 2.<span data-contador-aviso hidden> Ya están las 2: quita una para cambiarla.</span></p>{% endif %}
+    {# Solo con JavaScript (usuarios.js). Visita al colegio (decisión 0008): cuántas lleva      #}
+    {# elegidas se lee pero no se ve (menos información; ya se ven en color las elegidas y el   #}
+    {# título dice «2»). Si toca una tercera, sí se ve el aviso.                                #}
+    {% if con_imagenes %}<p class="contador visualmente-oculto" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 2.</p>
+    <p class="contador contador--aviso" data-contador-aviso data-texto="Ya están las 2: quita una para cambiarla." role="status" hidden></p>{% endif %}
     <button class="boton--principal" type="submit">Entrar</button>
   </div>
 </form>

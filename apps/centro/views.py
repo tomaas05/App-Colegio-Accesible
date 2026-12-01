@@ -163,6 +163,14 @@ def comedor(request):
     mes_pasado = servicios.ultimo_dia(mes) < servicios.hoy()
     if mes_pasado:
         abierto = ""  # un mes que ya ha pasado solo se consulta
+        # Sin formulario abierto, sus errores no se verían: se dice por qué no se ha guardado
+        # (antes respondía 400 sin ningún aviso). De la rama de Tomás (sesión con el colegio).
+        if (
+            request.method == "POST"
+            and not error
+            and (form_comedor.errors or form_reparto.errors or form_menu.errors)
+        ):
+            error = "No se ha guardado: ese mes ya ha pasado."
     hay_errores = bool(error or form_comedor.errors or form_reparto.errors or form_menu.errors)
     reparto = servicios.reparto_del_mes(mes)
     menu = reparto.menu if reparto and reparto.menu else None

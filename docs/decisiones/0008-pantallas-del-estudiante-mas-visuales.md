@@ -2,7 +2,10 @@
 
 - **Estado:** propuesta (rama `diseno/visita-colegio`, pendiente de revisión del equipo)
 - **Fecha:** 2026-12-01 (visita del 30/11)
-- **Responsable:** Manu Izquierdo (con los dueños de cada pantalla)
+- **Responsable:** Manu Izquierdo (con los dueños de cada pantalla). Con aportaciones de la rama
+  de Tomás (`correciones-reunion-colegio-tomas`), que resolvía lo mismo por otro camino; lo útil
+  de la suya está incluido aquí y su rama no se fusiona.
+- **Acta:** [docs/actas/2026-11-30-sesion-colegio.md](../actas/2026-11-30-sesion-colegio.md)
 
 ## Contexto
 
@@ -54,12 +57,29 @@ una forma distinta.
 
 - «Mi horario» es de un día, sin la fila de días (se llega desde el inicio). El título es la forma
   del día y su nombre, con «hoy» si lo es. «Tareas de hoy», con su pictograma, solo sale hoy.
+- **Menos cosas a la vez** (de la rama de Tomás):
+  - los perfiles nuevos ven 3 tarjetas a la vez (antes 6), y «Mi horario» también respeta ese
+    máximo;
+  - con el día ya acabado, «Mi horario» se abre por la última clase.
 - **Reloj de agujas** (`{% reloj inicio fin %}`, `apps/comun/templatetags/reloj.py`):
   - la esfera con el trozo de la franja coloreado y las agujas en la hora de empezar;
-  - es una imagen con su nombre («De 10:00 a 11:00»), y la hora en texto va al lado;
+  - es una imagen con su nombre («De 10:00 a 11:00»);
   - nunca es más pequeño que tres veces la letra del perfil, así que sus números se leen como el
     resto;
-  - va también en las tarjetas de las tareas y en la tarea.
+  - va en «Mi horario», en las tarjetas de las tareas y en la tarea.
+- **Cómo se ve la hora, por alumno** (`Perfil.muestra_hora`, categoría «Cómo se ve la hora»):
+  - la profesora pidió el reloj en vez de la hora escrita, así que es lo que sale por defecto;
+  - el tutor puede elegir por alumno el reloj, la hora en números, los dos o ninguno (la hora se
+    sigue leyendo con lector de pantalla);
+  - también la puede dejar cambiar al alumno en «Mi pantalla»;
+  - los adultos, sin perfil, ven los dos.
+- **El reloj se toca para verlo en grande** (`static/js/reloj.js`):
+  - una ventana con el reloj casi a pantalla completa, el nombre de la clase o la tarea y un botón
+    «Cerrar» con el foco;
+  - solo donde el reloj no está dentro de un enlace: en «Mi horario» y dentro de la tarea. En
+    «Tareas de hoy» cada tarjeta ya abre su tarea, y un botón dentro de un enlace no es válido
+    (lía al pulsador y al lector);
+  - sin JavaScript el reloj se ve igual, solo que no se amplía.
 - **«Ahora» no parece un botón:**
   - «Ahora» y «Después» van en texto, sin píldora;
   - la tarjeta de ahora lleva borde grueso y fondo, y las que han pasado van en gris con ✓;
@@ -86,7 +106,9 @@ una forma distinta.
 
 - **2 de 6, igual para todos** (`IMAGENES_POR_CONTRASENA = 2`, `IMAGENES_EN_LA_REJILLA = 6`).
 - Al principio las imágenes van un poco en gris y, al elegirlas, toman color, borde grueso y ✓.
-- Una tercera no se elige: se avisa.
+- Una tercera no se elige: se ve el aviso «Ya están las 2: quita una para cambiarla».
+- «Has elegido 1 de 2» se lee pero no se ve (menos información; como en la rama de Tomás). El
+  título ya dice «Elige tus 2 imágenes».
 - La migración `usuarios 0004` deja activas las 6 primeras.
 - **Las contraseñas de 3 imágenes dejan de valer** (van con hash): el administrador pone las 2
   nuevas en «Editar cuenta». Ver la decisión 0002.
@@ -156,6 +178,15 @@ una forma distinta.
   instante y el foco se perdía. Pasaba también en `main`, y es justo lo que necesita quien usa
   pulsador.
 
+### Arreglos de la rama de Tomás
+
+- El comedor del administrador, en un mes ya pasado, decía 400 sin explicar por qué. Ahora dice
+  «No se ha guardado: ese mes ya ha pasado».
+- Los botones de «Se acabó el tiempo» estaban a 7 px; ahora, a `var(--separacion)` (12 px).
+- Dos pruebas dependían de la fecha y dejaban la CI en rojo algunos días: la del comedor y la de
+  la vigencia en «Asignar» (el día 1 de cada mes).
+- Un aviso de Pillow 14 en una prueba (`getdata` → `get_flattened_data`).
+
 ### Plan B
 
 - **El buscador de pictogramas ya funciona.** `pictogramas:buscar` acepta el campo
@@ -166,7 +197,16 @@ una forma distinta.
 
 - **Barra completa en todas las pantallas:** es lo que había, y era lo que sobraba.
 - **Mantener 3 de 12 imágenes con ayudas:** la profesora prefirió 2 de 6 para todos.
-- **Reloj solo en texto («10:00 – 11:00»):** no es como trabajan la hora en clase.
+- **Reloj solo en texto («10:00 – 11:00») para todos:** no es como trabajan la hora en clase.
+  Queda como opción del perfil para quien lo necesite.
+- **Entrar por el horario de hoy, con un botón para cambiar de día** (de la decisión de Tomás):
+  los alumnos pidieron separar los días del horario de un día.
+- **«Mi horario» en dos pantallas, días y horario, con la barra completa en las dos** (la rama de
+  Tomás): el inicio con la semana hace lo mismo y deja la barra solo ahí, que era lo que sobraba.
+- **Flechas juntas al pie en el móvil** (la rama de Tomás): las dos valían; se quedan arriba y
+  abajo, apuntando hacia donde está lo de antes y lo de después.
+- **Comedor «todos comen y se toca a quien no»** (de la decisión de Tomás): más rápido, pero
+  cambia la PA5 de HU-05-04 (hay que marcar a todos antes de terminar la clase).
 - **La extensión `unaccent` de PostgreSQL:** pide permisos de superusuario que quizá no haya en el
   servidor del colegio.
 - **Un desplegable propio (combobox ARIA)** para buscar en los formularios: más difícil de hacer

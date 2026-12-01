@@ -1140,6 +1140,79 @@ fieldset.parte:not(.parte--caja) {
   color: var(--verde-oscuro);
   white-space: nowrap;
 }
+/* Solo la hora en números (Perfil.muestra_hora): es lo único que dice la hora, más grande. */
+.reloj-agujas--numero .reloj-agujas__texto {
+  font-size: var(--letra-m);
+}
+
+/* El reloj que se toca para verlo en grande (static/js/reloj.js): sin forma de tarjeta, con
+   un borde fino que dice que se puede pulsar (3:1) y el foco de siempre. */
+.reloj-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0.2em;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 2px solid var(--petroleo);
+  border-radius: 1rem;
+  cursor: zoom-in;
+}
+.reloj-boton:hover {
+  background: var(--menta-hover);
+}
+/* La ventana del reloj grande: el reloj ocupa casi toda la pantalla, sin desplazarse. */
+dialog.reloj-grande {
+  width: min(40rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  color: var(--texto);
+  text-align: center;
+  background: var(--blanco);
+  border: 4px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+dialog.reloj-grande[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--separacion);
+}
+dialog.reloj-grande::backdrop {
+  background: rgb(11 60 73 / 35%);
+}
+.reloj-grande__titulo {
+  margin: 0;
+  font-size: var(--letra-l);
+}
+/* Todo lo que cabe: el alto de la pantalla menos los márgenes, el título y la hora (4,5em),
+   «Cerrar» y las separaciones. */
+.reloj-grande__dibujo svg {
+  display: block;
+  width: min(
+    90vw - 4rem,
+    100dvh - 4rem - var(--toque) - 4.5em - 3 * var(--separacion),
+    36rem
+  );
+  height: auto;
+  aspect-ratio: 1;
+}
+.reloj-grande__hora {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-xl);
+  font-weight: 800;
+  color: var(--verde-oscuro);
+}
+.reloj-grande form {
+  margin: 0;
+}
+.reloj-grande__cerrar {
+  min-width: 10em;
+}
 
 /* --- Día de la semana: letra dentro de una forma con color (boceto B30) --- */
 .dia-forma {

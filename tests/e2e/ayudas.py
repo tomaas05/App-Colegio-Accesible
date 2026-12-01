@@ -114,8 +114,11 @@ _ENCUADRE = """({letra}) => {
   }
   // Objetivos de 48 px o más (los enlaces dentro de un párrafo están exentos, WCAG 2.5.8).
   const OBJETIVOS = 'a[href], button, summary, select, input:not([type=hidden]), textarea';
+  // Con una ventana modal abierta, lo de detrás no se puede tocar (es inerte): solo cuenta lo
+  // de dentro de la ventana.
+  const modal = document.querySelector('dialog:modal');
   // Dos objetivos no se solapan (uno taparía al otro: no se podría pulsar).
-  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS));
+  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS) && (!modal || modal.contains(e)));
   for (let i = 0; i < objetivos.length; i++)
     for (let j = i + 1; j < objetivos.length; j++) {
       const a = objetivos[i], b = objetivos[j];
@@ -139,8 +142,9 @@ _ENCUADRE = """({letra}) => {
     const base = parseFloat(raiz.getPropertyValue('--tamano-base')) * parseFloat(raiz.fontSize);
     for (const el of vistos) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-      // Las muestras de «Mi pantalla» enseñan otro tamaño a propósito (y son decorativas).
-      if (el.closest('.muestra-letra')) continue;
+      // Las muestras de «Mi pantalla» y del perfil enseñan otro tamaño a propósito (y son
+      // decorativas): la de la letra y la de la hora.
+      if (el.closest('.muestra-letra, .muestra-hora')) continue;
       let fs = parseFloat(getComputedStyle(el).fontSize);
       // Dentro de un dibujo SVG (los números del reloj) la letra crece o encoge con el
       // dibujo: se mide la que se ve de verdad.

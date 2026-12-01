@@ -152,8 +152,15 @@ def mi_horario(request):
     else:
         filas = [(c, "") for c in casillas]
     inicio = next((c for c, m in filas if m in ("ahora", "despues")), None)
+    # Con el día ya acabado, se abre por la última clase, la más cercana a ahora (de la rama
+    # de Tomás, sesión con el colegio).
+    if es_hoy and inicio is None and filas and all(m == "pasada" for _, m in filas):
+        inicio = filas[-1][0]
     # Decisión 0008: solo la siguiente dice «Después» (no todas las que faltan): menos texto.
     siguiente = next((c for c, m in filas if m == "despues"), None)
+    # Como en «Tareas de hoy», no más clases a la vez que el máximo de su perfil (por defecto,
+    # 3: «muchas menos cosas por defecto», sesión con el colegio).
+    perfil = getattr(request.estudiante, "perfil", None)
     return render(
         request,
         "horario/mi_horario.html",
@@ -167,6 +174,7 @@ def mi_horario(request):
             "filas": filas,
             "inicio": inicio,
             "siguiente": siguiente,
+            "maximo": perfil.max_tarjetas if perfil else 3,
             "donde_estamos": "" if es_hoy else servicios.donde_estamos(dia, hoy),
             "donde_corto": "" if es_hoy else servicios.donde_estamos_corto(dia, hoy),
             "ahora": ahora,

@@ -32,7 +32,14 @@ document.querySelectorAll("[data-rejilla-acceso]").forEach((rejilla) => {
   const elegidas = () => casillas.filter((c) => c.checked).length;
   const actualizar = (demasiadas) => {
     if (numero) numero.textContent = String(elegidas());
-    if (aviso) aviso.hidden = !demasiadas;
+    if (!aviso) return;
+    aviso.hidden = !demasiadas;
+    // El aviso por su cuenta (entrar del estudiante): se escribe al aparecer, para que el
+    // lector de pantalla lo anuncie.
+    if (aviso.dataset.texto) {
+      aviso.textContent = "";
+      if (demasiadas) window.setTimeout(() => (aviso.textContent = aviso.dataset.texto), 50);
+    }
   };
   if (contador) contador.hidden = false;
   casillas.forEach((c) =>

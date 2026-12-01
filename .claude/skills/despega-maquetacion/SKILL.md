@@ -107,7 +107,7 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
   <p class="visualmente-oculto" data-pag-estado-de="tareas"></p>
   ```
   En el móvil van arriba y abajo, de todo el ancho y con un alto mínimo de 48 px.
-- **Hora:** `{% load reloj %}{% reloj inicio fin %}`: reloj de agujas con la franja coloreada y la hora en texto al lado. Nunca más pequeño que 3,1 veces la letra del perfil (sus números se leen como el resto).
+- **Hora:** `{% load reloj %}{% reloj inicio fin titulo=… %}`: según el perfil (`muestra_hora`), reloj de agujas con la franja coloreada, la hora en números, los dos o nada (solo para el lector). Nunca más pequeño que 3,1 veces la letra del perfil. El reloj se toca para verlo en grande (`static/js/reloj.js`); dentro de un enlace (la tarjeta de una tarea) pasa `ampliable=False`. Para una muestra con un modo concreto: `{% reloj_muestra modo %}`.
 - **«Ahora» / «Después»:** `.momento` en texto llano, nunca una píldora: parecía un botón.
 - **Botones de decidir** (Empezar, Terminar, No puedo): `.boton--decidir`. Las ventanas de confirmar no llevan «Sí / No»: cada botón dice lo que hace y el foco empieza en el seguro.
 - **Muestras** (vista previa de un tamaño, un tema…): decorativas (`aria-hidden`). Una muestra de letra lleva `.muestra-letra` y el nombre de la opción va en la letra del alumno.

@@ -3,11 +3,14 @@
 En el colegio trabajan la hora con el reloj de agujas: «De 10:00 a 11:00» se dibuja como una
 esfera con el trozo de 10 a 11 coloreado y las agujas en la hora de empezar. El dibujo se
 calcula aquí (solo números) y lo pinta templates/_reloj.html: sin HTML en Python.
+El tutor elige en el perfil si se ve el reloj, la hora en números, los dos o nada
+(Perfil.muestra_hora), y el reloj se puede tocar para verlo en grande (static/js/reloj.js).
 
     {% load reloj %}{% reloj casilla.franja.hora_inicio casilla.franja.hora_fin %}
 """
 
 import math
+from datetime import time
 
 from django import template
 
@@ -62,8 +65,32 @@ def agujas(hora):
     return horaria, minutero
 
 
+# Cómo se ve la hora (Perfil.muestra_hora). Los adultos, sin perfil, ven las dos cosas.
+CON_RELOJ = ("reloj", "ambos")
+CON_NUMEROS = ("numero", "ambos")
+
+
+@register.inclusion_tag("_reloj.html", takes_context=True)
+def reloj(context, inicio, fin, clase="", modo="", ampliable=True, titulo=""):
+    """La hora de una franja como la quiere ver el estudiante: reloj, números, los dos o nada.
+
+    modo: si se da, manda sobre el del perfil (vistas previas). ampliable: si el reloj se
+    puede tocar para verlo en grande (no dentro de un enlace, como la tarjeta de una tarea).
+    titulo: el nombre de la clase o la tarea, para la ventana del reloj grande.
+    """
+    if not modo:
+        perfil = context.get("perfil_activo")
+        modo = getattr(perfil, "muestra_hora", "") or "ambos"
+    return _datos(inicio, fin, clase, modo, ampliable, titulo)
+
+
 @register.inclusion_tag("_reloj.html")
-def reloj(inicio, fin, clase=""):
+def reloj_muestra(modo):
+    """Muestra de un modo (perfil del tutor y «Mi pantalla»): una clase de 10:00 a 11:00."""
+    return _datos(time(10), time(11), "", modo, False, "")
+
+
+def _datos(inicio, fin, clase, modo, ampliable, titulo):
     """Esfera con la franja de inicio a fin, las agujas en el inicio y el texto al lado."""
     marcas = []
     for hora in range(12):
@@ -88,4 +115,9 @@ def reloj(inicio, fin, clase=""):
         "centro": CENTRO,
         "radio": RADIO,
         "clase": clase,
+        "modo": modo,
+        "con_reloj": modo in CON_RELOJ,
+        "con_numeros": modo in CON_NUMEROS,
+        "ampliable": bool(ampliable) and modo in CON_RELOJ,
+        "titulo": titulo,
     }

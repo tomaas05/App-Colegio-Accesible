@@ -86,7 +86,7 @@ def test_b_la_pildora_pendiente_no_se_parte(live_server, page, client, datos, no
 
 
 @pytest.mark.parametrize("codigo", ["A01", PEOR_PERFIL])  # Lucía (24/64) y Sofía (32/80)
-@pytest.mark.parametrize("panel", ["tamano_botones", "temporizador"])
+@pytest.mark.parametrize("panel", ["tamano_botones", "temporizador", "hora"])
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
 def test_b_d_el_perfil_visual_se_queda_en_su_tarjeta(
     live_server, page, client, datos, nombre, panel, codigo

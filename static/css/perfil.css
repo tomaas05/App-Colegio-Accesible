@@ -267,7 +267,7 @@
 /* En el móvil, la muestra al lado del nombre (que se parte en líneas) y no debajo: así cabe
    al menos una opción por pantalla también con la letra y los botones al máximo. */
 @media (max-width: 30rem) {
-  .opcion-radio--muestra {
+  .opcion-radio--muestra:not(:has(.muestra-hora)) {
     flex-wrap: nowrap;
   }
   .opcion-radio--muestra > span:not([class*="muestra"]) {
@@ -379,6 +379,32 @@ html:not(.js) .perfil-panel {
 .opcion__letra {
   font-size: var(--tamano-base);
   line-height: 1.15;
+}
+/* «Cómo se ve la hora»: cada modo con una clase de ejemplo, como la verá el alumno. */
+.muestra-hora {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  font-size: var(--letra-xs);
+}
+.muestra-hora .reloj-agujas__dibujo {
+  width: 2.75em;
+  height: 2.75em;
+}
+/* En el perfil del tutor, la muestra en su propia fila, debajo del nombre: el reloj con la
+   hora no cabe al lado con la letra grande, y se cortaba. */
+.opcion-radio .muestra-hora {
+  flex: 1 1 100%;
+  max-width: 100%;
+  margin-left: 0;
+}
+/* La hora escrita de la muestra, a su tamaño y partida si no cabe. */
+.muestra-hora .reloj-agujas__texto {
+  font-size: 1em;
+  white-space: normal;
+}
+.mi-pantalla__opcion .muestra-hora {
+  margin-left: 0;
 }
 /* «Mi pantalla» del alumno: el nombre va en su letra y, al lado, una muestra en cada tamaño. */
 .muestra-letra {
@@ -548,6 +574,11 @@ html:not(.js) .perfil-panel {
   top: 0.35rem;
   right: 0.35rem;
   color: var(--petroleo);
+}
+/* Sitio para el ✓ de la elegida, a los dos lados (el texto sigue centrado y no se mueve al
+   elegir): así no se monta sobre el nombre con la letra grande. */
+.mi-pantalla__opcion {
+  padding-inline: max(0.6rem, 1.9em);
 }
 .mi-pantalla__marca .icono {
   width: 1.4em;
