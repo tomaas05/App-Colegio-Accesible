@@ -1,0 +1,27 @@
+{# Buscador de una lista de adultos (visita al colegio, decisión 0008). Todos iguales: sin   #}
+{# tildes ni mayúsculas y con varias palabras (apps/comun/buscar.py). Se aplica al pulsar     #}
+{# «Buscar» (WCAG 3.2.2) y funciona sin JavaScript. Cuántos salen va en role="status"        #}
+{# (buscar.js lo vuelve a escribir al cargar para que el lector de pantalla lo anuncie).      #}
+{# Recibe: url (la lista sin buscar, para «Ver todos»), texto (lo buscado), etiqueta          #}
+{# («Buscar alumno»), ayuda (qué se puede escribir) y cuantos (cuántas filas salen). Si la    #}
+{# lista tiene otros filtros, conserva (un QueryDict sin «q») los mantiene al buscar.        #}
+{# plegado: en las pantallas donde cada tarjeta es alta (seguimiento, reprografía), el        #}
+{# buscador va plegado en una línea que dice lo buscado; en el móvil, abierto ocupa él solo   #}
+{# la pantalla (.plegable--solo), como «Buscar y filtrar» en Usuarios.                       #}
+{% if plegado %}<details class="plegable plegable--solo buscador-plegable">
+  <summary><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="lupa" only %}</span> <span class="buscador-plegable__texto">{{ etiqueta }}</span>{% if texto %}<span class="buscador-plegable__buscado"> · «{{ texto }}»</span><span class="buscador-plegable__texto">: {% if cuantos == 1 %}1 resultado{% else %}{{ cuantos }} resultados{% endif %}</span>{% endif %}</summary>{% endif %}
+<form class="admin__filtros admin__filtros--fila buscador" method="get" role="search" aria-label="{{ etiqueta }}">
+  {% for nombre, valores in conserva.lists %}{% for valor in valores %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}{% endfor %}
+  <div class="campo">
+    <label for="buscar-q">{{ etiqueta }}</label>
+    <input type="search" id="buscar-q" name="q" value="{{ texto }}" maxlength="80" autocomplete="off"{% if ayuda %} placeholder="{{ ayuda }}"{% endif %}>
+  </div>
+  <div class="admin__filtros-botones">
+    <button class="boton--aux" type="submit"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="lupa" only %}</span> Buscar</button>
+    {% if texto %}<a class="boton boton--aux" href="{{ url }}">Ver todos</a>{% endif %}
+  </div>
+  {% if texto and not plegado %}<p class="buscador__cuantos" role="status" data-buscador-cuantos>{% if cuantos == 1 %}1 resultado{% else %}{{ cuantos }} resultados{% endif %} para «{{ texto }}».</p>{% endif %}
+</form>
+{% if plegado %}</details>
+{# Plegado, lo buscado ya se ve en la línea; esto es para que el lector lo anuncie. #}
+{% if texto %}<p class="visualmente-oculto" role="status" data-buscador-cuantos>{% if cuantos == 1 %}1 resultado{% else %}{{ cuantos }} resultados{% endif %} para «{{ texto }}».</p>{% endif %}{% endif %}

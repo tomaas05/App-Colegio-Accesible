@@ -14,6 +14,10 @@
 .seg__hora {
   margin: 0;
 }
+/* El buscador plegado va en la cabecera; abierto, ocupa una fila entera (decisión 0008). */
+.seg__cab > .buscador-plegable[open] {
+  flex-basis: 100%;
+}
 .seg__resumen--aviso {
   padding: 0.4rem 0.75rem;
   color: var(--texto);
@@ -158,6 +162,38 @@
     flex-direction: column;
     gap: 0.1rem;
     font-size: var(--letra-xs);
+  }
+  /* Cerrado, solo la lupa (el nombre se sigue leyendo) y lo buscado, si lo hay. Abierto,
+     el buscador ocupa él solo la pantalla, como los demás plegables. */
+  .seg__cab:has(> .buscador-plegable[open]) {
+    flex-wrap: wrap;
+  }
+  .js .seg__cab:has(> .plegable--solo[open]) ~ * {
+    display: none;
+  }
+  .seg__cab > .buscador-plegable:not([open]) {
+    flex: none;
+  }
+  .seg__cab > .buscador-plegable:not([open]) > summary {
+    justify-content: center;
+    min-width: var(--toque);
+  }
+  .seg__cab > .buscador-plegable:not([open]) > summary::before {
+    content: none;
+  }
+  .seg__cab > .buscador-plegable:not([open]) .buscador-plegable__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .seg__cab > .buscador-plegable:not([open]) .buscador-plegable__buscado {
+    max-width: 5em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .seg-est {
     gap: 0.5rem;

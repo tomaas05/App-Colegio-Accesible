@@ -72,14 +72,17 @@ def test_d_el_temporizador_va_en_tres_grupos_con_legend(client, datos):
 # --- g · «Salir» del estudiante con un SVG, no con un glifo que en Android no existe ---
 
 
-def test_g_salir_lleva_un_svg_y_no_un_glifo(client, datos):
+def test_g_salir_lleva_un_dibujo_y_no_un_glifo(client, datos):
+    """Visita al colegio (decisión 0008): «Salir» está en el inicio y lleva el pictograma de
+    ARASAAC, como los demás botones de volver (antes, un SVG; al principio, el glifo ⏻)."""
     from apps.usuarios.models import Estudiante
 
     client.force_login(Estudiante.objects.get(codigo_estudiante="A03").usuario)
-    html = client.get(reverse("agenda:dia")).content.decode()
+    html = client.get(reverse("horario:inicio")).content.decode()
     salir = html[html.index('<form class="salir-est"') :]
     salir = salir[: salir.index("</form>")]
-    assert '<svg class="icono"' in salir and "Salir</button>" in salir
+    assert "img/pictogramas/salir.png" in salir and 'alt=""' in salir
+    assert "Salir</button>" in salir
     assert "⏻" not in (CSS / "tokens.css").read_text("utf-8")
 
 

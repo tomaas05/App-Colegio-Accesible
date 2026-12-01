@@ -173,14 +173,21 @@
     if (!esDeUnPaso(evento)) {
       return;
     }
-    var destino =
-      document.querySelector("[data-paso] button") ||
-      document.querySelector('[data-confirmar="confirmar-fin"]') ||
-      document.getElementById("pasos");
-    if (destino && destino !== document.activeElement) {
-      destino.focus();
-      bloqueadoHasta = Date.now() + ESPERA_MS;
-    }
+    // Después de que paginar.js reparta los pasos nuevos (en este mismo evento y, si cambia
+    // el tamaño, en el fotograma siguiente). Si no, el foco podía ir a un botón cuya página
+    // se ocultaba un instante y se perdía (pasaba a veces, también en main).
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        var destino =
+          document.querySelector("[data-paso] button") ||
+          document.querySelector('[data-confirmar="confirmar-fin"]') ||
+          document.getElementById("pasos");
+        if (destino && destino !== document.activeElement) {
+          destino.focus();
+          bloqueadoHasta = Date.now() + ESPERA_MS;
+        }
+      });
+    });
   });
 
   // Intro mantenido se repite solo: la repetición nunca cuenta como otra pulsación. Si no,
@@ -392,10 +399,21 @@
     var flecha = document.createElement("span");
     flecha.className = "linea__flecha";
     flecha.setAttribute("aria-hidden", "true");
-    flecha.innerHTML = '<span class="linea__flecha-texto">Ahora</span>';
+    // Visita al colegio (decisión 0008): la palabra «Ahora» y la hora de ahora, que ya no está
+    // en la barra de estas pantallas. Toda la flecha es decorativa (aria-hidden).
+    flecha.innerHTML =
+      '<span class="linea__flecha-texto">Ahora <span class="linea__flecha-hora"></span></span>';
+    var hora = flecha.querySelector(".linea__flecha-hora");
+    function enTexto(minutosDelDia) {
+      var m = Math.floor(minutosDelDia) % (24 * 60);
+      var h = Math.floor(m / 60);
+      var min = m % 60;
+      return (h < 10 ? "0" : "") + h + ":" + (min < 10 ? "0" : "") + min;
+    }
 
     function colocar() {
       var ahora = minutosDelReloj() + desfase;
+      hora.textContent = enTexto(ahora);
       var items = Array.prototype.filter.call(linea.children, function (li) {
         return li.dataset.inicio && li.dataset.fin;
       });

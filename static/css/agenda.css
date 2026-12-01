@@ -75,6 +75,26 @@ a.tarjeta:hover {
     justify-self: center;
   }
 }
+/* Reloj de agujas en la tarjeta (decisión 0008): en el móvil, a la derecha de la imagen, con
+   la hora al lado; en la línea horizontal, centrado debajo del nombre. */
+.tarjeta__reloj {
+  justify-self: start;
+  font-size: var(--letra-xs);
+}
+.tarjeta .momento,
+.tarjeta .chip {
+  justify-self: start;
+}
+@media (min-width: 48rem) {
+  .linea .tarjeta__reloj,
+  .linea .tarjeta .momento {
+    justify-self: center;
+  }
+  .linea .tarjeta__reloj .reloj-agujas__dibujo {
+    width: max(3.6em, calc(var(--tamano-base) * 3.1));
+    height: max(3.6em, calc(var(--tamano-base) * 3.1));
+  }
+}
 .tarjeta__hora {
   font-family: var(--fuente-titulos);
   font-weight: 800;
@@ -316,6 +336,32 @@ a.tarjeta:hover {
 .pasos__titulo {
   font-size: var(--letra-m);
 }
+/* En un móvil bajo, «Te faltan 3 pasos» repite lo que dicen «Paso 1 de 3» y las marcas de
+   encima, y no deja sitio a «No puedo hacerla»: se sigue leyendo (está en la zona aria-live)
+   pero no se ve. Los demás avisos de esa zona («Podrás empezar a las…») sí se ven. */
+@media (max-width: 30rem) and (max-height: 44rem) {
+  .estado-grande--faltan {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* En el móvil, «Paso 1 de 3» y las marcas ya dicen que son los pasos: el título se sigue
+   leyendo (estructura) pero no se ve, y la cabecera cabe en una fila (decisión 0008: los
+   botones de decidir son más grandes y necesitan ese sitio). */
+@media (max-width: 30rem) {
+  .pasos__titulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 .pasos {
   display: grid;
   gap: 0.5rem;
@@ -371,10 +417,25 @@ a.tarjeta:hover {
   border: 3px solid transparent;
   border-radius: 1rem;
 }
-/* El que toca: borde grueso, fondo menta y «▶ Ahora», nunca solo el color (RNF4.1.3). */
+/* El que toca: borde grueso, fondo menta y «Ahora», nunca solo el color (RNF4.1.3). */
 .paso--actual {
   background: var(--menta);
   border-color: var(--petroleo);
+}
+/* Los demás, en gris (decisión 0008): se distinguen de un vistazo del de ahora. El texto
+   sigue con el contraste de --gris (5,5:1). */
+.paso--otro,
+.paso--hecho {
+  color: var(--gris);
+}
+.paso--otro .paso__numero,
+.paso--hecho .paso__numero {
+  color: var(--gris);
+}
+.paso--otro img,
+.paso--hecho img {
+  filter: grayscale(1);
+  opacity: 0.75;
 }
 /* «Hecho» en su propia fila, debajo de la imagen y el texto: así cabe a 360 px de ancho
    también con la letra más grande del perfil (32 px) sin desplazar la pantalla. */
@@ -509,7 +570,7 @@ a.tarjeta:hover {
 
 /* --- B08 · ¿Has terminado? --- */
 dialog.confirmar {
-  width: min(24rem, calc(100% - 2rem));
+  width: min(32rem, calc(100% - 2rem));
   padding: 1.25rem;
   color: var(--texto);
   background: var(--blanco);
@@ -788,9 +849,59 @@ dialog.confirmar::backdrop {
  * En la tarea (B07): «No puedo hacerla» debajo del principal, más pequeño, y la nota de
  * que es una del plan B. B11: las actividades del plan B como tarjetas que se pulsan, en
  * columna en el móvil y en fila desde 48rem (la imagen arriba, como en la agenda). */
+/* --- Decidir: «Empezar» / «Terminar» y «No puedo hacerla» (decisión 0008) ---
+ * Los dos igual de grandes y juntos (uno al lado del otro si caben, si no uno debajo de
+ * otro): que no haya duda de que son las dos únicas opciones. Cada uno con su icono y su
+ * palabra; «No puedo» en el rojo de la paleta (5,4:1), sin parecerse al principal. */
+.zona-botones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--separacion);
+}
+.zona-botones > .botones-tarea,
+.zona-botones > .boton--no-puedo {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+.boton--decidir {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  width: 100%;
+  min-height: max(var(--toque-grande), 12dvh);
+  padding: 0.5rem 1rem;
+  font-size: var(--letra-xl);
+  line-height: 1.15;
+  text-align: center;
+  border-width: 3px;
+  border-radius: var(--radio-tarjeta);
+}
+.boton--decidir .icono {
+  width: 1.3em;
+  height: 1.3em;
+}
 .boton--no-puedo {
-  align-self: center;
-  margin-top: var(--separacion);
+  color: var(--error);
+  background: var(--blanco);
+  border-color: var(--error);
+}
+.boton--no-puedo:hover {
+  background: var(--error-fondo);
+}
+.boton--seguir {
+  color: var(--petroleo);
+  background: var(--blanco);
+  border-color: var(--petroleo);
+}
+/* En la ventana de confirmar, los dos botones uno debajo de otro y a todo el ancho. */
+.fila-botones--decidir {
+  flex-direction: column;
+  align-items: stretch;
+}
+.fila-botones--decidir .boton {
+  min-width: 0;
 }
 .ficha__plan-b {
   font-weight: 700;
@@ -1268,7 +1379,7 @@ dialog.confirmar::backdrop {
 }
 /* Móvil pequeño con letra grande: la cuenta del día es lo que sobra (la agenda ya la dice). */
 @media (max-width: 30rem) and (max-height: 44rem) {
-  html:is([data-letra="24"], [data-letra="32"]) .bravo__cuenta {
+  html[data-letra-grande] .bravo__cuenta {
     display: none;
   }
 }

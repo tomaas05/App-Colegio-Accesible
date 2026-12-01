@@ -18,8 +18,10 @@ from . import pictogramas
 BUSQUEDAS_POR_MINUTO = 30
 IMAGENES_POR_MINUTO = 240  # cada búsqueda enseña hasta 12 vistas previas
 UN_ANO = 365 * 24 * 60 * 60
-# El nombre del campo del formulario al que irá el pictograma elegido.
-CAMPOS = ("arasaac_id_tarea", "arasaac_id_paso")
+# Los campos de formulario a los que puede ir el pictograma elegido: el de la tarea, el de una
+# actividad nueva del plan B y, por su patrón, el de cada paso («pasos-N-arasaac_id_paso»).
+CAMPOS_FIJOS = ("arasaac_id_tarea", "arasaac_id_alternativa")
+CAMPO_PASO = "arasaac_id_paso"
 
 
 def solo_adultos(vista):
@@ -36,21 +38,35 @@ def solo_adultos(vista):
 
 
 def _campo(nombre):
-    """Solo se aceptan los campos del formulario de tareas: arasaac_id_tarea o pasos-N-…"""
-    if nombre == "arasaac_id_tarea":
+    """Solo los campos conocidos (CAMPOS_FIJOS o pasos-N-arasaac_id_paso); si no, el de la tarea.
+
+    El nombre vuelve en los radios y en los id del parcial: si no coincidiera con el de la
+    página, el estado no se vería y el pictograma elegido no llegaría a su formulario (pasaba
+    con el plan B, que se renombraba a arasaac_id_tarea).
+    """
+    if nombre in CAMPOS_FIJOS:
         return nombre
     partes = nombre.split("-")
-    if len(partes) == 3 and partes[0] == "pasos" and partes[1].isdigit() and partes[2] == CAMPOS[1]:
+    if (
+        len(partes) == 3
+        and partes[0] == "pasos"
+        and partes[1].isdigit()
+        and partes[2] == CAMPO_PASO
+    ):
         return nombre
-    return "arasaac_id_tarea"
+    return CAMPOS_FIJOS[0]
 
 
 @solo_adultos
 @require_GET
 def buscar(request):
-    """GET /pictogramas/buscar/?q=perro&campo=arasaac_id_tarea → parcial para HTMX."""
+    """GET /pictogramas/buscar/?q_picto=perro&campo=arasaac_id_tarea → parcial para HTMX.
+
+    El texto llega como «q_picto» (el buscador va dentro de formularios que ya usan «q» para
+    otra cosa, como el filtro de la biblioteca del plan B); «q» se sigue aceptando.
+    """
     campo = _campo(request.GET.get("campo", ""))
-    texto = pictogramas.texto_valido(request.GET.get("q", ""))
+    texto = pictogramas.texto_valido(request.GET.get("q_picto") or request.GET.get("q", ""))
     contexto = {"campo": campo, "texto": texto, "resultados": [], "aviso": ""}
     if not texto:
         contexto["aviso"] = "Escribe una palabra de 2 a 40 letras para buscar."

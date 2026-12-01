@@ -195,9 +195,9 @@ def test_sin_javascript_el_panel_se_ve_siempre(live_server, browser, client, dat
 def test_el_estudiante_tiene_salir_y_no_tiene_panel(
     live_server, page, client, datos, nombre, letra_32
 ):
-    ancho = abrir(
-        page, live_server, client, "est-a01", nombre, ruta=reverse("agenda:dia"), letra_32=letra_32
-    )
+    # «Salir» está en su inicio, la única pantalla con la barra completa (decisión 0008).
+    ruta = reverse("horario:inicio")
+    ancho = abrir(page, live_server, client, "est-a01", nombre, ruta=ruta, letra_32=letra_32)
     assert page.locator("#lateral").count() == 0
     # Sin la barra del adulto, pero con su barra de título (revisión con la profesora).
     assert page.locator("header.cabecera").count() == 0

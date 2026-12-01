@@ -1,0 +1,10 @@
+{% load static %}
+{# Volver con pictograma (decisión 0008): los niños reconocen el botón por el dibujo, sin leer. #}
+{# Recibe: url, texto (lo que se ve: «Tareas», «Mi horario», «Inicio»), picto (nombre del PNG  #}
+{# en static/img/pictogramas/: tareas, horario, semana) y, si el texto no basta para el lector  #}
+{# de pantalla, etiqueta (que empieza igual que el texto, WCAG 2.5.3).                          #}
+<a class="boton boton--aux volver-picto" href="{{ url }}"{% if etiqueta %} aria-label="{{ etiqueta }}"{% endif %}>
+  <span class="volver-picto__flecha" aria-hidden="true">‹</span>
+  <img class="volver-picto__img" src="{% static 'img/pictogramas/'|add:picto|add:'.png' %}" alt="" width="64" height="64">
+  <span class="volver-picto__texto">{{ texto }}</span>
+</a>

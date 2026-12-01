@@ -1,0 +1,7 @@
+{# En la tarjeta de cada categoría: si el estudiante puede cambiarla o no (candado abierto o #}
+{# cerrado, y siempre con texto: no solo el dibujo). perfil.js cambia cuál se ve al marcar.  #}
+{# En el móvil se ve solo el candado, en la esquina; el texto se sigue leyendo.             #}
+<span class="perfil-categoria__permiso" data-permiso-de="{{ clave }}">
+  <span data-permiso-si{% if clave not in permitidas %} hidden{% endif %}><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="candado-abierto" only %}</span> <span class="perfil-categoria__permiso-texto">Puede cambiarlo</span></span>
+  <span data-permiso-no{% if clave in permitidas %} hidden{% endif %}><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="candado" only %}</span> <span class="perfil-categoria__permiso-texto">Solo el tutor</span></span>
+</span>

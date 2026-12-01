@@ -29,17 +29,25 @@ class TipoLetra(models.TextChoices):
     LEXEND = "lexend", "Lexend"
 
 
+# Visita al colegio (30/11): los niños necesitan todo más grande. Cada tamaño sube un puesto
+# (16→20, 20→24, 24→28; 48→56, 64→72, 80→88) y la letra máxima se queda en 32 para que
+# las pantallas sigan cabiendo en el móvil (decisión 0008). Para añadir un tamaño: un valor
+# aquí y su regla en static/css/tokens.css (lo comprueba tests/test_visita_colegio.py).
 class TamanoLetra(models.IntegerChoices):
-    NORMAL = 16, "16 px"
-    MEDIANA = 20, "20 px"
-    GRANDE = 24, "24 px"
-    MUY_GRANDE = 32, "32 px"
+    NORMAL = 20, "Normal (20 px)"
+    MEDIANA = 24, "Mediana (24 px)"
+    GRANDE = 28, "Grande (28 px)"
+    MUY_GRANDE = 32, "Muy grande (32 px)"
+
+
+# A partir de este tamaño, algunas pantallas del estudiante se reorganizan (data-letra-grande).
+LETRA_GRANDE_DESDE = TamanoLetra.GRANDE
 
 
 class TamanoBotones(models.IntegerChoices):
-    NORMAL = 48, "Normal (48 px)"
-    GRANDE = 64, "Grande (64 px)"
-    MUY_GRANDE = 80, "Muy grande (80 px)"
+    NORMAL = 56, "Normal (56 px)"
+    GRANDE = 72, "Grande (72 px)"
+    MUY_GRANDE = 88, "Muy grande (88 px)"
 
 
 class PosicionBotones(models.TextChoices):
@@ -90,8 +98,37 @@ class CreacionTareas(models.TextChoices):
 
 
 class MetodoAcceso(models.TextChoices):
-    IMAGENES = "imagenes", "Tres imágenes"
+    IMAGENES = "imagenes", "Dos imágenes"
     CONTRASENA = "contrasena", "Contraseña de texto"
+
+
+# Las categorías del perfil visual, como en la pantalla del tutor (perfil/editar.html): clave,
+# nombre y los campos que cambia cada una. Visita al colegio (decisión 0008, HU-04-05): el tutor
+# decide, una por una, cuáles puede cambiar el propio estudiante (Perfil.puede_cambiar).
+CATEGORIAS_PERFIL = {
+    "tema": ("Tema", ["tema"]),
+    "paleta": ("Colores", ["paleta"]),
+    "tipo_letra": ("Tipo de letra", ["tipo_letra"]),
+    "tamano_letra": ("Tamaño de letra", ["tamano_letra"]),
+    "tamano_botones": ("Botones", ["tamano_botones"]),
+    "contenido_botones": ("Contenido de los botones", ["contenido_botones"]),
+    "alcance_agenda": ("Qué tareas ve", ["alcance_agenda"]),
+    "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
+    "temporizador": (
+        "Temporizador",
+        [
+            "tipo_temporizador",
+            "temporizador_visible",
+            "puede_ocultar_temporizador",
+            "aviso_5_min",
+            "aviso_1_min",
+            "sonidos_activos",
+            "baja_sobrecarga_sensorial",
+        ],
+    ),
+    "creacion_tareas": ("Crear tareas", ["creacion_tareas"]),
+    "lector": ("Lector de pantalla", ["usa_lector_pantalla"]),
+}
 
 
 class Perfil(models.Model):
@@ -167,6 +204,13 @@ class Perfil(models.Model):
         ),
     )
 
+    puede_cambiar = models.JSONField(
+        "qué puede cambiar el estudiante",
+        default=list,
+        blank=True,
+        help_text="Claves de CATEGORIAS_PERFIL que el propio estudiante puede cambiar.",
+    )
+
     class Meta:
         verbose_name = "perfil"
         verbose_name_plural = "perfiles"
@@ -195,3 +239,13 @@ class Perfil(models.Model):
 
     def __str__(self):
         return f"Perfil de {self.estudiante}"
+
+    def categorias_permitidas(self):
+        """Las categorías que puede cambiar el estudiante, en el orden de la pantalla."""
+        permitidas = set(self.puede_cambiar or [])
+        return [clave for clave in CATEGORIAS_PERFIL if clave in permitidas]
+
+    @property
+    def letra_grande(self):
+        """Letra de las más grandes: las pantallas que lo necesitan se reorganizan."""
+        return self.tamano_letra >= LETRA_GRANDE_DESDE

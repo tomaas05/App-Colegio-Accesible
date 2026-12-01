@@ -3,8 +3,9 @@
 El estudiante encargado del comedor de hoy (HU-05-03) recorre las clases:
 
 - PA1: ve los estudiantes de cada clase con su avatar.
-- PA2: marca si cada compañero come o no come (boceto B61: cada toque cambia la marca,
-  «Sin marcar» → «Come» → «No come» → «Come»…).
+- PA2: marca si cada compañero come o no come (boceto B61; desde la visita al colegio,
+  decisión 0008, con dos botones por compañero, «Come» y «No come», en vez de un toque que
+  cambiaba la marca en ciclo).
 - PA3: puede corregir una marca mientras no haya terminado la clase.
 - PA4: marca la clase como terminada y ve qué clases le faltan.
 - PA5: no puede terminar una clase con compañeros sin marcar.
@@ -63,12 +64,6 @@ class Companero:
     estudiante: Estudiante
     marca: AsistenciaComedor | None
     nombre: str = ""  # el nombre de pila y, si se repite en la clase, la inicial del apellido
-
-    @property
-    def siguiente(self):
-        """Lo que dejará marcado el próximo toque (lo envía el formulario: si el mismo toque
-        llega dos veces, la segunda no cambia nada)."""
-        return siguiente_marca(self.marca)
 
     @property
     def marcado(self):
@@ -196,17 +191,6 @@ def _tutor_corto(tutor):
     """«Ana», «Martín Ruiz» → «A. Martín». Si la clase tiene más de un tutor, ninguno."""
     apellido = (tutor.last_name or "").split()
     return f"{tutor.first_name[:1]}. {apellido[0]}" if tutor.first_name and apellido else ""
-
-
-def siguiente_marca(marca):
-    """B61: cada toque cambia la marca. Sin marcar → come → no come → come…"""
-    return marca is None or not marca.come
-
-
-def cambiar(encargado, companero):
-    """Un toque en el compañero (B61): pasa a la marca siguiente."""
-    actual = AsistenciaComedor.objects.filter(fecha=servicios.hoy(), estudiante=companero).first()
-    return marcar(encargado, companero, siguiente_marca(actual))
 
 
 def marcar(encargado, companero, come):

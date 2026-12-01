@@ -4,15 +4,26 @@
 {# Con JavaScript solo se ve una categoría cada vez (static/js/perfil.js) y              #}
 {# las opciones que no caben pasan de página (su paginador está en el pie de editar.html,  #}
 {# fuera de la tarjeta); sin JavaScript se ven todas seguidas.                             #}
+{# Vista previa en cada opción (decisión 0008): cada tipo de letra escrito con esa letra,  #}
+{# cada tamaño de letra en su tamaño, cada tamaño de botón como un botón de ese alto, y   #}
+{# tema y colores como una muestra pintada con ellos. Las muestras son decorativas: el    #}
+{# nombre de la opción es lo que se lee.                                                   #}
 <fieldset class="perfil-panel grupo-opciones encaja" data-panel="{{ clave }}">
   <legend>{{ titulo }}</legend>
   {% if ayuda %}<p class="grupo-opciones__ayuda">{{ ayuda }}</p>{% endif %}
   <div class="encaja">
     <div class="opciones-lista" id="opciones-{{ clave }}" data-paginar>
       {% for radio in campo %}
-      {# Cada tipo de letra se enseña escrito con esa letra; cada contenido de botón, con su muestra. #}
-      <label class="opcion-radio{% if clave == 'contenido_botones' %} opcion-radio--muestra{% endif %}">{{ radio.tag }} <span{% if clave == "tipo_letra" %} class="opcion__fuente" data-fuente="{{ radio.data.value }}"{% endif %}>{{ radio.choice_label }}</span>{% if clave == "contenido_botones" %}<span class="muestra-boton muestra-boton--{{ radio.data.value }}" aria-hidden="true"></span>{% endif %}</label>
+      <label class="opcion-radio{% if clave == 'contenido_botones' or clave == 'tamano_botones' or clave == 'tema' or clave == 'paleta' %} opcion-radio--muestra{% endif %}">{{ radio.tag }}
+        <span{% if clave == "tipo_letra" %} class="opcion__fuente" data-fuente="{{ radio.data.value }}"{% elif clave == "tamano_letra" %} class="opcion__letra" data-letra="{{ radio.data.value }}"{% endif %}>{{ radio.choice_label }}</span>
+        {% if clave == "contenido_botones" %}<span class="muestra-boton muestra-boton--{{ radio.data.value }}" aria-hidden="true"></span>
+        {% elif clave == "tamano_botones" %}<span class="muestra-tam-boton" data-botones="{{ radio.data.value }}" aria-hidden="true">Botón</span>
+        {% elif clave == "tema" %}<span class="muestra-color" data-tema="{{ radio.data.value }}" data-paleta="{{ perfil.paleta }}" data-muestra-tema aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
+        {% elif clave == "paleta" %}<span class="muestra-color" data-paleta="{{ radio.data.value }}" data-tema="{{ perfil.tema }}" data-muestra-paleta aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>{% endif %}
+      </label>
       {% endfor %}
+      {# Al final de la lista paginada: si no cabe, pasa a la última pantalla (decisión 0008). #}
+      {% include "perfil/_permiso.html" %}
     </div>
   </div>
 </fieldset>

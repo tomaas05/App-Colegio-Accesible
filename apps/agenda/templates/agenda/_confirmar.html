@@ -1,17 +1,22 @@
 {# HU-02-07 · Confirmar una acción importante (RF2.5.1): «Terminar» (B08) y «No puedo   #}
-{# hacerla». La única ventana emergente que se permite al estudiante (RNF2.3.3). El     #}
-{# pictograma de la tarea y una frase corta. El foco empieza en «No»: si se pulsa sin    #}
-{# querer (barrido, temblor), no cambia nada. Sin JavaScript, el enlace que la abre      #}
-{# lleva a la misma pregunta en una página (confirmar.html).                             #}
-{# Recibe: id, pregunta, accion (la URL del POST) y t.                                   #}
-<dialog class="confirmar" id="{{ id }}" aria-labelledby="{{ id }}-titulo">
+{# hacerla». La única ventana emergente que se permite al estudiante (RNF2.3.3).        #}
+{# Visita al colegio (decisión 0008): con «¿No puedes hacerla? Sí / No» los niños pulsaban #}
+{# «No» queriendo decir «no puedo». Ahora no hay Sí ni No: el pictograma, el nombre de la #}
+{# tarea y dos botones grandes que dicen lo que hacen («Seguir con la tarea» y, por       #}
+{# ejemplo, «No puedo hacerla»). El foco empieza en «Seguir»: si se pulsa sin querer      #}
+{# (barrido, temblor), no cambia nada. Sin JavaScript, la misma pregunta en una página    #}
+{# (confirmar.html).                                                                      #}
+{# Recibe: id, pregunta (la lee el lector de pantalla), boton (texto de la acción),       #}
+{# icono (de _icono.html), peligro (si la acción deja la tarea), accion (URL) y t.       #}
+<dialog class="confirmar" id="{{ id }}" aria-labelledby="{{ id }}-titulo" aria-describedby="{{ id }}-pregunta">
   <img src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
-  <h2 id="{{ id }}-titulo">{{ pregunta }}</h2>
-  <div class="fila-botones">
+  <h2 id="{{ id }}-titulo">{{ t.tarea.nombre }}</h2>
+  <p class="visualmente-oculto" id="{{ id }}-pregunta">{{ pregunta }}</p>
+  <div class="fila-botones fila-botones--decidir">
+    <form method="dialog"><button type="submit" class="boton boton--decidir boton--seguir" autofocus><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Seguir con la tarea</button></form>
     <form method="post" action="{{ accion }}">
       {% csrf_token %}
-      <button type="submit" class="boton boton--principal">Sí</button>
+      <button type="submit" class="boton boton--decidir {% if peligro %}boton--no-puedo{% else %}boton--principal{% endif %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre=icono only %}</span> {{ boton }}</button>
     </form>
-    <form method="dialog"><button type="submit" class="boton" autofocus>No</button></form>
   </div>
 </dialog>

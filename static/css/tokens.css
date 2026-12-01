@@ -73,8 +73,10 @@
   font-display: swap;
 }
 
-:root {
-  /* Colores */
+/* Colores del tema claro. También en [data-tema="claro"]: así una muestra del tema claro
+   dentro de algo pintado en oscuro (la vista previa del perfil, decisión 0008) se ve clara. */
+:root,
+[data-tema="claro"] {
   --petroleo: #0b3c49;
   --verde-oscuro: #1f6f6b;
   --verde: #3aa39a;
@@ -88,8 +90,10 @@
   --gris: #5b6b70;
   --blanco: #ffffff;
   --focus: #0b57d0;
+}
 
-  /* Tipografía (RF4.1.2: 16, 20, 24 o 32 px → data-letra cambia --tamano-base) */
+:root {
+  /* Tipografía (RF4.1.2: 20, 24, 28 o 32 px → data-letra cambia --tamano-base) */
   --fuente-texto: "Open Sans", Arial, sans-serif;
   --fuente-titulos: "Nunito", Arial, sans-serif;
   --tamano-base: 1.25rem; /* 20 px con la raíz a 16 px */
@@ -209,15 +213,16 @@
   --fuente-titulos: "Lexend", "Trebuchet MS", sans-serif;
 }
 
-/* Tamaño de letra en px CSS (RF4.1.2: 16, 20, 24 o 32 px) */
-[data-letra="16"] {
-  --tamano-base: 1rem;
-}
+/* Tamaño de letra en px CSS (RF4.1.2: 20, 24, 28 o 32 px; decisión 0008). Un bloque por
+   valor de TamanoLetra (apps/perfil/models.py): si se añade uno, se añade aquí. */
 [data-letra="20"] {
   --tamano-base: 1.25rem;
 }
 [data-letra="24"] {
   --tamano-base: 1.5rem;
+}
+[data-letra="28"] {
+  --tamano-base: 1.75rem;
 }
 [data-letra="32"] {
   --tamano-base: 2rem;
@@ -228,8 +233,8 @@
  * perfil. Un rem NO crece con el perfil: data-letra solo cambia --tamano-base.
  * Se declara también en [data-letra] porque una variable con var() se resuelve donde se
  * declara: la tarjeta del perfil visual (con su propio data-letra) recalcula la escala.
- * Con la letra por defecto (20 px): xs 16 · s 18 · m 20 · l 24 · xl 26 · 2xl 28 px.
- * Las dos más pequeñas nunca bajan de 16 px (RNF4.1.6), tampoco con la letra de 16. */
+ * Con 20 px (adultos y la letra más pequeña): xs 16 · s 18 · m 20 · l 24 · xl 26 · 2xl 28 px.
+ * Las dos más pequeñas nunca bajan de 16 px (RNF4.1.6). */
 :root,
 [data-letra] {
   --letra-xs: max(1rem, calc(var(--tamano-base) * 0.8));
@@ -240,45 +245,32 @@
   --letra-2xl: calc(var(--tamano-base) * 1.4);
 }
 
-/* Tamaño de los botones (RF4.1.3: 48, 64 u 80 px) */
-[data-botones="48"] {
-  --toque: 3rem;
-  --toque-grande: 3rem;
+/* Tamaño de los botones (RF4.1.3: 56, 72 u 88 px; decisión 0008). Un bloque por valor de
+   TamanoBotones. */
+[data-botones="56"] {
+  --toque: 3.5rem;
+  --toque-grande: 3.5rem;
 }
-[data-botones="64"] {
-  --toque: 4rem;
-  --toque-grande: 4rem;
+[data-botones="72"] {
+  --toque: 4.5rem;
+  --toque-grande: 4.5rem;
 }
-[data-botones="80"] {
-  --toque: 5rem;
-  --toque-grande: 5rem;
+[data-botones="88"] {
+  --toque: 5.5rem;
+  --toque-grande: 5.5rem;
 }
 [data-botones] :is(button, .boton) {
   line-height: 1.1;
   padding-block: 0.2rem;
 }
 /* Contenido de los botones del estudiante (RF4.2.4, HU-04-02: imagen, texto o ambos) */
-/* «Salir», «Mi semana» y «Mi horario» llevan su icono SVG en el marcado (.icono-boton). */
-html[data-contenido-botones] .botones-tarea form button.boton--principal::before {
-  content: "▶ ";
-}
-html[data-contenido-botones] .botones-tarea a[data-confirmar="confirmar-fin"]::before {
-  content: "✓ ";
-}
-html[data-contenido-botones] .boton--no-puedo::before {
-  content: "✕ ";
-}
+/* «Salir», «Empezar», «Terminar», «No puedo hacerla» y los botones de confirmar llevan su
+   icono SVG en el marcado (.icono-boton, decisión 0008). */
 html[data-contenido-botones] .botones-tarea a[href*="/plan-b/"]::before {
   content: "⇄ ";
 }
 html[data-contenido-botones] [data-ocultar-temporizador]::before {
   content: "⏱ ";
-}
-html[data-contenido-botones] .confirmar .boton--principal::before {
-  content: "✓ ";
-}
-html[data-contenido-botones] .confirmar form[method="dialog"] .boton::before {
-  content: "✕ ";
 }
 
 /* Modo «texto»: oculta los iconos/pictogramas de los botones */

@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static %}
 
 {% block titulo %}Comedor de hoy · Despega{% endblock %}
@@ -8,13 +8,16 @@
 {# clase con su imagen y su tutor (como en la hoja de comedor del colegio), cuántos lleva  #}
 {# marcados o «✓ Terminada». Al pie, cuántos comen hoy en el centro, qué clases le faltan   #}
 {# y un botón grande para volver a la tarea «Comedor».                                       #}
-{% block volver %}{% include "_volver.html" with url=volver texto="Tarea" etiqueta="Volver a la tarea Comedor" only %}{% endblock %}
+{% block volver %}{% include "_volver_picto.html" with url=volver texto="Tarea" picto="tareas" etiqueta="Tarea, volver a la tarea Comedor" only %}{% endblock %}
 {% block h1 %}¿Quién come hoy?{% endblock %}
 
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
-<div class="encaja encaja--centro">
-  <ul class="losetas" id="clases-comedor" aria-labelledby="titulo" data-paginar>
+{# Visita al colegio (decisión 0008): las flechas para pasar van a los lados, no al pie.      #}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="clases-comedor" sentido="antes" nombre="Clases de antes" only %}
+  <div class="encaja encaja--centro">
+  <ul class="losetas comedor__clases" id="clases-comedor" aria-labelledby="titulo" data-paginar data-estado="Clases {desde} a {hasta} de {de}">
     {% for c in resumen.clases %}
     <li>
       <a class="loseta{% if c.terminada %} loseta--terminada{% endif %}" href="{% url 'centro:comedor_clase' c.clase.pk %}">
@@ -30,9 +33,11 @@
     </li>
     {% endfor %}
   </ul>
+  </div>
+  {% include "_flecha.html" with de="clases-comedor" sentido="despues" nombre="Clases de después" only %}
 </div>
+<p class="visualmente-oculto" data-pag-estado-de="clases-comedor"></p>
 <div class="pie comedor__pie">
-  {% include "_paginador.html" with de="clases-comedor" que="Más clases" only %}
   <p class="comedor__total"><span><span aria-hidden="true">🍽️</span> Comen hoy: <strong>{{ resumen.comen }}</strong></span> <span class="comedor__faltan">{{ resumen.texto_faltan }}</span></p>
   {# Revisión con Javi: volver a la tarea tiene que verse bien, no solo arriba en la esquina. #}
   {# Abajo, donde va siempre el botón principal. Con todas las clases terminadas es lo que   #}

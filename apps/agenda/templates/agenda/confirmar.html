@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static %}
 
 {% block titulo %}{{ pregunta }} · Despega{% endblock %}
@@ -6,21 +6,22 @@
 
 {# HU-02-07 · Confirmar una acción importante: B08 «¿Has terminado?» y «¿No puedes      #}
 {# hacerla?» en una página. Solo se usa si el navegador no abre el <dialog> de tarea.html #}
-{# (agenda/_confirmar.html). Pictograma, una frase corta, «Sí» y «No» (RF2.5.1).         #}
+{# (agenda/_confirmar.html). Como allí (decisión 0008): sin Sí ni No, dos botones que     #}
+{# dicen lo que hacen; primero «Seguir con la tarea», que no cambia nada.                 #}
 {% block pantalla %}pantalla--estrecha agenda{% endblock %}
-{% block volver %}{% url 'agenda:detalle' t.asignacion.pk as atras %}{% include "_volver.html" with url=atras texto="Tarea" etiqueta="Volver a la tarea sin cambiar nada" only %}{% endblock %}
+{% block volver %}{% url 'agenda:detalle' t.asignacion.pk as atras %}{% include "_volver_picto.html" with url=atras texto="Tarea" picto="tareas" etiqueta="Tarea, volver sin cambiar nada" only %}{% endblock %}
 {% block h1 %}{{ pregunta }}{% endblock %}
 
 {% block contenido %}
 <div class="confirmar confirmar--pagina encaja encaja--centro encaja--fija">
   <img src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
   <p class="confirmar__nombre">{{ t.tarea.nombre }}</p>
-  <div class="fila-botones">
+  <div class="fila-botones fila-botones--decidir">
+    <a class="boton boton--decidir boton--seguir" href="{% url 'agenda:detalle' t.asignacion.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Seguir con la tarea</a>
     <form method="post" action="{{ accion }}">
       {% csrf_token %}
-      <button type="submit" class="boton boton--principal">Sí</button>
+      <button type="submit" class="boton boton--decidir {% if peligro %}boton--no-puedo{% else %}boton--principal{% endif %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre=icono only %}</span> {{ boton }}</button>
     </form>
-    <a class="boton" href="{% url 'agenda:detalle' t.asignacion.pk %}">No</a>
   </div>
 </div>
 {% endblock %}

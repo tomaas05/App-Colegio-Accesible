@@ -59,6 +59,7 @@
 
       <section class="parte parte--caja" aria-labelledby="vinculos-tutor-t">
         <h2 id="vinculos-tutor-t">Tutor</h2>
+        {% include "_filtrar.html" with para=form.tutor.id_for_label etiqueta="Buscar tutor" ayuda="Nombre o apellidos" only %}
         <div class="campo">{{ form.tutor.as_field_group }}</div>
         {# RF1.2.4: al cambiar de tutor se avisa antes de guardar (lo escribe usuarios.js). #}
         <p class="aviso-pendiente" role="status" data-aviso-tutor hidden></p>
@@ -79,6 +80,7 @@
           {% endif %}
           {% endwith %}
         </ul>
+        {% include "_filtrar.html" with para=form.nuevo_familiar.id_for_label etiqueta="Buscar familiar" ayuda="Nombre o apellidos" only %}
         <div class="campo">
           <label for="{{ form.nuevo_familiar.id_for_label }}">{{ form.nuevo_familiar.label }}</label>
           <p class="admin__nota">Cada estudiante tiene como mucho un familiar.</p>

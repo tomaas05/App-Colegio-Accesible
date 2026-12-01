@@ -134,9 +134,10 @@ def test_pa1_un_dia_que_no_es_lectivo_ensena_otro(client, datos):
     assert client.get(reverse("horario:mi_horario"), {"dia": 7}).status_code == 200
 
 
-def test_mi_horario_marca_el_dia_de_hoy_y_no_repite_el_dia_elegido(client, datos, monkeypatch):
-    """Revisión de la rama correcciones-profesora: junto a los botones de los días salía otra
-    vez la forma y el nombre del día elegido. Ahora «hoy» va en el botón de su día."""
+def test_mi_horario_es_de_un_dia_sin_la_fila_de_dias(client, datos, monkeypatch):
+    """Visita al colegio (decisión 0008): se llega desde el inicio tocando un día, así que ya
+    no lleva la fila de días (les sobrecargaba). El título es el día; si es hoy, lo dice, y
+    solo entonces lleva «Tareas de hoy». Otro día dice por dónde vamos (para el lector)."""
     miercoles = date(2026, 11, 18)
     from datetime import datetime, time
 
@@ -149,20 +150,17 @@ def test_mi_horario_marca_el_dia_de_hoy_y_no_repite_el_dia_elegido(client, datos
     client.force_login(Estudiante.objects.get(codigo_estudiante="A01").usuario)
 
     html = client.get(reverse("horario:mi_horario"), {"dia": 1}).content.decode()
-    # «hoy» está una sola vez y en el botón del miércoles, aunque se mire el lunes.
-    assert html.count('class="mi-horario__dia-hoy"') == 1
-    boton_hoy = html.split('class="mi-horario__dia-hoy"')[0].rsplit("<li>", 1)[1]
-    assert 'href="?dia=3"' in boton_hoy and "aria-current" not in boton_hoy
-    # El título del día elegido ya no repite la forma con la letra.
-    titulo = html.split('id="dia-titulo">')[1].split("</h2>")[0]
-    assert titulo.strip().startswith("Lunes") and "dia-forma" not in titulo
-    # Retrospectiva del 19/11: dice por dónde vamos (en el móvil, junto al título).
-    assert "ya ha pasado" in titulo and "Ya ha pasado. Hoy es miércoles." in html
+    assert "mi-horario__dia" not in html and 'aria-label="Elegir día"' not in html
+    titulo = html.split('<h1 id="titulo">')[1].split("</h1>")[0]
+    assert "Lunes" in titulo and "dia-forma--1" in titulo
+    assert "Ya ha pasado. Hoy es miércoles." in titulo
+    assert reverse("agenda:dia") not in html  # «Tareas de hoy», solo el día de hoy
+    assert f'href="{reverse("horario:inicio")}"' in html  # volver al inicio
 
-    # Mirando el día de hoy, el título lo dice (es lo que se ve en el móvil).
     html = client.get(reverse("horario:mi_horario")).content.decode()
-    titulo = html.split('id="dia-titulo">')[1].split("</h2>")[0]
-    assert "Miércoles" in titulo and "Hoy" in titulo
+    titulo = html.split('<h1 id="titulo">')[1].split("</h1>")[0]
+    assert "Miércoles" in titulo and "hoy" in titulo
+    assert f'href="{reverse("agenda:dia")}"' in html and "Tareas de hoy" in html
 
 
 # --- PA2: las franjas son las mismas para todo el centro y todos los días ---

@@ -1,0 +1,10 @@
+{# Flecha a un lado de una lista paginada (decisión 0008, pantallas del estudiante): un botón #}
+{# grande con solo la flecha a la vista; su nombre («Antes» / «Después») se lee. Va antes de  #}
+{# la lista (sentido="antes") o después (sentido="despues"): así se ve y se recorre en el    #}
+{# mismo orden. Recibe: de (id de la lista con data-paginar), sentido y, si hace falta,      #}
+{# nombre (lo que lee el lector de pantalla). Empieza oculta: paginar.js la enseña si hay     #}
+{# más de una página. Sin JavaScript no aparece y la lista se ve entera.                       #}
+<button class="flecha flecha--{{ sentido }}" type="button" data-pag-de="{{ de }}" data-pag="{% if sentido == 'antes' %}-1{% else %}1{% endif %}" hidden>
+  <svg class="flecha__dibujo" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9h9V3.5L21.5 12 12 20.5V15H3z"/></svg>
+  <span class="visualmente-oculto">{% if nombre %}{{ nombre }}{% elif sentido == 'antes' %}Antes{% else %}Después{% endif %}</span>
+</button>

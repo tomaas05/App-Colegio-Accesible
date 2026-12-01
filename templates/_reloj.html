@@ -1,0 +1,17 @@
+{# Reloj de agujas (apps/comun/templatetags/reloj.py, decisión 0008): la esfera con el trozo #}
+{# de la franja coloreado y las agujas en la hora de empezar. Es una imagen con su nombre     #}
+{# («De 10:00 a 11:00»); el texto de al lado repite lo mismo para quien lee la hora digital,  #}
+{# por eso el lector de pantalla no lo lee dos veces.                                          #}
+{% load l10n %}{# Coordenadas con punto decimal: en español Django escribiría «12,5» y el SVG no las leería. #}
+<span class="reloj-agujas{% if clase %} {{ clase }}{% endif %}">
+  {% localize off %}<svg class="reloj-agujas__dibujo" viewBox="0 0 100 100" role="img" aria-label="De {{ inicio|time:'H:i' }} a {{ fin|time:'H:i' }}" focusable="false">
+    <circle class="reloj-agujas__esfera" cx="{{ centro }}" cy="{{ centro }}" r="{{ radio }}"/>
+    {% if franja %}<path class="reloj-agujas__franja" d="{{ franja }}"/>{% endif %}
+    {% for m in marcas %}<line class="reloj-agujas__marca{% if m.larga %} reloj-agujas__marca--larga{% endif %}" x1="{{ m.x0 }}" y1="{{ m.y0 }}" x2="{{ m.x1 }}" y2="{{ m.y1 }}"/>{% endfor %}
+    {% for n in numeros %}<text class="reloj-agujas__numero" x="{{ n.x }}" y="{{ n.y }}" font-size="26">{{ n.texto }}</text>{% endfor %}
+    <line class="reloj-agujas__horaria" x1="{{ centro }}" y1="{{ centro }}" x2="{{ horaria.x }}" y2="{{ horaria.y }}"/>
+    <line class="reloj-agujas__minutero" x1="{{ centro }}" y1="{{ centro }}" x2="{{ minutero.x }}" y2="{{ minutero.y }}"/>
+    <circle class="reloj-agujas__eje" cx="{{ centro }}" cy="{{ centro }}" r="3.5"/>
+  </svg>{% endlocalize %}
+  <span class="reloj-agujas__texto" aria-hidden="true">{{ inicio|time:"H:i" }}<span class="reloj-agujas__guion"> – </span>{{ fin|time:"H:i" }}</span>
+</span>

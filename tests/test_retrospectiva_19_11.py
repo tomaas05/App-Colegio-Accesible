@@ -80,7 +80,7 @@ def test_3_al_crear_un_estudiante_se_elige_un_avatar_de_la_galeria(client, datos
     entrar(client, "admin")
     html = client.get(reverse("usuarios:crear")).content.decode()
     assert 'name="avatar_galeria" value="miel"' in html
-    imagenes = list(ImagenAcceso.objects.values_list("pk", flat=True)[:3])
+    imagenes = list(ImagenAcceso.objects.values_list("pk", flat=True)[:2])
     client.post(
         reverse("usuarios:crear"),
         {
@@ -128,14 +128,15 @@ def test_4_la_linea_de_hoy_lleva_la_hora_y_cada_tarea_sus_horas(client, lucia, h
 # --- 5 · Al entrar, el horario de clase; las tareas, a un botón ---
 
 
-def test_5_el_estudiante_entra_a_su_horario_de_clase(client, datos):
+def test_5_el_estudiante_entra_a_su_semana_y_de_ahi_a_su_horario(client, datos):
+    """Decisión 0008 (visita al colegio): entra a su semana; cada día lleva a «Mi horario»."""
     from apps.usuarios.models import ImagenAcceso
 
-    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol", "flor")]
+    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol")]
     respuesta = client.post(reverse("usuarios:entrar_estudiante", args=["A01"]), {"imagenes": ids})
-    assert respuesta["Location"] == reverse("horario:mi_horario")
+    assert respuesta["Location"] == reverse("horario:inicio")
     html = client.get(respuesta["Location"]).content.decode()
-    assert f'href="{reverse("agenda:dia")}"' in html and "Tareas de hoy" in html
+    assert f'href="{reverse("horario:mi_horario")}?dia=1"' in html
     assert 'class="salir-est"' in html
 
 
@@ -143,7 +144,8 @@ def test_5_el_estudiante_entra_a_su_horario_de_clase(client, datos):
 
 
 def test_6_la_barra_lleva_la_forma_del_dia(client, lucia):
-    html = client.get(reverse("agenda:dia")).content.decode()
+    # Decisión 0008: la barra completa (con la fecha) está en el inicio del estudiante.
+    html = client.get(reverse("horario:inicio")).content.decode()
     barra = html.split('class="barra__fecha"', 1)[1].split("</p>", 1)[0]
     assert f"dia-forma--{timezone.localdate().isoweekday()}" in barra
 
@@ -350,7 +352,9 @@ def test_4_hoy_cada_clase_dice_si_ha_pasado_si_es_ahora_o_si_viene(client, lucia
     monkeypatch.setattr(horario, "ahora", lambda: un_lunes(10, 30))
     html = client.get(reverse("horario:mi_horario")).content.decode()
     assert html.count("Ya ha pasado") == 1  # Matemáticas, de 9 a 10
-    assert "▶</span> Ahora" in html and "Después" in html
+    # Decisión 0008: «Ahora» y «Después» en texto llano (no en píldoras con ▶ que parecían
+    # botones), y solo la siguiente dice «Después».
+    assert 'momento--ahora">Ahora<' in html and html.count('momento--despues">Después<') == 1
     assert 'data-ahora="10:30"' in html and 'mi-horario__donde"' not in html
 
 

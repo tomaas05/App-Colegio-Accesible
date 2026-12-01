@@ -197,7 +197,7 @@ class ImagenAcceso(models.Model):
     """Imagen de la rejilla de la contraseña de imágenes del estudiante.
 
     La rejilla es común a todos los estudiantes. La combinación de cada uno
-    (3 imágenes, sin orden) no se guarda aquí: se guarda con hash en
+    (2 imágenes, sin orden) no se guarda aquí: se guarda con hash en
     usuario.password (ver acceso.py).
     """
 

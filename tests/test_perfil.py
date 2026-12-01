@@ -124,7 +124,8 @@ def _contraste(c1, c2):
 
 
 def _extraer_bloque(css, selector):
-    patron = re.escape(selector) + r"\s*\{([^}]+)\}"
+    # El bloque puede tener más selectores («:root, [data-tema="claro"] {», decisión 0008).
+    patron = re.escape(selector) + r"(?:\s*,[^{]*)?\s*\{([^}]+)\}"
     m = re.search(patron, css)
     assert m, f"No se encontró el bloque {selector} en tokens.css"
     return dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})", m.group(1)))
@@ -177,8 +178,8 @@ def test_pa5_la_configuracion_se_mantiene_cuando_vuelve_a_entrar(client, datos):
     )
     client.post(reverse("usuarios:salir"))
 
-    # Lucía entra con sus 3 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
-    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol", "flor")]
+    # Lucía entra con sus 2 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
+    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol")]
     entrar_lucia = reverse("usuarios:entrar_estudiante", args=["A01"])
     client.post(entrar_lucia, {"imagenes": ids})
     client.get(reverse("inicio"))  # volver a la portada limpia la sesión activa
@@ -189,7 +190,7 @@ def test_pa5_la_configuracion_se_mantiene_cuando_vuelve_a_entrar(client, datos):
     assert 'data-paleta="alto_contraste"' in html
     assert 'data-fuente="lexend"' in html
     assert 'data-letra="32"' in html
-    assert 'data-botones="80"' in html
+    assert 'data-botones="88"' in html
 
 
 # --- PA6: marco que usa lector de pantalla y deja de reproducir su propia voz ---

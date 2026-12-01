@@ -1,5 +1,5 @@
-{% extends "base.html" %}
-{% load static %}
+{% extends "base_estudiante.html" %}
+{% load static reloj %}
 
 {% block titulo %}{{ t.tarea.nombre }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -7,7 +7,7 @@
 {# Boceto B07 · Tarea. Revisión con la profesora: un solo paso por pantalla (el que toca) y  #}
 {# nada de otras tareas dentro de esta (ni «Antes / Después» ni el aviso de la siguiente).   #}
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
-{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver.html" with url=atras texto="Tareas" etiqueta="Volver a las tareas" only %}{% endblock %}
+{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver_picto.html" with url=atras texto="Tareas" picto="tareas" etiqueta="Tareas, volver a las tareas" only %}{% endblock %}
 {% block h1 %}{{ t.tarea.nombre }}{% endblock %}
 
 {% block contenido %}
@@ -34,8 +34,11 @@
     <div class="ficha">
       <img class="ficha__imagen" src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
       <div>
-        <p class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</p>
-        <p class="ficha__hora">De {{ t.inicio|time:"H:i" }} a {{ t.fin|time:"H:i" }}</p>
+        {# Visita al colegio (decisión 0008): sin «Pendiente» (es lo normal); «Ahora», en texto #}
+        {# llano (no parece un botón); la hora, en un reloj de agujas con la franja resaltada.  #}
+        {% if t.lleva_etiqueta %}<p class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</p>
+        {% elif t.es_ahora %}<p class="momento momento--ahora">Ahora</p>{% endif %}
+        {% reloj t.inicio t.fin "ficha__reloj" %}
         {# Empezada antes de su hora: tiene lo que dura, desde que empezó. #}
         {% if t.empezada_antes %}<p class="ficha__hora">La has empezado a las {{ t.inicio_tarea|time:"H:i" }}. Tienes hasta las {{ t.fin_tarea|time:"H:i" }}.</p>{% endif %}
         {# HU-07-04: la ha cambiado por una del plan B. #}
@@ -90,17 +93,17 @@
       {# empezar, el primero. role="list": con list-style:none, Safari deja de anunciarla.   #}
       <ol class="pasos{% if t.pasos_pendientes == 0 %} pasos--completos{% endif %}" id="lista-pasos" role="list" data-paginar data-por-pagina="1">
         {% for p in t.pasos %}
-        <li class="paso{% if p.hecho %} paso--hecho{% elif p == t.paso_actual %} paso--actual{% endif %}"{% if p == t.paso_actual %} aria-current="step"{% endif %}>
+        {# Decisión 0008: solo el paso de ahora lleva etiqueta («Ahora», en texto llano); los #}
+        {# demás van en gris, y los hechos con ✓ (lo dicen también las marcas de arriba).     #}
+        <li class="paso{% if p.hecho %} paso--hecho{% elif p == t.paso_actual %} paso--actual{% else %} paso--otro{% endif %}"{% if p == t.paso_actual %} aria-current="step"{% endif %}>
           <img src="{{ p.paso.imagen.url }}" alt="{{ p.paso.descripcion_imagen }}" width="96" height="96">
           <span class="paso__texto">
             <span class="paso__numero">Paso {{ forloop.counter }}</span>
             {% if p.paso.descripcion %}<span id="paso-{{ p.paso.pk }}-texto">{{ p.paso.descripcion }}</span>{% endif %}
             {% if p.hecho %}
-            <span class="chip chip--hecha"><span aria-hidden="true">✓</span> Hecho</span>
+            <span class="momento momento--pasada"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> Hecho</span>
             {% elif p == t.paso_actual %}
-            <span class="chip chip--en_curso"><span aria-hidden="true">▶</span> Ahora</span>
-            {% else %}
-            <span class="chip chip--pendiente"><span aria-hidden="true">○</span> Pendiente</span>
+            <span class="momento momento--ahora">Ahora</span>
             {% endif %}
           </span>
           {% if p == t.paso_actual %}
@@ -129,16 +132,16 @@
       {% if t.puede_empezar %}
       <form method="post" action="{% url 'agenda:empezar' t.asignacion.pk %}">
         {% csrf_token %}
-        <button type="submit" class="boton boton--principal">Empezar</button>
+        <button type="submit" class="boton boton--principal boton--decidir"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="empezar" only %}</span> Empezar</button>
       </form>
       {% elif t.aun_no_es_la_hora %}
       <p class="estado-grande">Podrás empezar a las {{ t.se_puede_empezar_desde|time:"H:i" }}.</p>
       {% elif t.esperando %}
       <p class="estado-grande">{{ t.texto_espera }}</p>
       {% elif t.puede_terminar %}
-      <a class="boton boton--principal" href="{% url 'agenda:terminar' t.asignacion.pk %}" data-confirmar="confirmar-fin">Terminar</a>
+      <a class="boton boton--principal boton--decidir" href="{% url 'agenda:terminar' t.asignacion.pk %}" data-confirmar="confirmar-fin"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> Terminar</a>
       {% elif t.en_curso %}
-      <p class="estado-grande">Te {% if t.pasos_pendientes == 1 %}falta 1 paso{% else %}faltan {{ t.pasos_pendientes }} pasos{% endif %} para poder terminar.</p>
+      <p class="estado-grande estado-grande--faltan">Te {% if t.pasos_pendientes == 1 %}falta 1 paso{% else %}faltan {{ t.pasos_pendientes }} pasos{% endif %} para poder terminar.</p>
       {% elif t.estado == "hecha" %}
       <p class="estado-grande"><span aria-hidden="true">✓</span> ¡Hecha!</p>
       {% elif t.estado == "vencida" %}
@@ -153,10 +156,12 @@
       <p class="estado-grande">No se ha podido hacer.{% if t.ejecucion.motivo %} {{ t.ejecucion.motivo }}{% endif %}</p>
       {% endif %}
     </div>
-    {# HU-07-04 · «No puedo hacerla», secundario y debajo del principal (B07). Fuera de  #}
-    {# #botones-tarea, que HTMX cambia cada 30 s mientras espera: así no pierde el foco. #}
+    {# HU-07-04 · «No puedo hacerla». Visita al colegio (decisión 0008): tan grande como el  #}
+    {# principal, a su lado (tableta) o debajo (móvil): que no haya duda de que son las dos  #}
+    {# únicas opciones. Fuera de #botones-tarea, que HTMX cambia cada 30 s mientras espera:   #}
+    {# así no pierde el foco.                                                                 #}
     {% if t.puede_decir_no_puedo %}
-    <a class="boton boton--aux boton--no-puedo" href="{% url 'agenda:no_puedo' t.asignacion.pk %}" data-confirmar="confirmar-no-puedo">No puedo hacerla</a>
+    <a class="boton boton--decidir boton--no-puedo" href="{% url 'agenda:no_puedo' t.asignacion.pk %}" data-confirmar="confirmar-no-puedo"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="x" only %}</span> No puedo hacerla</a>
     {% endif %}
     </div>
   </div>
@@ -168,11 +173,11 @@
 {# #confirmar-zona siempre está: al hacer el último paso, HTMX mete aquí el <dialog>. #}
 <div id="confirmar-zona" class="confirmar-zona">{% if t.puede_terminar %}
 {% url 'agenda:terminar' t.asignacion.pk as accion %}
-{% include "agenda/_confirmar.html" with id="confirmar-fin" pregunta="¿Has terminado?" %}
+{% include "agenda/_confirmar.html" with id="confirmar-fin" pregunta="¿Has terminado?" boton="He terminado" icono="check" %}
 {% endif %}</div>
 {% if t.puede_decir_no_puedo %}
 {% url 'agenda:no_puedo' t.asignacion.pk as accion %}
-{% include "agenda/_confirmar.html" with id="confirmar-no-puedo" pregunta="¿No puedes hacerla?" %}
+{% include "agenda/_confirmar.html" with id="confirmar-no-puedo" pregunta="¿No puedes hacerla?" boton="No puedo hacerla" icono="x" peligro=True %}
 {% endif %}
 {% endblock %}
 

@@ -69,11 +69,14 @@ def entrar(client, usuario):
 def test_no_puedo_hacerla_sale_en_las_escolares_con_su_confirmacion(client, lucia, hora):
     hora(11, 50)
     html = client.get(url("detalle", de(lucia, "Regar las plantas"))).content.decode()
-    assert ">No puedo hacerla<" in html and 'data-confirmar="confirmar-no-puedo"' in html
-    # La ventana: pictograma de la tarea, una frase corta y el foco empieza en «No».
+    assert " No puedo hacerla</a>" in html and 'data-confirmar="confirmar-no-puedo"' in html
+    # La ventana (decisión 0008): pictograma, nombre de la tarea y, sin «Sí / No», dos botones
+    # que dicen lo que hacen; el foco empieza en «Seguir con la tarea», que no cambia nada.
     ventana = html.split('id="confirmar-no-puedo"', 1)[1].split("</dialog>", 1)[0]
-    assert "¿No puedes hacerla?" in ventana and "<img" in ventana
-    assert "autofocus>No<" in ventana
+    assert "¿No puedes hacerla?" in ventana and "<img" in ventana  # la pregunta se lee
+    assert "autofocus>" in ventana and " Seguir con la tarea</button>" in ventana
+    assert " No puedo hacerla</button>" in ventana
+    assert ">Sí<" not in ventana and ">No<" not in ventana
 
 
 @pytest.mark.parametrize("nombre", ["Leer un cuento", "Poner la mesa"])

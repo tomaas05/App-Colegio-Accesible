@@ -33,7 +33,7 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
 
 | Qué | Valor | Cómo |
 | --- | --- | --- |
-| Objetivo táctil | ≥ 48 px (perfil: 48, 64 u 80) | `min-width/min-height: var(--toque)` o `var(--toque-grande)` |
+| Objetivo táctil | ≥ 48 px (perfil: 56, 72 u 88) | `min-width/min-height: var(--toque)` o `var(--toque-grande)` |
 | Separación entre objetivos | ≥ 12 px | `gap: var(--separacion)` |
 | Foco | 4 px visible | ya en `base.css` (`:focus-visible`); no lo quites ni lo tapes con `overflow: hidden` sin dejar margen |
 | Contraste | 4,5:1 texto · 3:1 iconos, bordes de control y foco | solo tokens de color (`tokens.css` documenta los ratios); `--verde` y `--naranja` nunca para texto ni para transmitir estado |
@@ -43,13 +43,14 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
 
 ### 3. Letra que sale del perfil
 
-- `data-letra` (16/20/24/32) solo cambia `--tamano-base`. El `rem` **no** cambia con el perfil: una letra en `rem` se queda igual con letra 32.
+- `data-letra` (20/24/28/32, decisión 0008) solo cambia `--tamano-base`. El `rem` **no** cambia con el perfil: una letra en `rem` se queda igual con letra 32.
 - En componentes, `font-size` solo con:
   - los tokens `--letra-*` de `tokens.css` (escala sobre `--tamano-base`, con suelo de 16 px);
   - `em` (relativo al padre, que ya hereda del perfil);
   - `calc(var(--tamano-base) * x)`, con `max(1rem, …)` si `x < 1`.
 - **Prohibido:** `font-size` en `px` o `rem` en componentes. `clamp()` en letra solo si mezcla rem y vw (`clamp(1rem, 0.9rem + 0.5vw, 1.25rem)`), nunca solo `vw` ni `cqi`, para que el zoom del navegador siga funcionando (1.4.4).
 - Iconos, formas de día y avatares que acompañan a un texto: en `em`, para que crezcan con él.
+- **Ajustes para letra grande:** con `html[data-letra-grande]` (28 o más, lo pone `base.html` desde `Perfil.letra_grande`). Nunca con `[data-letra="32"]`: un tamaño nuevo en el modelo rompería el CSS (lo comprueba `tests/test_visita_colegio.py`). Botones del perfil: 56, 72 y 88.
 - Espacios, bordes, radios y anchos de rejilla: `rem` vale. Si deben crecer con la letra (ancho mínimo de una tarjeta con texto), usa `em`.
 
 ### 4. Alto de pantalla
@@ -92,6 +93,31 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
 - **Textos «solo para el lector» dentro de `<main>`:** `.js main` es `position: relative`. Si no, un `position: absolute` por debajo del pliegue alarga el documento.
 - **Días de la semana:** siempre `_dia_forma.html` (letra + forma + color), que mide en `em`.
 
+### Piezas de las pantallas del estudiante ([decisión 0008](../../../docs/decisiones/0008-pantallas-del-estudiante-mas-visuales.md))
+
+- **Esqueleto:** `{% extends "base_estudiante.html" %}` (barra sencilla: volver con pictograma y el título). Solo el inicio (`horario/inicio.html`) usa `base.html` con la barra completa y «Salir».
+- **Volver:** `{% include "_volver_picto.html" with url=… texto="Mi horario" picto="horario" only %}` (el PNG de `static/img/pictogramas/`). En el móvil se queda la flecha con el pictograma y la palabra se sigue leyendo.
+- **Pasar de página en las pantallas del estudiante:** flechas a los lados, no paginador al pie. En el DOM, antes y después de la lista (como se ven y se barren):
+  ```django
+  <div class="con-flechas">
+    {% include "_flecha.html" with de="tareas" sentido="antes" nombre="Tareas de antes" only %}
+    <div class="encaja encaja--centro"><ol id="tareas" data-paginar …>…</ol></div>
+    {% include "_flecha.html" with de="tareas" sentido="despues" nombre="Tareas de después" only %}
+  </div>
+  <p class="visualmente-oculto" data-pag-estado-de="tareas"></p>
+  ```
+  En el móvil van arriba y abajo, de todo el ancho y con un alto mínimo de 48 px.
+- **Hora:** `{% load reloj %}{% reloj inicio fin %}`: reloj de agujas con la franja coloreada y la hora en texto al lado. Nunca más pequeño que 3,1 veces la letra del perfil (sus números se leen como el resto).
+- **«Ahora» / «Después»:** `.momento` en texto llano, nunca una píldora: parecía un botón.
+- **Botones de decidir** (Empezar, Terminar, No puedo): `.boton--decidir`. Las ventanas de confirmar no llevan «Sí / No»: cada botón dice lo que hace y el foco empieza en el seguro.
+- **Muestras** (vista previa de un tamaño, un tema…): decorativas (`aria-hidden`). Una muestra de letra lleva `.muestra-letra` y el nombre de la opción va en la letra del alumno.
+
+### Buscar en las listas de los adultos (decisión 0008)
+
+- **En la vista:** `apps/comun/buscar.py`. `filtrar(qs, texto, campos)` en la base de datos, o `coincide(texto, *textos)` para una lista ya calculada. No mira tildes ni mayúsculas y admite varias palabras. Nunca `icontains` suelto: «lucia» no encontraría a Lucía.
+- **Lista de una página:** `{% include "_buscador.html" with url=… texto=texto etiqueta="Buscar alumno" ayuda="Nombre, apellidos o código" cuantos=… only %}`. Busca al pulsar «Buscar» (WCAG 3.2.2), con «Ver todos» y cuántos salen en `role="status"`.
+- **Desplegable o lista de casillas dentro de un formulario:** `{% include "_filtrar.html" with para=form.estudiante.id_for_label etiqueta="Buscar estudiante" only %}` justo encima. `buscar.js` filtra al escribir sin enviar nada. Sin JavaScript no se ve y la lista está entera.
+
 ## Qué no aplicar de `responsive-design`
 
 | Dice | Aquí |
@@ -109,7 +135,7 @@ Si quieres consultarla: `npx skills add https://github.com/wshobson/agents --ski
 - **Tamaños:** 360×640, 393×659 (iPhone 15 con barras de Safari), 412×780 (Android con barras de Chrome), 768×1024, 1024×768, 1280×800 y 1366×768.
 - **Perfiles:**
   - por defecto;
-  - **peor perfil**: Sofía, A03 en los datos de prueba (letra 32, botones 80, alto contraste);
+  - **peor perfil**: Sofía, A03 en los datos de prueba (letra 32, botones 88, alto contraste);
   - en pantallas de adulto, letra del navegador a 32 px (`--blink-settings=defaultFontSize=32`).
 - **En cada combinación:**
   - axe sin fallos (etiquetas `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `wcag22aa`);

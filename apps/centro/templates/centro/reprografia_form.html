@@ -26,6 +26,7 @@
       {% if form.errors %}<div class="parte" data-pag-inicio>{% include "usuarios/_errores.html" %}</div>{% endif %}
       <div class="parte">
         <p class="admin__nota">La tarea «Reprografía» saldrá en su agenda ese día, con sus tres fases: recoger, hacer el trabajo y repartir.</p>
+        {% include "_filtrar.html" with para=form.estudiante.id_for_label etiqueta="Buscar estudiante" ayuda="Nombre, apellidos o clase" only %}
         <div class="campo">{{ form.estudiante.as_field_group }}</div>
         <div class="campo">{{ form.dia.as_field_group }}</div>
         <div class="centro__horas">

@@ -32,6 +32,7 @@
       {% if form_reparto.errors %}<div class="parte" data-pag-inicio>{% with form=form_reparto %}{% include "usuarios/_errores.html" %}{% endwith %}</div>{% endif %}
       <div class="parte">
         <p class="admin__nota">La tarea «Reparto del menú» saldrá en su agenda esos días de {{ nombre_mes }}{% if mes_empezado %}, desde hoy{% endif %}.{% if reparto.asignacion %} Si eliges a otro estudiante, sustituye a {{ reparto.asignacion.estudiante.usuario.get_full_name }}.{% endif %}</p>
+        {% include "_filtrar.html" with para=form_reparto.estudiante.id_for_label etiqueta="Buscar estudiante" ayuda="Nombre, apellidos o clase" only %}
         <div class="campo">{{ form_reparto.estudiante.as_field_group }}</div>
       </div>
       <div class="parte campo campo--opciones">{{ form_reparto.dias.as_field_group }}</div>
@@ -80,6 +81,7 @@
       <div class="parte">
         <p class="admin__nota">La tarea «Comedor» saldrá en su agenda ese día.{% if comedor_abierto %} Ahora lo tiene {{ comedor_abierto.asignacion.estudiante.usuario.get_full_name }}: si eliges a otro, lo sustituye.{% else %} Si el día ya tiene estudiante, el nuevo lo sustituye.{% endif %}</p>
         <div class="campo">{{ form_comedor.dia.as_field_group }}</div>
+        {% include "_filtrar.html" with para=form_comedor.estudiante.id_for_label etiqueta="Buscar estudiante" ayuda="Nombre, apellidos o clase" only %}
         <div class="campo">{{ form_comedor.estudiante.as_field_group }}</div>
       </div>
       <div class="parte centro__horas">

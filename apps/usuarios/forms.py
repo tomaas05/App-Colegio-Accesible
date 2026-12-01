@@ -1,7 +1,7 @@
 """Formularios de usuarios y acceso (Manu).
 
 HU-01-07: entrada de tutor, profesional, familiar y administrador (boceto B12).
-HU-01-06: entrada del estudiante con 3 imágenes o con contraseña.
+HU-01-06: entrada del estudiante con 2 imágenes o con contraseña.
 HU-01-01: crear una cuenta (B21) y cargar una lista de estudiantes.
 HU-01-04: vínculos de un estudiante con su tutor y su familiar (B25).
 HU-01-02: editar una cuenta (B23) y cambiar la contraseña temporal (B15).
@@ -16,7 +16,11 @@ from django.db.models import Q
 from apps.perfil.models import MetodoAcceso
 
 from . import avatares
-from .acceso import IMAGENES_POR_CONTRASENA, comprobar_contrasena_imagenes
+from .acceso import (
+    IMAGENES_POR_CONTRASENA,
+    comprobar_contrasena_imagenes,
+    establecer_contrasena_imagenes,
+)
 from .altas import PREFIJO_ESTUDIANTE, crear_adulto, crear_estudiante
 from .edicion import motivo_para_no_desactivar
 from .models import Clase, ImagenAcceso, Rol, Usuario
@@ -69,7 +73,7 @@ class EntrarAdultoForm(AuthenticationForm):
 
 
 class EntrarConImagenesForm(forms.Form):
-    """HU-01-06. El estudiante elige sus 3 imágenes de la rejilla común, en cualquier orden."""
+    """HU-01-06. El estudiante elige sus 2 imágenes de la rejilla común, en cualquier orden."""
 
     imagenes = forms.ModelMultipleChoiceField(
         queryset=ImagenAcceso.objects.filter(activa=True),
@@ -134,7 +138,7 @@ TAMANO_MAXIMO_AVATAR = 2 * 1024 * 1024  # 2 MB
 class CrearCuentaForm(forms.Form):
     """B21 · Crear cuenta. Los campos obligatorios dependen del rol.
 
-    Un estudiante necesita clase y forma de entrar (3 imágenes o contraseña);
+    Un estudiante necesita clase y forma de entrar (2 imágenes o contraseña);
     un adulto, usuario y contraseña inicial. Todo se comprueba aquí, en el
     servidor, aunque el navegador esconda las secciones que no tocan.
     """
@@ -176,7 +180,7 @@ class CrearCuentaForm(forms.Form):
         widget=forms.RadioSelect,
     )
     imagenes = forms.ModelMultipleChoiceField(
-        label="Sus 3 imágenes",
+        label="Sus 2 imágenes",
         queryset=ImagenAcceso.objects.filter(activa=True),
         required=False,
         widget=forms.CheckboxSelectMultiple,
@@ -354,6 +358,15 @@ class EditarCuentaForm(forms.Form):
                 initial=avatares.clave_de(cuenta.estudiante),
                 help_text="Si no eliges otro, se queda el que tiene.",
             )
+            # Visita al colegio (decisión 0008): la contraseña de imágenes pasa a 2 de 6 y las de
+            # 3 dejan de valer (van con hash). Aquí se le ponen las nuevas; vacío, no cambia.
+            if self._entra_con_imagenes():
+                self.fields["imagenes"] = forms.ModelMultipleChoiceField(
+                    label="Sus 2 imágenes nuevas",
+                    queryset=ImagenAcceso.objects.filter(activa=True),
+                    widget=forms.CheckboxSelectMultiple,
+                    required=False,
+                )
             self.fields["avatar"] = forms.ImageField(
                 label="O sube un dibujo (opcional)",
                 label_suffix="",
@@ -381,6 +394,16 @@ class EditarCuentaForm(forms.Form):
             )
         # El estado va el último, como en el boceto.
         self.order_fields([n for n in self.fields if n != "estado"] + ["estado"])
+
+    def _entra_con_imagenes(self):
+        perfil = getattr(self.cuenta.estudiante, "perfil", None)
+        return perfil is None or perfil.metodo_acceso == MetodoAcceso.IMAGENES
+
+    def clean_imagenes(self):
+        imagenes = self.cleaned_data.get("imagenes")
+        if imagenes and len(imagenes) != IMAGENES_POR_CONTRASENA:
+            raise forms.ValidationError(f"Elige {IMAGENES_POR_CONTRASENA} imágenes.")
+        return imagenes
 
     def clean_nombre(self):
         # Solo espacios no es un nombre (PA4).
@@ -448,6 +471,11 @@ class EditarCuentaForm(forms.Form):
                 cambios.append("avatar")
                 archivo = avatares.archivo(galeria, codigo)
                 estudiante.avatar.save(archivo.name, archivo, save=False)
+            if datos.get("imagenes"):
+                cambios.append("imagenes")
+                establecer_contrasena_imagenes(
+                    cuenta, [i.pk for i in datos["imagenes"]], guardar=False
+                )
             estudiante.save()
         else:
             if cuenta.username != datos["usuario"]:

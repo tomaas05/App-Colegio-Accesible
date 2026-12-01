@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static %}
 
 {% block titulo %}¡Bravo! Has terminado {{ t.tarea.nombre }} · Despega{% endblock %}
@@ -9,7 +9,7 @@
 {# animación si el sistema pide menos movimiento. Una salida abajo, siempre en el mismo   #}
 {# sitio: la siguiente tarea (si la hay) o «Mis tareas».                                 #}
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
-{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver.html" with url=atras texto="Tareas" etiqueta="Volver a las tareas" only %}{% endblock %}
+{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver_picto.html" with url=atras texto="Tareas" picto="tareas" etiqueta="Tareas, volver a las tareas" only %}{% endblock %}
 {% block h1 %}¡Bravo!{% endblock %}
 
 {% block contenido %}

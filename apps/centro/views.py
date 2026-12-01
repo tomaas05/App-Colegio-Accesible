@@ -15,12 +15,13 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.agenda.acceso import estudiante_requerido
+from apps.comun.buscar import coincide, texto_buscado
 from apps.usuarios.models import Clase, Estudiante, Rol
 from apps.usuarios.permisos import admin_requerido
 
@@ -288,11 +289,11 @@ def comedor_clase(request, pk):
 @_encargado
 @require_POST
 def comedor_marcar(request, pk, codigo):
-    """PA2 y PA3: un toque en el compañero cambia su marca (come / no come).
+    """PA2 y PA3: «Come» o «No come» deja esa marca al compañero (decisión 0008).
 
-    El formulario envía la marca que tiene que quedar (`come=1` o `0`), así que si el mismo
-    toque llega dos veces (doble pulsación sin JavaScript, reintento) no se deshace. Con HTMX
-    solo cambia su marca, el recuento y los mensajes; sin JavaScript, vuelve a la clase.
+    Cada botón envía la marca que tiene que quedar (`come=1` o `0`), así que si el mismo
+    toque llega dos veces (doble pulsación sin JavaScript, reintento) no cambia nada. Con HTMX
+    solo cambian su estado, el recuento y los mensajes; sin JavaScript, vuelve a la clase.
     """
     clase = _clase(pk)
     companero = get_object_or_404(
@@ -303,11 +304,10 @@ def comedor_marcar(request, pk, codigo):
     )
     htmx = _es_htmx(request)
     come = request.POST.get("come")
+    if come not in ("0", "1"):
+        return HttpResponseBadRequest("Falta «Come» o «No come».")
     try:
-        if come in ("0", "1"):
-            quien_come.marcar(request.estudiante, companero, come == "1")
-        else:
-            quien_come.cambiar(request.estudiante, companero)
+        quien_come.marcar(request.estudiante, companero, come == "1")
     except servicios.ErrorDeCentro as e:
         messages.error(request, str(e))
         if htmx:
@@ -376,11 +376,29 @@ def _texto_guardado(trabajo, verbo):
 @_tutor_o_admin
 @require_GET
 def reprografia_lista(request):
-    """PA1: los trabajos de reprografía de hoy en adelante y «Nueva tarea de reprografía»."""
+    """PA1: los trabajos de reprografía de hoy en adelante y «Nueva tarea de reprografía».
+
+    Visita al colegio (decisión 0008): con buscador por estudiante, clase, trabajo o aula.
+    """
+    filas = reprografia.lista(request.user)
+    texto = texto_buscado(request)
+    hay_trabajos = bool(filas)
+    if texto:
+        filas = [
+            f
+            for f in filas
+            if coincide(
+                texto,
+                f.estudiante.usuario.get_full_name(),
+                f.estudiante.clase.nombre,
+                f.trabajo.texto_trabajo,
+                f.trabajo.aula,
+            )
+        ]
     return render(
         request,
         "centro/reprografia.html",
-        {"filas": reprografia.lista(request.user)},
+        {"filas": filas, "texto": texto, "hay_trabajos": hay_trabajos},
     )
 
 

@@ -27,6 +27,12 @@ def _usa_lector(estudiante):
     return bool(perfil and perfil.usa_lector_pantalla)
 
 
+# Visita al colegio (decisión 0008): «Mi semana» tenía demasiada información para los niños y
+# se retira de momento. El código y sus pruebas se quedan: para volver a ponerla, True (y el
+# botón en agenda/dia.html). Mientras, sus direcciones llevan al inicio del estudiante.
+SEMANA_ACTIVA = False
+
+
 def _puede_ver_semana(estudiante):
     perfil = getattr(estudiante, "perfil", None)
     alcance = getattr(perfil, "alcance_agenda", "semana") if perfil else "semana"
@@ -168,7 +174,14 @@ def terminar(request, pk):
         if t.en_curso:
             messages.error(request, "Todavía te faltan pasos por hacer.")
         return redirect("agenda:detalle", pk=pk)
-    return _confirmar(request, t, "¿Has terminado?", reverse("agenda:terminar", args=[pk]))
+    return _confirmar(
+        request,
+        t,
+        "¿Has terminado?",
+        reverse("agenda:terminar", args=[pk]),
+        "He terminado",
+        "check",
+    )
 
 
 @estudiante_requerido
@@ -210,12 +223,23 @@ def bravo(request, pk):
     )
 
 
-def _confirmar(request, t, pregunta, accion):
-    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>."""
+def _confirmar(request, t, pregunta, accion, boton, icono, peligro=False):
+    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>.
+
+    Decisión 0008: sin «Sí / No»; el botón de la acción dice lo que hace (`boton`).
+    """
     return render(
         request,
         "agenda/confirmar.html",
-        {"t": t, "pregunta": pregunta, "accion": accion, "estudiante": request.estudiante},
+        {
+            "t": t,
+            "pregunta": pregunta,
+            "accion": accion,
+            "boton": boton,
+            "icono": icono,
+            "peligro": peligro,
+            "estudiante": request.estudiante,
+        },
     )
 
 
@@ -244,7 +268,15 @@ def no_puedo(request, pk):
     if request.method == "GET":
         if not t.puede_decir_no_puedo:
             return redirect("agenda:detalle", pk=pk)
-        return _confirmar(request, t, "¿No puedes hacerla?", reverse("agenda:no_puedo", args=[pk]))
+        return _confirmar(
+            request,
+            t,
+            "¿No puedes hacerla?",
+            reverse("agenda:no_puedo", args=[pk]),
+            "No puedo hacerla",
+            "x",
+            peligro=True,
+        )
     try:
         t = servicios.no_puedo(request.estudiante, pk, por=request.user)
     except servicios.ErrorDeAgenda as error:
@@ -314,6 +346,8 @@ def semana(request):
     """B30 · Los 7 días de esta semana con su nombre, su letra, su forma y su color, y en
     cada uno la hora y el pictograma de sus tareas (PA1 y PA2). Al tocar un día se abre
     entero (PA3). El horario de la clase está en «Mi horario de clase» (PA4 y PA5)."""
+    if not SEMANA_ACTIVA:
+        return redirect("horario:inicio")
     if not _puede_ver_semana(request.estudiante):
         return redirect("agenda:dia")
     ahora = servicios.ahora()
@@ -336,6 +370,8 @@ def semana(request):
 def otro_dia(request, fecha):
     """HU-02-06, PA3 · Un día de esta semana, entero: sus tareas en la línea de tiempo, solo
     para ver (no se empiezan antes de su día). Hoy es la agenda de siempre."""
+    if not SEMANA_ACTIVA:
+        return redirect("horario:inicio")
     if not _puede_ver_semana(request.estudiante):
         return redirect("agenda:dia")
     try:

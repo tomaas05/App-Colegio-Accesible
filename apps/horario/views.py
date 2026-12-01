@@ -6,6 +6,8 @@ Mi horario (estudiante): el horario de su clase día a día, con imagen y nombre
 Boceto: docs/iteracion-1/bocetos/despega_mockup_v3.html.
 """
 
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
@@ -15,6 +17,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.agenda.acceso import estudiante_requerido
+from apps.comun.models import pendientes
 from apps.usuarios.models import Clase, Rol
 
 from . import servicios
@@ -94,6 +97,43 @@ def cargar_horario(request):
 
 @estudiante_requerido
 @require_GET
+def inicio(request):
+    """Pantalla de inicio del estudiante (visita al colegio, decisión 0008).
+
+    Los días de lunes a viernes de esta semana, solo con su forma y su color (los conocen sin
+    leer), uno al lado de otro y hoy bien distinto. Al tocar uno se abre «Mi horario» de ese
+    día. En fin de semana, la semana que viene. Si le han cambiado una tarea, primero el aviso
+    (lo enseña la agenda, como siempre).
+    """
+    if pendientes(request.user).exists():
+        return redirect("agenda:dia")
+    hoy = servicios.ahora().date()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    if hoy.weekday() >= 5:
+        lunes += timedelta(days=7)
+    dias = [
+        {
+            "numero": numero,
+            "nombre": nombre,
+            "fecha": lunes + timedelta(days=numero - 1),
+            "es_hoy": lunes + timedelta(days=numero - 1) == hoy,
+        }
+        for numero, nombre in servicios.dias()
+    ]
+    perfil = getattr(request.estudiante, "perfil", None)
+    return render(
+        request,
+        "horario/inicio.html",
+        {
+            "dias": dias,
+            "fin_de_semana": hoy.weekday() >= 5,
+            "puede_personalizar": bool(getattr(perfil, "puede_cambiar", None)),
+        },
+    )
+
+
+@estudiante_requerido
+@require_GET
 def mi_horario(request):
     """El estudiante ve el horario de su clase (PA1 y PA4), un día cada vez.
 
@@ -112,6 +152,8 @@ def mi_horario(request):
     else:
         filas = [(c, "") for c in casillas]
     inicio = next((c for c, m in filas if m in ("ahora", "despues")), None)
+    # Decisión 0008: solo la siguiente dice «Después» (no todas las que faltan): menos texto.
+    siguiente = next((c for c, m in filas if m == "despues"), None)
     return render(
         request,
         "horario/mi_horario.html",
@@ -124,6 +166,7 @@ def mi_horario(request):
             "casillas": casillas,
             "filas": filas,
             "inicio": inicio,
+            "siguiente": siguiente,
             "donde_estamos": "" if es_hoy else servicios.donde_estamos(dia, hoy),
             "donde_corto": "" if es_hoy else servicios.donde_estamos_corto(dia, hoy),
             "ahora": ahora,

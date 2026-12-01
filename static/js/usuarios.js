@@ -17,25 +17,35 @@ document.querySelectorAll("[data-ver-clave]").forEach((boton) => {
 });
 
 /*
- * HU-01-06 · Rejilla de la contraseña de imágenes: cuenta las elegidas y, con 3,
- * desactiva el resto para que no se pueda marcar una cuarta. Quitando una se
- * puede elegir otra. El servidor comprueba igualmente que sean 3.
+ * HU-01-06 · Rejilla de la contraseña de imágenes (decisión 0008: 6 imágenes y se eligen 2,
+ * lo dice data-maximo). Cuenta las elegidas. Ya no se desactivan las demás (se veían
+ * apagadas y parecía que no se podían tocar): si se toca una más cuando ya están todas, no
+ * se marca y el contador (aria-live) dice que hay que quitar una para cambiarla. El
+ * servidor comprueba igualmente cuántas son.
  */
-const MAXIMO_IMAGENES = 3;
 document.querySelectorAll("[data-rejilla-acceso]").forEach((rejilla) => {
+  const maximo = Number(rejilla.dataset.maximo) || 2;
   const casillas = [...rejilla.querySelectorAll('input[type="checkbox"]')];
   const contador = document.querySelector("[data-contador]");
   const numero = document.querySelector("[data-contador-n]");
-  const actualizar = () => {
-    const elegidas = casillas.filter((c) => c.checked).length;
-    casillas.forEach((c) => {
-      c.disabled = !c.checked && elegidas >= MAXIMO_IMAGENES;
-    });
-    if (numero) numero.textContent = String(elegidas);
+  const aviso = document.querySelector("[data-contador-aviso]");
+  const elegidas = () => casillas.filter((c) => c.checked).length;
+  const actualizar = (demasiadas) => {
+    if (numero) numero.textContent = String(elegidas());
+    if (aviso) aviso.hidden = !demasiadas;
   };
   if (contador) contador.hidden = false;
-  casillas.forEach((c) => c.addEventListener("change", actualizar));
-  actualizar();
+  casillas.forEach((c) =>
+    c.addEventListener("change", () => {
+      if (c.checked && elegidas() > maximo) {
+        c.checked = false;
+        actualizar(true);
+        return;
+      }
+      actualizar(false);
+    })
+  );
+  actualizar(false);
 });
 
 /*

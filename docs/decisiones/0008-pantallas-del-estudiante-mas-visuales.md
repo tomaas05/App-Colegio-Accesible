@@ -1,0 +1,192 @@
+# 0008 · Pantallas del estudiante más visuales (visita al colegio)
+
+- **Estado:** propuesta (rama `diseno/visita-colegio`, pendiente de revisión del equipo)
+- **Fecha:** 2026-12-01 (visita del 30/11)
+- **Responsable:** Manu Izquierdo (con los dueños de cada pantalla)
+
+## Contexto
+
+El 30/11 probamos la app en el colegio con el alumnado. Los propios niños nos dijeron que las
+pantallas tenían demasiada información. Pedían algo más visual: menos texto, los iconos que ya
+conocen, botones más grandes y una hora que se entienda.
+
+Lo que vimos:
+
+- **La hora.** La flecha «Ahora» era pequeña. «De 10:00 a 11:00» no lo leían, pero en clase
+  trabajan con el reloj de agujas.
+- **Lo que parecía un botón.** La píldora «▶ Ahora» parecía un botón y la pulsaban esperando que
+  pasara algo.
+- **«No puedo hacerla».** Ante «¿No puedes hacerla? Sí / No», pulsaban «No» queriendo decir «no
+  puedo».
+- **Los botones de decidir.** «Empezar», «Terminar» y «No puedo» no destacaban como las únicas
+  opciones de la pantalla.
+- **El comedor.** Con letra grande, los botones del comedor se rompían.
+- **La contraseña.** Tres imágenes de doce les costaba.
+- **El inicio.** Querían empezar por la semana: los días con su forma, sin texto.
+- **Los tamaños.** Los tutores pidieron tamaños más grandes y poder dejar al alumno cambiar su
+  pantalla.
+
+Además, el buscador de pictogramas del plan B no funcionaba y cada lista de adultos buscaba de
+una forma distinta.
+
+## Decisión
+
+### Inicio y barra
+
+- **Pantalla de inicio** (`horario:inicio`, `/horario/semana/`) al entrar:
+  - los días de lunes a viernes, uno junto a otro, solo con su forma;
+  - hoy, más ancho, con borde grueso, fondo y «Hoy» encima (no solo el color);
+  - tocar un día abre «Mi horario» de ese día;
+  - en fin de semana, la semana que viene;
+  - si hay un aviso de cambio sin ver, primero el aviso;
+  - si el tutor lo permite, el botón «Mi pantalla».
+- **La barra completa** (fecha, nombre, avatar, hora y «Salir») **solo está en el inicio.** Las
+  demás pantallas del estudiante extienden `base_estudiante.html`, que lleva la barra sencilla:
+  - un botón grande de volver con el pictograma de ARASAAC (`_volver_picto.html`);
+  - el título.
+
+  En el móvil, el botón de volver se queda en la flecha y el pictograma (la palabra se sigue
+  leyendo), salvo con el perfil «solo texto».
+- **«Mi semana» se retira** de momento: `agenda.views.SEMANA_ACTIVA = False`. Sus direcciones
+  llevan al inicio y el código y sus pruebas se conservan.
+
+### Mi horario y Tareas de hoy
+
+- «Mi horario» es de un día, sin la fila de días (se llega desde el inicio). El título es la forma
+  del día y su nombre, con «hoy» si lo es. «Tareas de hoy», con su pictograma, solo sale hoy.
+- **Reloj de agujas** (`{% reloj inicio fin %}`, `apps/comun/templatetags/reloj.py`):
+  - la esfera con el trozo de la franja coloreado y las agujas en la hora de empezar;
+  - es una imagen con su nombre («De 10:00 a 11:00»), y la hora en texto va al lado;
+  - nunca es más pequeño que tres veces la letra del perfil, así que sus números se leen como el
+    resto;
+  - va también en las tarjetas de las tareas y en la tarea.
+- **«Ahora» no parece un botón:**
+  - «Ahora» y «Después» van en texto, sin píldora;
+  - la tarjeta de ahora lleva borde grueso y fondo, y las que han pasado van en gris con ✓;
+  - la flecha «Ahora» es más grande y lleva la palabra encima. La palabra se corre hacia dentro
+    según la hora, así nunca se sale de la pantalla.
+- **Flechas a los lados** (`_flecha.html`, `data-pag-de` en `paginar.js`) en lugar de
+  «Anterior / Siguiente» al pie:
+  - en el DOM van antes y después de la lista, que es como se ven y como se barren;
+  - en el móvil van arriba y abajo y ocupan todo el ancho, con un alto mínimo de 48 px.
+
+### Dentro de la tarea
+
+- Sin «Pendiente»: solo el paso de ahora lleva «Ahora» (en texto) y los demás van en gris.
+- **Botones de decidir.** «Empezar», «Terminar» y «No puedo hacerla» son iguales y muy grandes:
+  `max(var(--toque-grande), 12dvh)`, con icono y `--letra-xl`.
+- **Confirmar sin Sí / No.** La ventana lleva el pictograma, el nombre de la tarea y dos botones
+  que dicen lo que hacen: «Seguir con la tarea» (con el foco) y «He terminado» o «No puedo
+  hacerla».
+- **En un móvil bajo** (360×640, 393×659) no hay sitio para todo:
+  - «Te faltan N pasos» y el título «Pasos» se siguen leyendo pero no se ven;
+  - ya lo dicen «Paso 1 de 3» y sus marcas.
+
+### Contraseña con imágenes
+
+- **2 de 6, igual para todos** (`IMAGENES_POR_CONTRASENA = 2`, `IMAGENES_EN_LA_REJILLA = 6`).
+- Al principio las imágenes van un poco en gris y, al elegirlas, toman color, borde grueso y ✓.
+- Una tercera no se elige: se avisa.
+- La migración `usuarios 0004` deja activas las 6 primeras.
+- **Las contraseñas de 3 imágenes dejan de valer** (van con hash): el administrador pone las 2
+  nuevas en «Editar cuenta». Ver la decisión 0002.
+
+### Tamaños más grandes y que se puedan ampliar
+
+- **Letra 20 · 24 · 28 · 32. Botones 56 · 72 · 88.** Los perfiles guardados pasan al tamaño de su
+  mismo puesto en la escala (migración `perfil 0007`).
+- Los ajustes de letra grande van con `html[data-letra-grande]` (28 o más, `Perfil.letra_grande`),
+  nunca con `[data-letra="32"]`.
+- Una prueba comprueba que cada tamaño del modelo tiene su regla en `tokens.css`.
+- **Peor perfil:** letra 32, botones 88 y alto contraste (Sofía, A03).
+
+### Lo que el alumno puede cambiar (HU-04-05, adelantada)
+
+- `Perfil.puede_cambiar`: la lista de categorías que el tutor deja cambiar.
+- **En el perfil del tutor:**
+  - una casilla en cada categoría, al final de su lista de opciones (en el móvil, si no cabe, pasa
+    a la última pantalla), con la letra y los botones del adulto aunque esté dentro de la vista
+    previa;
+  - un candado en la lista de categorías (en el móvil, solo el dibujo; el texto se sigue leyendo);
+  - «Permitir todo» y «No permitir nada», en un plegable que en la tableta y el ordenador empieza
+    abierto y en el móvil ocupa una línea;
+  - una vista previa en cada opción: cada tamaño de letra en su tamaño, cada botón en su alto, y
+    el tema y los colores pintados.
+- **«Mi pantalla» del alumno** (`/perfil/mi-pantalla/`):
+  - solo las categorías permitidas;
+  - cada opción, como quedaría;
+  - tocarla la guarda al momento.
+- **En el servidor:**
+  - lo no permitido da 403;
+  - una opción que no existe da 400.
+
+### Comedor del encargado (HU-05-04)
+
+- **Dos botones por compañero,** «Come» y «No come», con su pictograma y `aria-pressed`, en lugar
+  de un toque que cambiaba la marca en ciclo.
+- Con HTMX los botones no se sustituyen, así que el foco se queda.
+- La espera contra la pulsación larga es por botón.
+- Los anchos van en `em`.
+- En el móvil con letra grande, los botones se quedan con el pictograma.
+- Las clases llevan flechas a los lados.
+
+### Un buscador en todas las listas de adultos
+
+- **`apps/comun/buscar.py`:**
+  - no mira tildes ni mayúsculas y admite varias palabras, cada una en algún campo;
+  - en la base de datos usa `TRANSLATE` y `LOWER`, sin la extensión `unaccent`, que pide permisos
+    de superusuario;
+  - para listas ya calculadas, `coincide()`.
+- **Listas de página** (`_buscador.html`, por GET; cuántos salen va en `role="status"`):
+  - Alumnos, Biblioteca, Plan B, Mis estudiantes, Tareas planificadas, Seguimiento de hoy y
+    Reprografía;
+  - donde cada tarjeta es alta (Seguimiento y Reprografía), plegado (`plegado=True`). En
+    Seguimiento va en la cabecera, junto a «Actualizar», y en el móvil es solo la lupa: así la
+    tarjeta con aviso sigue cabiendo entera.
+- **Desplegables y casillas dentro de un formulario** (`_filtrar.html` + `buscar.js`):
+  - filtran al escribir, sin enviar ni perder lo escrito;
+  - están en Comedor y Reparto, Reprografía, Vínculos (tutor y familiar), Asignar (tarea y
+    alumnos) y Horario escolar.
+- `ClaseAdmin.search_fields`.
+
+### Foco tras marcar un paso
+
+- Al pulsar «Hecho», `agenda.js` lleva el foco al «Hecho» siguiente después de que `paginar.js`
+  reparta los pasos (dos fotogramas más tarde). Antes, a veces la página del botón se ocultaba un
+  instante y el foco se perdía. Pasaba también en `main`, y es justo lo que necesita quien usa
+  pulsador.
+
+### Plan B
+
+- **El buscador de pictogramas ya funciona.** `pictogramas:buscar` acepta el campo
+  `arasaac_id_alternativa` (antes lo cambiaba por el de la tarea y el resultado no llegaba).
+- Su texto se llama `q_picto` y ya no choca con el filtro `q` de la biblioteca.
+
+## Alternativas descartadas
+
+- **Barra completa en todas las pantallas:** es lo que había, y era lo que sobraba.
+- **Mantener 3 de 12 imágenes con ayudas:** la profesora prefirió 2 de 6 para todos.
+- **Reloj solo en texto («10:00 – 11:00»):** no es como trabajan la hora en clase.
+- **La extensión `unaccent` de PostgreSQL:** pide permisos de superusuario que quizá no haya en el
+  servidor del colegio.
+- **Un desplegable propio (combobox ARIA)** para buscar en los formularios: más difícil de hacer
+  accesible y con pulsador. Se queda el `<select>` nativo y un campo encima que lo filtra.
+
+## Consecuencias
+
+- **Hay que poner las 2 imágenes nuevas** a cada estudiante que entraba con imágenes, en
+  «Editar cuenta» o con una carga nueva. Hasta entonces no puede entrar con imágenes.
+- **Pruebas de aceptación de Jira que cambian:**
+  - HU-01-06: 2 de 6 imágenes; al entrar, la semana;
+  - HU-04-05: se adelanta de la iteración 3;
+  - HU-02-06: «Mi semana» retirada de momento;
+  - HU-05-04: marcar con dos botones, sin ciclo.
+- **Sigue pendiente (Tomás):** con el peor perfil (letra 32 y botones 88) en 360×640 y 393×659,
+  «Hacerla» de una tarea en marcha no cabe y se desplaza `<main>` (ver la decisión 0007). En
+  412×780 ya cabe.
+- **No se hace ahora** (iteración 3): que el alumno rellene su horario o cree sus propias tareas.
+- **Pruebas:**
+  - `tests/test_visita_colegio.py` (unitarias);
+  - `tests/e2e/test_visita_colegio.py` (una por punto de la visita);
+  - `test_encuadre.py` con las pantallas nuevas (inicio, Mi pantalla y comedor) en los 6 tamaños
+    y con los dos perfiles.

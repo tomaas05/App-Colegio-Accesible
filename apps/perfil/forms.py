@@ -3,6 +3,7 @@
 from django import forms
 
 from .models import (
+    CATEGORIAS_PERFIL,
     AlcanceAgenda,
     ContenidoBotones,
     CreacionTareas,
@@ -13,6 +14,16 @@ from .models import (
 
 
 class PerfilVisualForm(forms.ModelForm):
+    # Visita al colegio (decisión 0008, HU-04-05): qué categorías puede cambiar el propio
+    # estudiante. Una casilla en cada categoría; «Permitir todo» y «No permitir nada»
+    # (name="permisos", value="todos" o "ninguno") las marcan o desmarcan todas.
+    puede_cambiar = forms.MultipleChoiceField(
+        label="Qué puede cambiar el estudiante",
+        choices=[(clave, nombre) for clave, (nombre, _) in CATEGORIAS_PERFIL.items()],
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+    )
+
     class Meta:
         model = Perfil
         fields = [
@@ -33,6 +44,7 @@ class PerfilVisualForm(forms.ModelForm):
             "baja_sobrecarga_sensorial",
             "creacion_tareas",
             "usa_lector_pantalla",
+            "puede_cambiar",
         ]
         widgets = {
             "tema": forms.RadioSelect,
@@ -46,6 +58,15 @@ class PerfilVisualForm(forms.ModelForm):
             "tipo_temporizador": forms.RadioSelect,
             "creacion_tareas": forms.RadioSelect,
         }
+
+    def clean_puede_cambiar(self):
+        permisos = self.data.get("permisos")
+        if permisos == "todos":
+            return list(CATEGORIAS_PERFIL)
+        if permisos == "ninguno":
+            return []
+        elegidas = set(self.cleaned_data.get("puede_cambiar") or [])
+        return [clave for clave in CATEGORIAS_PERFIL if clave in elegidas]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

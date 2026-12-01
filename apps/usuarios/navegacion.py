@@ -148,13 +148,13 @@ def lista_estudiantes_en_el_panel(rol):
 def inicio_de(usuario):
     """La pantalla principal de cada uno: es a donde lleva el logotipo.
 
-    El estudiante a su horario de clase (retrospectiva del 19/11), el adulto a su panel y
+    El estudiante a su semana (decisión 0008), el adulto a su panel y
     quien no ha entrado a la portada.
     """
     if not getattr(usuario, "is_authenticated", False):
         return reverse("inicio")
     if usuario.es_estudiante:
-        return reverse("horario:mi_horario")
+        return reverse("horario:inicio")
     return reverse("usuarios:panel")
 
 
