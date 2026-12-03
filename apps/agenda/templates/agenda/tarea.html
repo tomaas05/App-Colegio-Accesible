@@ -9,6 +9,8 @@
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
 {% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver_picto.html" with url=atras texto="Tareas" picto="tareas" etiqueta="Tareas, volver a las tareas" only %}{% endblock %}
 {% block h1 %}{{ t.tarea.nombre }}{% endblock %}
+{# Decisión 0009 (C): el aviso de 5 minutos antes no avisa de la tarea que ya está abierta. #}
+{% block aviso_previo_abierta %}?abierta={{ t.asignacion.pk }}{% endblock %}
 
 {% block contenido %}
 {# #mensajes siempre está, aunque vacío, para que HTMX pueda rellenarlo al marcar un paso. #}

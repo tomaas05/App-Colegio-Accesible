@@ -24,6 +24,10 @@
   <script src="{% static 'js/buscar.js' %}" defer></script>
   {# El reloj de agujas se toca para verlo en grande (decisión 0008). #}
   <script src="{% static 'js/reloj.js' %}" defer></script>
+  {% if perfil_activo.aviso_antes_de_empezar %}
+  {# «En 5 minutos: <tarea>» (decisión 0009): abre el aviso que trae #aviso-previo. #}
+  <script src="{% static 'js/aviso_previo.js' %}" defer></script>
+  {% endif %}
 </head>
 {# hx-headers envía el token CSRF en todas las peticiones HTMX #}
 <body{% if nav_principal %} class="con-lateral"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -53,6 +57,13 @@
     </main>
   </div>
 
+  {# Decisión 0009 (C): «En 5 minutos: <tarea>», en todas las pantallas del alumno (también   #}
+  {# dentro de otra tarea), si el tutor no lo ha quitado. HTMX lo pide al cargar y cada 30 s; #}
+  {# si no hay nada que avisar, la vista responde 204. La pantalla de una tarea dice cuál     #}
+  {# tiene abierta (block aviso_previo_abierta): de esa no se avisa. No ocupa sitio.          #}
+  {% if perfil_activo.aviso_antes_de_empezar %}
+  <div id="aviso-previo" class="aviso-previo-zona" hx-get="{% url 'agenda:aviso_previo' %}{% block aviso_previo_abierta %}{% endblock %}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
+  {% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

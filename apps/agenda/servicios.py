@@ -17,6 +17,7 @@ pasos), y guarda cuál eligió (`Ejecucion.plan_b`). `TareaDelDia.tarea` es siem
 toca hacer; `tarea_original`, la que estaba planificada.
 """
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import cached_property
@@ -33,6 +34,10 @@ from .models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
 
 # La siguiente tarea se anuncia al pie 10 minutos antes (RF2.10.1, boceto B06).
 AVISO_MINUTOS = 10
+
+# Decisión 0009 (C): «En 5 minutos: <tarea>», una ventana tranquila antes de que empiece una
+# tarea, esté donde esté el alumno (también dentro de otra tarea).
+AVISO_PREVIO = timedelta(minutes=5)
 
 # Cuánto antes de su hora se puede empezar una tarea. Retrospectiva del 19/11 (la profesora):
 # no hay que ser tan estrictos con la hora; si quiere empezar ya una tarea que tiene dentro de
@@ -722,3 +727,37 @@ def semana(estudiante, ahora_=None):
         ]
         dias.append(DiaDeLaSemana(fecha, fecha == hoy, tareas))
     return dias
+
+
+# --- Aviso 5 minutos antes de empezar (decisión 0009, C) ----------------------------------
+
+
+def clave_aviso_previo(t):
+    """Cómo se apunta que ya se ha avisado de una tarea ese día («pk:fecha»)."""
+    return f"{t.asignacion.pk}:{t.fecha.isoformat()}"
+
+
+def tarea_que_va_a_empezar(estudiante, ahora_=None, ya_avisadas=(), abierta=None):
+    """La primera tarea de hoy que empieza dentro de 5 minutos o menos y de la que hay que
+    avisar, o None.
+
+    Solo las pendientes: ni empezadas (se pueden empezar antes de su hora), ni canceladas, ni
+    hechas. `ya_avisadas`: las claves (clave_aviso_previo) de las que ya se ha avisado, para
+    no avisar nunca dos veces. `abierta`: la asignación cuya pantalla tiene abierta el alumno;
+    de esa no se avisa (ya la está viendo).
+    """
+    ahora_ = ahora_ or ahora()
+    for t in tareas_del_dia(estudiante, ahora_.date(), ahora_):
+        if (
+            t.estado == EstadoEjecucion.PENDIENTE
+            and ahora_ < t.inicio <= ahora_ + AVISO_PREVIO
+            and t.asignacion.pk != abierta
+            and clave_aviso_previo(t) not in ya_avisadas
+        ):
+            return t
+    return None
+
+
+def minutos_para_empezar(t):
+    """Los minutos que faltan, redondeados hacia arriba: a las 9:55:30, «En 5 minutos»."""
+    return max(1, math.ceil((t.inicio - t.ahora).total_seconds() / 60))

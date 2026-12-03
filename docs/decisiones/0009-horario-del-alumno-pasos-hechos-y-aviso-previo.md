@@ -182,14 +182,24 @@ pide ella. Si la tarea que avisa es la que tiene abierta, no se avisa.
 
 Esc también la cierra y el foco vuelve a donde estaba. No hay parpadeos ni animación.
 
-**Sonido.** Uno suave al abrirse, solo si «Sonidos de aviso» está activado y «Baja sobrecarga
-sensorial» no.
+**Sonido.** Uno suave al abrirse (el mismo de los avisos del temporizador, a media voz), solo
+si «Sonidos de aviso» está activado y «Baja sobrecarga sensorial» no. Como en el temporizador,
+la paleta «Suave» también lo quita. Si el navegador no deja sonar sin haber tocado antes la
+pantalla, no suena, pero se ve igual.
 
 **Nunca dos veces.** Se apunta en la sesión en cuanto se ha enseñado: ni al recargar ni al
 cambiar de pantalla vuelve a salir esa tarea ese día.
 
 **Cómo llega.** HTMX lo pide al cargar la pantalla y cada 30 segundos (como el aviso de la
 siguiente, RNF2.1.3). Si no hay nada que avisar, la vista responde 204 y no se toca nada.
+
+- La vista es `agenda:aviso_previo`; la ventana, `agenda/_aviso_previo.html`; la abre
+  `static/js/aviso_previo.js`.
+- La zona que la recibe está en `base.html` y no ocupa sitio. Solo se pinta si el perfil lo
+  tiene activado: si no, ni se pregunta.
+- La pantalla de una tarea dice cuál tiene abierta (`?abierta=<pk>`).
+- Mientras la ventana está abierta no se pide otra. Si llega otra cosa (la sesión ha caducado),
+  no se mete en la pantalla.
 
 ## Alternativas descartadas
 
@@ -225,6 +235,12 @@ saldría otra vez en otra tableta; la sesión vale para los dos casos.
 
 **Dónde mirar la regla.** Las pantallas que necesiten saber qué está libre en la jornada usan
 `del_alumno.bloques_del_dia` o `del_alumno.choque`, no filtran `ActividadDelDia` por su cuenta.
+
+**Pendiente de antes, visto al probar C.** En un móvil de 360×640, en los 5 últimos minutos de
+una tarea con pasos, el aviso del temporizador («¡Quedan 4 minutos!» y la siguiente tarea) hace
+que se desplace `<main>`. Ya pasaba antes de este cambio. Se decide con los dueños del
+temporizador (Jorge) y de la tarea (Tomás). Con el aviso previo activado, la siguiente tarea ya
+se anuncia en su ventana: se podría quitar de ese aviso en el móvil.
 
 **Planificar no mira el horario del alumno.** El tutor no ve las actividades del alumno al
 asignar una tarea: si la pone encima, la parte (A.2).

@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
+from apps.perfil.models import Paleta
+from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
 from apps.tareas import planificacion
 from apps.tareas.models import Asignacion, Paso, Tarea
 
@@ -135,6 +137,52 @@ def aviso(request):
     if request.GET.get("mostrado") == str(actual):
         return HttpResponse(status=204)
     return render(request, "agenda/_aviso_siguiente.html", {"agenda": agenda})
+
+
+# Las tareas de las que ya se ha avisado 5 minutos antes («pk:fecha»), para no repetirlo.
+SESION_AVISOS_PREVIOS = "avisos_previos"
+
+
+@estudiante_requerido
+@require_GET
+def aviso_previo(request):
+    """Decisión 0009 (C): «En 5 minutos: <tarea>». Lo pide HTMX desde todas las pantallas
+    del alumno (base.html) al cargar y cada 30 s.
+
+    Responde 204 (HTMX no toca nada) si el tutor lo ha quitado del perfil o si no hay nada que
+    avisar. Si hay, se apunta en la sesión en cuanto se enseña: nunca sale dos veces, ni al
+    recargar ni en otra pantalla. `abierta` es la tarea que tiene abierta: de esa no se avisa.
+    """
+    perfil = getattr(request.estudiante, "perfil", None)
+    if perfil is None or not perfil.aviso_antes_de_empezar:
+        return HttpResponse(status=204)
+    abierta = request.GET.get("abierta", "")
+    hoy = servicios.ahora().date().isoformat()
+    # Solo se guardan las de hoy: la lista no crece de un día para otro.
+    ya = [c for c in request.session.get(SESION_AVISOS_PREVIOS, []) if c.endswith(f":{hoy}")]
+    t = servicios.tarea_que_va_a_empezar(
+        request.estudiante,
+        ya_avisadas=ya,
+        abierta=int(abierta) if abierta.isdigit() else None,
+    )
+    if t is None:
+        return HttpResponse(status=204)
+    request.session[SESION_AVISOS_PREVIOS] = [*ya, servicios.clave_aviso_previo(t)]
+    # Como los avisos del temporizador: con sonidos, y sin baja sobrecarga sensorial (ni la
+    # paleta suave, que la acompaña).
+    sonido = perfil.sonidos_activos and not (
+        perfil.baja_sobrecarga_sensorial or perfil.paleta == Paleta.SUAVE
+    )
+    return render(
+        request,
+        "agenda/_aviso_previo.html",
+        {
+            "t": t,
+            "minutos": servicios.minutos_para_empezar(t),
+            "sonido": sonido,
+            "sonido_uri": SONIDO_AVISO_WAV,
+        },
+    )
 
 
 @estudiante_requerido

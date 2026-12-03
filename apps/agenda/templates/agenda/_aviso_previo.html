@@ -1,0 +1,12 @@
+{# Decisión 0009 (C) · «En 5 minutos: <tarea>». Lo trae HTMX a #aviso-previo (base.html) y  #}
+{# aviso_previo.js lo abre como ventana, con el foco en «Entendido». Esc también la cierra  #}
+{# y el foco vuelve a donde estaba. Tranquila: el pictograma, una frase y un botón; sin      #}
+{# parpadeos ni animación. Si suena, una vez y bajito: solo con «Sonidos de aviso» y sin     #}
+{# «Baja sobrecarga sensorial».                                                              #}
+<dialog class="aviso-previo" id="aviso-previo-ventana" aria-labelledby="aviso-previo-titulo" aria-describedby="aviso-previo-hora" data-aviso-previo>
+  <img class="aviso-previo__imagen" src="{{ t.tarea.imagen.url }}" alt="" width="96" height="96">
+  <h2 class="aviso-previo__titulo" id="aviso-previo-titulo"><span class="aviso-previo__cuando">En {{ minutos }} minuto{{ minutos|pluralize }}:</span> {{ t.tarea.nombre }}</h2>
+  <p class="aviso-previo__hora" id="aviso-previo-hora">Empieza a las {{ t.inicio|time:"H:i" }}.</p>
+  <form method="dialog"><button type="submit" class="boton boton--principal aviso-previo__entendido" data-entendido autofocus><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> Entendido</button></form>
+  {% if sonido %}<audio data-aviso-previo-audio preload="auto" src="{{ sonido_uri }}"></audio>{% endif %}
+</dialog>

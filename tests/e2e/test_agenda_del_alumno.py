@@ -381,3 +381,102 @@ def test_b_al_marcar_un_paso_con_el_teclado_la_tira_lo_apunta(
     assert page.locator(".pasos__tira-paso--ultimo").count() == 1
     assert page.evaluate("() => window.misma_pagina === true")
     revisar(page)
+
+
+# --- C · «En 5 minutos: <tarea>» -------------------------------------------------------------
+# Hugo y Sofía tienen «Lavarse las manos» a las 10:30: a las 10:25 llega el aviso.
+
+AVISO_ABIERTO = "dialog#aviso-previo-ventana[open]"
+
+
+def pedir_el_aviso(page):
+    """La misma petición que hace HTMX cada 30 s, sin esperar esos 30 s."""
+    page.evaluate(
+        """() => {
+          const zona = document.getElementById('aviso-previo');
+          return htmx.ajax('GET', zona.getAttribute('hx-get'),
+                           {source: zona, target: zona, swap: 'innerHTML'});
+        }"""
+    )
+
+
+def sin_aviso(page):
+    page.wait_for_timeout(1000)  # lo que tarda en llegar si llegara
+    expect(page.locator(AVISO_ABIERTO)).to_have_count(0)
+
+
+@pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+def test_c_el_aviso_se_ve_entero_y_pasa_axe(live_server, page, alumno, tamano, monkeypatch):
+    a_la_hora(monkeypatch, 10, 25)
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:dia")
+    ventana = page.get_by_role("dialog", name="En 5 minutos: Lavarse las manos")
+    expect(ventana).to_be_visible()
+    expect(ventana.get_by_text("Empieza a las 10:30.")).to_be_visible()
+    entendido = ventana.get_by_role("button", name="Entendido")
+    expect(entendido).to_be_focused()
+    assert entendido.bounding_box()["height"] >= 48
+    # La ventana no se desplaza: todo lo que lleva se ve.
+    assert page.evaluate(
+        "() => { const d = document.getElementById('aviso-previo-ventana');"
+        " return d.scrollHeight <= d.clientHeight + 1; }"
+    )
+    revisar(page, letra=peor(alumno))
+
+
+@pytest.mark.parametrize("tamano", ["movil-360", "tablet-horizontal"])
+def test_c_con_el_teclado_el_foco_vuelve_y_no_sale_dos_veces(
+    live_server, page, alumno, monkeypatch, tamano
+):
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    a_la_hora(monkeypatch, 10, 20)  # aún no toca
+    ir(page, live_server, "agenda:dia")
+    sin_aviso(page)
+    # Está en la agenda con el foco en «volver»; a las 10:25 llega el aviso.
+    volver = page.locator(".barra a").first
+    volver.focus()
+    a_la_hora(monkeypatch, 10, 25)
+    pedir_el_aviso(page)
+    ventana = page.locator(AVISO_ABIERTO)
+    expect(ventana).to_be_visible()
+    expect(ventana.get_by_role("button", name="Entendido")).to_be_focused()
+    page.keyboard.press("Escape")
+    expect(ventana).to_have_count(0)
+    expect(volver).to_be_focused()  # el foco vuelve a donde estaba
+    # Nunca dos veces: ni al pedirlo otra vez, ni al recargar, ni en otra pantalla.
+    pedir_el_aviso(page)
+    sin_aviso(page)
+    page.reload()
+    sin_aviso(page)
+    ir(page, live_server, "horario:mi_horario")
+    sin_aviso(page)
+
+
+def test_c_dentro_de_otra_tarea_tambien_avisa(live_server, page, alumno, monkeypatch):
+    """En tableta: en un móvil de 360×640, en los 5 últimos minutos de una tarea con pasos, el
+    aviso del temporizador («¡Quedan 4 minutos!» y la siguiente tarea) ya hacía desplazarse
+    <main> antes de este cambio (pendiente del temporizador, apuntado en la decisión 0009)."""
+    a_la_hora(monkeypatch, 10, 25)
+    otra = tarea_con_pasos(alumno, 3, hechos=1, inicio=(10, 0), fin=(10, 29))
+    page.set_viewport_size(TABLETA)
+    ir(page, live_server, "agenda:detalle", otra.pk)
+    ventana = page.get_by_role("dialog", name="En 5 minutos: Lavarse las manos")
+    expect(ventana).to_be_visible()
+    entendido = ventana.get_by_role("button", name="Entendido")
+    expect(entendido).to_be_focused()
+    page.keyboard.press("Enter")
+    expect(page.locator(AVISO_ABIERTO)).to_have_count(0)
+    # Sigue con su tarea: el «Hecho» del paso de ahora está ahí.
+    expect(page.get_by_role("button", name="Hecho, paso 2", exact=True)).to_be_visible()
+    revisar(page)
+
+
+def test_c_no_avisa_de_la_tarea_que_tiene_abierta(live_server, page, alumno, monkeypatch):
+    a_la_hora(monkeypatch, 10, 25)
+    manos = alumno.asignaciones.get(tarea__nombre__icontains="manos")
+    ir(page, live_server, "agenda:detalle", manos.pk)
+    sin_aviso(page)
+    # En otra pantalla sí (aún no se le había avisado).
+    ir(page, live_server, "agenda:dia")
+    expect(page.locator(AVISO_ABIERTO)).to_be_visible()
