@@ -13,7 +13,7 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import Q
 
-from apps.perfil.models import MetodoAcceso
+from apps.perfil.models import MetodoAcceso, Perfil
 
 from . import avatares
 from .acceso import (
@@ -358,15 +358,36 @@ class EditarCuentaForm(forms.Form):
                 initial=avatares.clave_de(cuenta.estudiante),
                 help_text="Si no eliges otro, se queda el que tiene.",
             )
-            # Visita al colegio (decisión 0008): la contraseña de imágenes pasa a 2 de 6 y las de
-            # 3 dejan de valer (van con hash). Aquí se le ponen las nuevas; vacío, no cambia.
-            if self._entra_con_imagenes():
-                self.fields["imagenes"] = forms.ModelMultipleChoiceField(
-                    label="Sus 2 imágenes nuevas",
-                    queryset=ImagenAcceso.objects.filter(activa=True),
-                    widget=forms.CheckboxSelectMultiple,
-                    required=False,
-                )
+            # Cómo entra y sus imágenes o su contraseña nuevas (revisión del 01/12). Antes solo se
+            # podía al crear la cuenta: a quien olvidaba su contraseña no se le podía poner otra,
+            # ni cambiar de imágenes a contraseña. Vacías, se quedan las que tiene. Las de 3
+            # imágenes dejaron de valer en la visita al colegio (decisión 0008).
+            perfil = getattr(cuenta.estudiante, "perfil", None)
+            self.metodo_actual = perfil.metodo_acceso if perfil else MetodoAcceso.IMAGENES
+            self.fields["metodo_acceso"] = forms.ChoiceField(
+                label="Cómo entra",
+                label_suffix="",
+                choices=MetodoAcceso.choices,
+                initial=self.metodo_actual,
+                widget=forms.RadioSelect,
+                required=False,
+            )
+            self.fields["imagenes"] = forms.ModelMultipleChoiceField(
+                label="Sus 2 imágenes nuevas",
+                queryset=ImagenAcceso.objects.filter(activa=True),
+                widget=forms.CheckboxSelectMultiple,
+                required=False,
+            )
+            self.fields["contrasena_estudiante"] = forms.CharField(
+                label="Su contraseña nueva",
+                label_suffix="",
+                required=False,
+                strip=False,
+                min_length=4,
+                widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+                help_text="Si la dejas vacía y ya entraba con contraseña, se queda la que tiene.",
+                error_messages={"min_length": "La contraseña debe tener al menos 4 caracteres."},
+            )
             self.fields["avatar"] = forms.ImageField(
                 label="O sube un dibujo (opcional)",
                 label_suffix="",
@@ -395,15 +416,30 @@ class EditarCuentaForm(forms.Form):
         # El estado va el último, como en el boceto.
         self.order_fields([n for n in self.fields if n != "estado"] + ["estado"])
 
-    def _entra_con_imagenes(self):
-        perfil = getattr(self.cuenta.estudiante, "perfil", None)
-        return perfil is None or perfil.metodo_acceso == MetodoAcceso.IMAGENES
-
     def clean_imagenes(self):
         imagenes = self.cleaned_data.get("imagenes")
         if imagenes and len(imagenes) != IMAGENES_POR_CONTRASENA:
             raise forms.ValidationError(f"Elige {IMAGENES_POR_CONTRASENA} imágenes.")
         return imagenes
+
+    def clean(self):
+        datos = super().clean()
+        if not self.cuenta.es_estudiante:
+            return datos
+        # Si cambia cómo entra, hace falta lo nuevo: si no, no podría entrar.
+        metodo = datos.get("metodo_acceso") or self.metodo_actual
+        datos["metodo_acceso"] = metodo
+        cambia = metodo != self.metodo_actual
+        if metodo == MetodoAcceso.IMAGENES:
+            if cambia and not datos.get("imagenes") and "imagenes" not in self.errors:
+                self.add_error("imagenes", f"Elige {IMAGENES_POR_CONTRASENA} imágenes.")
+        elif (
+            cambia
+            and not datos.get("contrasena_estudiante")
+            and "contrasena_estudiante" not in self.errors
+        ):
+            self.add_error("contrasena_estudiante", "Escribe su contraseña.")
+        return datos
 
     def clean_nombre(self):
         # Solo espacios no es un nombre (PA4).
@@ -471,11 +507,21 @@ class EditarCuentaForm(forms.Form):
                 cambios.append("avatar")
                 archivo = avatares.archivo(galeria, codigo)
                 estudiante.avatar.save(archivo.name, archivo, save=False)
-            if datos.get("imagenes"):
+            metodo = datos.get("metodo_acceso") or self.metodo_actual
+            perfil, _ = Perfil.objects.get_or_create(estudiante=estudiante)
+            if perfil.metodo_acceso != metodo:
+                cambios.append("metodo_acceso")
+                perfil.metodo_acceso = metodo
+                perfil.save(update_fields=["metodo_acceso"])
+            # Solo lo de su forma de entrar: lo de la otra no se guarda.
+            if metodo == MetodoAcceso.IMAGENES and datos.get("imagenes"):
                 cambios.append("imagenes")
                 establecer_contrasena_imagenes(
                     cuenta, [i.pk for i in datos["imagenes"]], guardar=False
                 )
+            elif metodo == MetodoAcceso.CONTRASENA and datos.get("contrasena_estudiante"):
+                cambios.append("contrasena")
+                cuenta.set_password(datos["contrasena_estudiante"])
             estudiante.save()
         else:
             if cuenta.username != datos["usuario"]:

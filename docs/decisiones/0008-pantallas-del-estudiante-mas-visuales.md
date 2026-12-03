@@ -187,6 +187,32 @@ una forma distinta.
   la vigencia en «Asignar» (el día 1 de cada mes).
 - Un aviso de Pillow 14 en una prueba (`getdata` → `get_flattened_data`).
 
+### Ajustes que no hacían lo que decían (revisión del 01/12)
+
+Se buscaron opciones que se pudieran elegir y no tuvieran efecto. Para cada una se escribió
+primero una prueba que reproducía el fallo:
+
+- **«Crear tareas»** (`creacion_tareas`) se guardaba pero no hacía nada. Sus pantallas del
+  estudiante (B31 y B32) son de la iteración 3 (HU-03-09 y HU-03-10).
+  - Hasta entonces no se ofrece, ni al tutor ni en «Mi pantalla». El dato se conserva.
+  - Además, al estar en «Mi pantalla», un alumno podía darse ese permiso a sí mismo.
+- **«La semana completa»** («Qué tareas ve») hacía lo mismo que «Todo el día» con «Mi semana»
+  retirada.
+  - No se ofrece mientras «Mi semana» esté retirada (`alcances_disponibles`).
+  - Quien la tenía ve elegido «Todo el día», que es lo que ve.
+  - Si «Mi semana» vuelve, la opción vuelve sola.
+- **Los avisos del temporizador** (HU-07-02) salían siempre, los quitara o no el tutor.
+  - `agenda.js` leía `dataset.aviso1`, pero el atributo es `data-aviso-1`, y un guion seguido de
+    un número no se convierte.
+  - Además, el de 1 minuto salía si estaba puesto el de 5.
+  - Ahora cada uno suena solo si está puesto.
+- **Alumnos que entran con contraseña:**
+  - no se les podía poner una nueva desde la app (solo desde `/admin/`);
+  - a ningún alumno se le podía cambiar cómo entra.
+
+  Ahora «Editar cuenta» deja elegir «Cómo entra» y poner las 2 imágenes o la contraseña nuevas.
+  Si cambia cómo entra, hay que poner lo nuevo; si no, no se guarda.
+
 ### Plan B
 
 - **El buscador de pictogramas ya funciona.** `pictogramas:buscar` acepta el campo

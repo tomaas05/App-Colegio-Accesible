@@ -102,7 +102,9 @@ def datos_temporizador(context, fin=None, perfil=None, inicio=None, ahora=None):
 
     mostrar_aviso = False
     texto_aviso = "¡Quedan 5 minutos!" if aviso_5_min else "¡Queda 1 minuto!"
-    if 0 < segundos_restantes <= UMBRAL_AVISO_1_SEG and (aviso_1_min or aviso_5_min):
+    # El de 1 minuto solo si está puesto; si solo está el de 5, sigue el de 5 hasta el final
+    # (revisión del 01/12: antes salía el de 1 minuto aunque se hubiera quitado).
+    if 0 < segundos_restantes <= UMBRAL_AVISO_1_SEG and aviso_1_min:
         mostrar_aviso = True
         texto_aviso = "¡Queda 1 minuto!"
     elif 0 < segundos_restantes <= UMBRAL_AVISO_5_SEG and aviso_5_min:

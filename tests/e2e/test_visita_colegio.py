@@ -334,3 +334,49 @@ def test_16_con_la_hora_en_numeros_no_hay_reloj(live_server, page, lucia):
     assert page.locator(".reloj-agujas__dibujo").count() == 0
     assert page.locator(".reloj-boton").count() == 0
     expect(page.locator(".reloj-agujas__texto").first).to_be_visible()
+
+
+# --- El aviso de 1 minuto solo suena si el tutor lo quiere (HU-07-02, revisión del 01/12) ---
+
+
+@pytest.mark.parametrize(
+    "aviso_5, aviso_1, antes, despues",
+    [(True, False, 1, 1), (True, True, 1, 2), (False, False, 0, 0)],
+    ids=["solo-5-min", "los-dos", "ninguno"],
+)
+def test_los_avisos_del_temporizador_hacen_caso_al_tutor(
+    live_server, page, client, datos, monkeypatch, aviso_5, aviso_1, antes, despues
+):
+    """Cuántas veces suena: a los 5 minutos y, si está puesto, en el último minuto. Antes el
+    JS no leía las casillas (dataset.aviso1 no existe: el atributo es data-aviso-1) y los dos
+    avisos sonaban siempre."""
+    from django.utils import timezone
+
+    hugo = Estudiante.objects.get(codigo_estudiante="A04")
+    hugo.perfil.aviso_5_min, hugo.perfil.aviso_1_min = aviso_5, aviso_1
+    hugo.perfil.sonidos_activos, hugo.perfil.baja_sobrecarga_sensorial = True, False
+    hugo.perfil.save()
+    # 12:24:59: a «Regar las plantas» (12:00 a 12:30) le quedan 301 s.
+    monkeypatch.setattr(
+        agenda, "ahora", lambda: timezone.make_aware(datetime.combine(DIA, time(12, 24, 59)))
+    )
+    regar = hugo.asignaciones.get(tarea__nombre__icontains="regar")
+    agenda.empezar(hugo, regar.pk)
+    con_sesion(page, live_server, client, hugo.usuario)
+    page.add_init_script(
+        "window.__sonidos = 0;"
+        "HTMLMediaElement.prototype.play = function () {"
+        "  window.__sonidos += 1; return Promise.resolve(); };"
+    )
+    page.clock.install()
+    page.set_viewport_size(TABLETA)
+    ir(page, live_server, "agenda:detalle", regar.pk)
+    page.clock.run_for(2_000)  # entra en los 5 minutos
+    assert page.evaluate("window.__sonidos") == antes
+    page.clock.run_for(4 * 60_000 + 10_000)  # ya en el último minuto
+    aviso = page.locator("[data-temporizador-aviso]")
+    if aviso_5 or aviso_1:
+        expect(aviso).to_be_visible()
+    else:
+        expect(aviso).to_be_hidden()
+    assert page.evaluate("window.__sonidos") == despues

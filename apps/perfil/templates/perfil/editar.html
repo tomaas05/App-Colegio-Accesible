@@ -60,11 +60,10 @@
           <li><button type="button" class="perfil-categoria" data-abrir="tamano_letra"><b>Tamaño de letra</b><span data-valor-de="tamano_letra">{{ perfil.get_tamano_letra_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tamano_letra" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="tamano_botones"><b>Botones</b><span data-valor-de="tamano_botones">{{ perfil.get_tamano_botones_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tamano_botones" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="contenido_botones"><b>Contenido de botones</b><span data-valor-de="contenido_botones">{{ perfil.get_contenido_botones_display }}</span>{% include "perfil/_permiso_marca.html" with clave="contenido_botones" %}</button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.get_alcance_agenda_display }}</span>{% include "perfil/_permiso_marca.html" with clave="alcance_agenda" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.alcance_texto }}</span>{% include "perfil/_permiso_marca.html" with clave="alcance_agenda" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="max_tarjetas"><b>Tarjetas a la vez</b><span data-valor-de="max_tarjetas">{{ perfil.get_max_tarjetas_display }}</span>{% include "perfil/_permiso_marca.html" with clave="max_tarjetas" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="hora"><b>Cómo se ve la hora</b><span data-valor-de="muestra_hora">{{ perfil.get_muestra_hora_display }}</span>{% include "perfil/_permiso_marca.html" with clave="hora" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="temporizador" %}</button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="creacion_tareas"><b>Crear tareas</b><span data-valor-de="creacion_tareas">{{ perfil.get_creacion_tareas_display }}</span>{% include "perfil/_permiso_marca.html" with clave="creacion_tareas" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="lector" %}</button></li>
         </ul>
       </div>
@@ -82,7 +81,8 @@
     {# Visita al colegio (decisión 0008): la profesora pidió el reloj de agujas; cada alumno, lo suyo. #}
     {% include "perfil/_grupo.html" with clave="hora" titulo="Cómo se ve la hora" campo=form.muestra_hora %}
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
-    {% include "perfil/_grupo.html" with clave="creacion_tareas" titulo="Crear tareas de ocio" campo=form.creacion_tareas ayuda="«Igual que los adultos» es para quien maneja bien el formulario completo; «Paso a paso» le pide una cosa en cada pantalla." %}
+    {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
+    {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}
 
     {# Temporizador en tres grupos con su título (acta del 19/11, d): qué tipo, qué avisos y qué #}
     {# ve el estudiante. Cada grupo es un fieldset con legend (el lector de pantalla dice el    #}
@@ -166,7 +166,6 @@
     {% include "_paginador.html" with de="opciones-contenido_botones" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-alcance_agenda" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-max_tarjetas" que="Más opciones" only %}
-    {% include "_paginador.html" with de="opciones-creacion_tareas" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-temporizador" que="Más opciones" only %}
     <button class="boton--aux" type="button" data-perfil-atras hidden><span aria-hidden="true">‹</span> Categorías</button>
     <div class="pie__acciones">

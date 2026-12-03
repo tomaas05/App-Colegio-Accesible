@@ -14,7 +14,7 @@
 {% block sub %}<span class="barra__sub">{{ cuenta.get_full_name }} · {{ cuenta.get_rol_display }}{% if cuenta.es_estudiante %} · Código {{ cuenta.estudiante.codigo_estudiante }}{% endif %}</span>{% endblock %}
 
 {% block contenido %}
-<form class="formulario encaja" method="post" enctype="multipart/form-data" novalidate>
+<form class="formulario encaja" method="post" enctype="multipart/form-data" novalidate data-editar-acceso>
   {% csrf_token %}
   <div class="encaja">
     <div class="partes" id="bloques" data-paginar data-pag-variable data-foco="titulo" data-estado="Paso {n} de {total}">
@@ -41,11 +41,17 @@
         {% include "usuarios/_galeria_avatares.html" with campo=form.avatar_galeria only %}
         <div class="campo">{{ form.avatar.as_field_group }}</div>
       </fieldset>
-      {% if form.imagenes %}
-      {# Visita al colegio (decisión 0008): sus 2 imágenes para entrar. Vacío, no cambian. #}
-      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso data-maximo="2"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
+      {# Cómo entra (imágenes o contraseña) y lo nuevo para entrar (revisión del 01/12). Con     #}
+      {# JavaScript solo se ve lo de la forma elegida; sin él, todo, y el servidor comprueba    #}
+      {# que, si cambia cómo entra, venga lo nuevo.                                             #}
+      <fieldset class="parte parte--caja">
+        <legend>Cómo entra</legend>
+        <div class="campo campo--opciones">{{ form.metodo_acceso.as_field_group }}</div>
+        <div class="campo" data-solo-metodo="contrasena">{{ form.contrasena_estudiante.as_field_group }}</div>
+      </fieldset>
+      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso data-maximo="2" data-solo-metodo="imagenes"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
         <legend>{{ form.imagenes.label }}</legend>
-        <p class="admin__nota">Si no eliges ninguna, se quedan las que tiene.</p>
+        <p class="admin__nota">Si no eliges ninguna y ya entraba con imágenes, se quedan las que tiene.</p>
         {% if form.imagenes.errors %}<p class="campo__error" id="id_imagenes_error">{{ form.imagenes.errors.0 }}</p>{% endif %}
         <ul class="losetas losetas--acceso" id="id_imagenes">
           {% for imagen in form.fields.imagenes.queryset %}
@@ -60,7 +66,6 @@
         </ul>
         <p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 2.<span data-contador-aviso hidden> Ya están las 2: quita una para cambiarla.</span></p>
       </fieldset>
-      {% endif %}
       {% else %}
       <fieldset class="parte parte--caja">
         <legend>Su cuenta</legend>

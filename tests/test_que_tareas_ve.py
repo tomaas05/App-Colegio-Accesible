@@ -44,7 +44,7 @@ def datos_form(**cambios):
         "tamano_letra": TamanoLetra.GRANDE,
         "tamano_botones": TamanoBotones.GRANDE,
         "contenido_botones": ContenidoBotones.AMBOS,
-        "alcance_agenda": AlcanceAgenda.SEMANA,
+        "alcance_agenda": AlcanceAgenda.DIA,  # «La semana completa», solo con Mi semana activa
         "max_tarjetas": MaxTarjetas.SEIS,
         "usa_lector_pantalla": False,
     }
@@ -128,8 +128,11 @@ def test_pa3_modo_dia_muestra_todo_el_dia_sin_semana(client, datos, monkeypatch)
 
 def test_pa3_modo_semana_muestra_el_dia_y_permite_ver_toda_la_semana(client, datos, monkeypatch):
     monkeypatch.setattr(servicios, "ahora", lambda: a_las(10, 35))
+    # «La semana completa» solo se ofrece con «Mi semana» activa (revisión del 01/12).
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
     client.force_login(Usuario.objects.get(username="tutor"))
     client.post(url_editar("A01"), datos_form(alcance_agenda=AlcanceAgenda.SEMANA))
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", False)
 
     lucia = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(lucia.usuario)

@@ -22,7 +22,7 @@ from apps.comun.buscar import filtrar
 from apps.usuarios.models import Estudiante, Rol
 
 from .forms import PerfilVisualForm
-from .models import CATEGORIAS_PERFIL, Perfil
+from .models import CATEGORIAS_PERFIL, Perfil, alcances_disponibles
 
 # Lo que pregunta «Mi pantalla» al estudiante en cada campo de una categoría con varios
 # (temporizador). En las de un solo campo, la pregunta es el nombre de la categoría.
@@ -125,13 +125,20 @@ def editar_perfil(request, codigo):
 # --- Visita al colegio (decisión 0008, HU-04-05): el estudiante cambia su propia pantalla ---
 
 
+def _elecciones(campo):
+    """Las opciones que se ofrecen de un campo: «La semana completa», solo con «Mi semana»."""
+    if campo == "alcance_agenda":
+        return alcances_disponibles()
+    return Perfil._meta.get_field(campo).choices
+
+
 def _opciones(perfil, campo):
     """[(valor, texto, elegida)] de un campo del perfil: sus opciones o Sí / No."""
     modelo = Perfil._meta.get_field(campo)
-    actual = getattr(perfil, campo)
+    actual = perfil.alcance_efectivo if campo == "alcance_agenda" else getattr(perfil, campo)
     if isinstance(modelo, models.BooleanField):
         return [("1", "Sí", actual is True), ("0", "No", actual is False)]
-    return [(str(valor), texto, valor == actual) for valor, texto in modelo.choices]
+    return [(str(valor), texto, valor == actual) for valor, texto in _elecciones(campo)]
 
 
 def _valor(campo, texto):
@@ -141,7 +148,7 @@ def _valor(campo, texto):
         if texto not in ("1", "0"):
             raise ValueError(texto)
         return texto == "1"
-    for valor, _ in modelo.choices:
+    for valor, _ in _elecciones(campo):
         if str(valor) == texto:
             return valor
     raise ValueError(texto)

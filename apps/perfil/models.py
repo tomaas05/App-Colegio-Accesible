@@ -70,6 +70,26 @@ class AlcanceAgenda(models.TextChoices):
     SEMANA = "semana", "La semana completa"
 
 
+def semana_activa():
+    """Si «Mi semana» está activa (agenda.views.SEMANA_ACTIVA, retirada en la decisión 0008)."""
+    from apps.agenda import views
+
+    return views.SEMANA_ACTIVA
+
+
+def alcances_disponibles():
+    """Las opciones de «Qué tareas ve» que hacen algo hoy (revisión del 01/12).
+
+    «La semana completa» se diferencia de «Todo el día» solo en que deja abrir «Mi semana»:
+    con «Mi semana» retirada harían lo mismo, así que no se ofrece. Si vuelve, vuelve sola.
+    """
+    return [
+        (valor, texto)
+        for valor, texto in AlcanceAgenda.choices
+        if valor != AlcanceAgenda.SEMANA or semana_activa()
+    ]
+
+
 class MaxTarjetas(models.IntegerChoices):
     UNA = 1, "1 tarjeta"
     DOS = 2, "2 tarjetas"
@@ -113,8 +133,12 @@ class MetodoAcceso(models.TextChoices):
 
 
 # Las categorías del perfil visual, como en la pantalla del tutor (perfil/editar.html): clave,
-# nombre y los campos que cambia cada una. Visita al colegio (decisión 0008, HU-04-05): el tutor
-# decide, una por una, cuáles puede cambiar el propio estudiante (Perfil.puede_cambiar).
+# nombre y los campos que cambia cada una. «Crear tareas» (creacion_tareas) no está: sus
+# pantallas del estudiante son de la iteración 3 (HU-03-09 y HU-03-10, bocetos B31 y B32) y,
+# hasta entonces, no se ofrece (era un ajuste que no hacía nada). Además es un permiso del
+# tutor, nunca algo que pueda cambiar el propio estudiante en «Mi pantalla».
+# Visita al colegio (decisión 0008, HU-04-05): el tutor decide, una por una, cuáles puede
+# cambiar el propio estudiante (Perfil.puede_cambiar).
 CATEGORIAS_PERFIL = {
     "tema": ("Tema", ["tema"]),
     "paleta": ("Colores", ["paleta"]),
@@ -137,7 +161,6 @@ CATEGORIAS_PERFIL = {
             "baja_sobrecarga_sensorial",
         ],
     ),
-    "creacion_tareas": ("Crear tareas", ["creacion_tareas"]),
     "lector": ("Lector de pantalla", ["usa_lector_pantalla"]),
 }
 
@@ -263,6 +286,17 @@ class Perfil(models.Model):
         """Las categorías que puede cambiar el estudiante, en el orden de la pantalla."""
         permitidas = set(self.puede_cambiar or [])
         return [clave for clave in CATEGORIAS_PERFIL if clave in permitidas]
+
+    @property
+    def alcance_efectivo(self):
+        """Lo que ve de verdad: «La semana completa» es «Todo el día» sin «Mi semana»."""
+        if self.alcance_agenda == AlcanceAgenda.SEMANA and not semana_activa():
+            return AlcanceAgenda.DIA
+        return self.alcance_agenda
+
+    @property
+    def alcance_texto(self):
+        return AlcanceAgenda(self.alcance_efectivo).label
 
     @property
     def letra_grande(self):

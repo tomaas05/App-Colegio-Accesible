@@ -319,9 +319,12 @@ def test_el_tutor_permite_algunas_categorias(client, datos):
     assert perfil.puede_cambiar == ["tema", "paleta"]  # en el orden de la pantalla
 
 
-@pytest.mark.parametrize("permisos, cuantas", [("todos", 12), ("ninguno", 0)])
+@pytest.mark.parametrize("permisos, cuantas", [("todos", -1), ("ninguno", 0)])
 def test_permitir_todo_o_nada_de_un_toque(client, datos, permisos, cuantas):
+    from apps.perfil.models import CATEGORIAS_PERFIL
     from apps.usuarios.models import Estudiante
+
+    cuantas = len(CATEGORIAS_PERFIL) if cuantas < 0 else cuantas
 
     url = reverse("perfil:editar", args=["A01"])
     tutor = entrar(client, "tutor")
@@ -630,3 +633,140 @@ def test_la_contrasena_no_ensena_el_contador_pero_si_el_aviso():
     html = plantilla.read_text("utf-8")
     assert 'class="contador visualmente-oculto" data-contador' in html
     assert 'class="contador contador--aviso" data-contador-aviso' in html
+
+
+# --- Ajustes que no hacían lo que decían (revisión del 01/12) ------------------------------
+# Cada prueba se escribió antes del arreglo y fallaba: así se comprobó que el fallo existía.
+
+
+# 1 · «La semana completa» hacía lo mismo que «Todo el día» con «Mi semana» retirada.
+
+
+def test_con_mi_semana_retirada_el_tutor_no_ve_la_semana_completa(client, datos):
+    html = entrar(client, "tutor").get(reverse("perfil:editar", args=["A01"])).content.decode()
+    assert 'name="alcance_agenda" value="dia"' in html
+    assert 'name="alcance_agenda" value="semana"' not in html
+
+
+def test_quien_tenia_la_semana_completa_ve_todo_el_dia_elegido(client, datos):
+    from apps.usuarios.models import Estudiante
+
+    perfil = Estudiante.objects.get(codigo_estudiante="A01").perfil
+    perfil.alcance_agenda = "semana"
+    perfil.save()
+    import re
+
+    html = entrar(client, "tutor").get(reverse("perfil:editar", args=["A01"])).content.decode()
+    radio = re.search(r'<input[^>]*name="alcance_agenda"[^>]*value="dia"[^>]*>', html).group(0)
+    assert "checked" in radio  # se ve «Todo el día» elegido, que es lo que ve
+    assert 'data-valor-de="alcance_agenda">Todo el día<' in html
+
+
+def test_en_mi_pantalla_tampoco_sale_la_semana_completa(client, datos):
+    con_permiso(client, "alcance_agenda")
+    html = client.get(MI_PANTALLA, {"categoria": "alcance_agenda"}).content.decode()
+    assert 'name="valor" value="dia"' in html and 'name="valor" value="semana"' not in html
+    datos_post = {"categoria": "alcance_agenda", "campo": "alcance_agenda", "valor": "semana"}
+    assert client.post(MI_PANTALLA, datos_post).status_code == 400
+
+
+def test_si_vuelve_mi_semana_vuelve_la_semana_completa(client, datos, monkeypatch):
+    from apps.agenda import views as agenda_views
+
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
+    html = entrar(client, "tutor").get(reverse("perfil:editar", args=["A01"])).content.decode()
+    assert 'name="alcance_agenda" value="semana"' in html
+
+
+# 3 · El alumno que entra con contraseña no podía tener una nueva, ni cambiar cómo entra.
+
+
+def editar_alumno(client, codigo, **cambios):
+    from apps.usuarios.models import Estudiante
+
+    estudiante = Estudiante.objects.select_related("usuario").get(codigo_estudiante=codigo)
+    datos_cuenta = {
+        "nombre": estudiante.usuario.first_name,
+        "apellidos": estudiante.usuario.last_name,
+        "clase": estudiante.clase_id,
+        "estado": "activa",
+    }
+    datos_cuenta.update(cambios)
+    url = reverse("usuarios:editar", args=[estudiante.usuario.pk])
+    return entrar(client, "admin").post(url, datos_cuenta)
+
+
+def entra_con(codigo, **credenciales):
+    from django.test import Client
+
+    url = reverse("usuarios:entrar_estudiante", args=[codigo])
+    return Client().post(url, credenciales).status_code == 302
+
+
+def ids_de(*palabras):
+    from apps.usuarios.models import ImagenAcceso
+
+    return [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in palabras]
+
+
+def test_editar_cuenta_de_un_alumno_deja_elegir_como_entra(client, datos):
+    from apps.usuarios.models import Estudiante
+
+    mateo = Estudiante.objects.get(codigo_estudiante="A02")  # entra con contraseña
+    url = reverse("usuarios:editar", args=[mateo.usuario.pk])
+    html = entrar(client, "admin").get(url).content.decode()
+    assert 'name="metodo_acceso"' in html and 'name="contrasena_estudiante"' in html
+    assert 'name="imagenes"' in html  # por si pasa a entrar con imágenes
+
+
+def test_al_alumno_con_contrasena_se_le_pone_una_nueva(client, datos):
+    respuesta = editar_alumno(
+        client, "A02", metodo_acceso="contrasena", contrasena_estudiante="mateo2027"
+    )
+    assert respuesta.status_code == 302
+    assert entra_con("A02", password="mateo2027") and not entra_con("A02", password="mateo2026")
+
+
+def test_sin_escribir_nada_la_contrasena_se_queda_como_estaba(client, datos):
+    assert editar_alumno(client, "A02", metodo_acceso="contrasena").status_code == 302
+    assert entra_con("A02", password="mateo2026")
+
+
+def test_un_alumno_pasa_de_imagenes_a_contrasena(client, datos):
+    from apps.usuarios.models import Estudiante
+
+    respuesta = editar_alumno(
+        client, "A01", metodo_acceso="contrasena", contrasena_estudiante="lucia2026"
+    )
+    assert respuesta.status_code == 302
+    assert Estudiante.objects.get(codigo_estudiante="A01").perfil.metodo_acceso == "contrasena"
+    assert entra_con("A01", password="lucia2026")
+    assert not entra_con("A01", imagenes=ids_de("perro", "sol"))
+
+
+def test_un_alumno_pasa_de_contrasena_a_imagenes(client, datos):
+    respuesta = editar_alumno(
+        client, "A02", metodo_acceso="imagenes", imagenes=ids_de("gato", "sol")
+    )
+    assert respuesta.status_code == 302
+    assert entra_con("A02", imagenes=ids_de("sol", "gato"))
+    assert not entra_con("A02", password="mateo2026")
+
+
+def test_al_cambiar_como_entra_hay_que_poner_la_nueva(client, datos):
+    """Sin imágenes o sin contraseña nuevas no podría entrar: no se guarda y se dice por qué."""
+    from apps.usuarios.models import Estudiante
+
+    a_imagenes = editar_alumno(client, "A02", metodo_acceso="imagenes")
+    assert a_imagenes.status_code == 200 and "Elige 2 imágenes." in a_imagenes.content.decode()
+    a_contrasena = editar_alumno(client, "A01", metodo_acceso="contrasena")
+    assert a_contrasena.status_code == 200
+    assert "Escribe su contraseña." in a_contrasena.content.decode()
+    assert Estudiante.objects.get(codigo_estudiante="A01").perfil.metodo_acceso == "imagenes"
+    assert Estudiante.objects.get(codigo_estudiante="A02").perfil.metodo_acceso == "contrasena"
+
+
+def test_una_contrasena_de_alumno_demasiado_corta_no_vale(client, datos):
+    respuesta = editar_alumno(client, "A02", metodo_acceso="contrasena", contrasena_estudiante="ab")
+    assert "al menos 4 caracteres" in respuesta.content.decode()
+    assert entra_con("A02", password="mateo2026")

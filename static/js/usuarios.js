@@ -82,6 +82,26 @@ document.querySelectorAll("[data-crear-cuenta]").forEach((form) => {
 });
 
 /*
+ * HU-01-02 · Editar cuenta de un estudiante: la rejilla o la contraseña según «Cómo entra»
+ * (revisión del 01/12). Sin JavaScript se ve todo y el servidor comprueba lo que hace falta.
+ */
+document.querySelectorAll("[data-editar-acceso]").forEach((form) => {
+  const metodos = [...form.querySelectorAll('input[name="metodo_acceso"]')];
+  if (!metodos.length) return;
+  const actualizar = () => {
+    const metodo = (metodos.find((m) => m.checked) || {}).value || "imagenes";
+    form.querySelectorAll("[data-solo-metodo]").forEach((parte) => {
+      const fuera = parte.dataset.soloMetodo !== metodo;
+      parte.toggleAttribute("data-pag-fuera", fuera);
+      parte.hidden = fuera;
+    });
+    window.Despega?.paginar?.reajustar();
+  };
+  metodos.forEach((m) => m.addEventListener("change", actualizar));
+  actualizar();
+});
+
+/*
  * HU-01-02 · Editar cuenta (B23): «Copiar» la contraseña temporal. Solo aparece si el
  * navegador sabe copiar; sin él, se selecciona y se copia a mano.
  */
