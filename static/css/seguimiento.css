@@ -269,3 +269,17 @@
     max-height: 7.5rem;
   }
 }
+
+/* Decisión 0009: si el alumno rellena su horario, cuánto ha puesto y «Su horario». */
+.seg-est__horario {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  font-size: var(--letra-xs);
+}
+.seg-est__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--separacion);
+}

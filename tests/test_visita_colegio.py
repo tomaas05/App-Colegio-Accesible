@@ -542,7 +542,7 @@ def horario_de(client, codigo="A04", **perfil):
         ("ninguno", False, False),
     ],
 )
-def test_el_tutor_elige_como_se_ve_la_hora(client, datos, modo, dibujo, numeros):
+def test_el_tutor_elige_como_se_ve_la_hora(client, horario_de_clase, modo, dibujo, numeros):
     html = horario_de(client, muestra_hora=modo)
     assert ('class="reloj-agujas__dibujo"' in html) is dibujo
     assert ('class="reloj-agujas__texto"' in html) is numeros
@@ -556,7 +556,7 @@ def test_el_tutor_elige_como_se_ve_la_hora(client, datos, modo, dibujo, numeros)
     assert ("data-reloj-ampliable" in html) is dibujo
 
 
-def test_por_defecto_el_reloj_y_en_mi_horario_se_puede_ampliar(client, datos):
+def test_por_defecto_el_reloj_y_en_mi_horario_se_puede_ampliar(client, horario_de_clase):
     html = horario_de(client)
     assert 'class="reloj-agujas__dibujo"' in html and 'class="reloj-agujas__texto"' not in html
     assert 'data-reloj-ampliable data-reloj-titulo="Matemáticas"' in html
@@ -590,7 +590,7 @@ def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos):
     assert 'data-max="1"' in horario_de(client, max_tarjetas=1)
 
 
-def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, datos, monkeypatch):
+def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, horario_de_clase, monkeypatch):
     from datetime import date
 
     from apps.horario import servicios as horario

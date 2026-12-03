@@ -442,3 +442,220 @@
 .pie--inicio {
   justify-content: center;
 }
+
+/* --- «Mi horario» que rellena el alumno (sesión con la profesora del 03/12, decisión 0009) ---
+ * Los huecos libres: borde discontinuo y un «+» grande en el sitio del pictograma (forma, no
+ * solo color). Las tareas del tutor llevan su marca «Tarea» con el pictograma de tareas. */
+.mi-horario__aviso {
+  margin: 0 0 0.25rem;
+  padding: 0.3rem 0.75rem;
+  font-size: var(--letra-s);
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--menta);
+  border: 2px solid var(--petroleo);
+  border-radius: 1rem;
+}
+.mi-horario__aviso p {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+}
+.mi-horario__hueco {
+  border-style: dashed;
+}
+.mi-horario__mas {
+  display: grid;
+  place-items: center;
+  color: var(--petroleo);
+  border: 3px dashed var(--petroleo);
+}
+.mi-horario__mas .icono {
+  width: 55%;
+  height: 55%;
+  stroke-width: 3;
+}
+.mi-horario .linea .mi-horario__mas {
+  aspect-ratio: 1;
+  height: auto;
+}
+@media (max-width: 47.99rem) {
+  .mi-horario .linea .mi-horario__mas {
+    height: 3.5rem;
+  }
+}
+.mi-horario__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  justify-self: start;
+  font-size: var(--letra-xs);
+  font-weight: 700;
+  color: var(--petroleo);
+}
+.mi-horario__marca img {
+  width: 1.4em;
+  height: 1.4em;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 0.3em;
+}
+@media (min-width: 48rem) {
+  .linea .mi-horario__marca {
+    justify-self: center;
+  }
+}
+
+/* Paso 1 · Elegir la actividad: las tarjetas son las del plan B (agenda.css, .plan-b-est). */
+.elegir-actividad__cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--separacion);
+}
+.elegir-actividad__cuando,
+.elegir-tiempo__que p {
+  margin: 0;
+  font-size: var(--letra-s);
+  font-weight: 700;
+  color: var(--petroleo);
+}
+
+/* Paso 2 · Cuánto dura: botones grandes; tantos cuadraditos como medias horas. */
+.elegir-tiempo__que {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.elegir-tiempo__que img {
+  width: 2.6em;
+  height: 2.6em;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 0.6rem;
+}
+.elegir-tiempo__que b {
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+}
+.elegir-tiempo__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.elegir-tiempo__lista form {
+  margin: 0;
+}
+.elegir-tiempo__opcion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  width: 100%;
+  min-height: var(--toque-grande);
+  padding: 0.5rem 0.75rem;
+  color: var(--petroleo);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.elegir-tiempo__opcion:hover {
+  background: var(--menta-hover);
+}
+/* La duración que ya tiene (al cambiar el tiempo): borde grueso y el texto lo dice. */
+.elegir-tiempo__opcion--actual {
+  border-width: 6px;
+  background: var(--menta);
+}
+.elegir-tiempo__texto {
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+  font-weight: 800;
+  line-height: 1.15;
+}
+.elegir-tiempo__detalle,
+.elegir-tiempo__ahora {
+  font-size: var(--letra-xs);
+  font-weight: 700;
+  color: var(--texto);
+}
+.elegir-tiempo__medias {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.2em;
+}
+.elegir-tiempo__media {
+  width: 0.8em;
+  height: 0.8em;
+  background: var(--petroleo);
+  border-radius: 0.15em;
+}
+
+/* Una actividad suya: el pictograma y el reloj, y debajo tres botones grandes. */
+.actividad-alumno__cuerpo {
+  gap: var(--separacion);
+}
+.actividad-alumno__ficha {
+  justify-content: center;
+}
+.actividad-alumno__ficha .ficha__reloj .reloj-agujas__dibujo {
+  width: max(4em, calc(var(--tamano-base) * 3.6));
+  height: max(4em, calc(var(--tamano-base) * 3.6));
+}
+.actividad-alumno__botones {
+  display: grid;
+  gap: var(--separacion);
+  width: min(100%, 30rem);
+  margin-inline: auto;
+}
+.actividad-alumno__botones .boton--decidir {
+  min-height: var(--toque-grande);
+}
+.confirmar__pregunta {
+  margin: 0 0 1rem;
+  font-weight: 700;
+}
+
+/* El horario del alumno que ve el tutor (seguimiento). */
+.horario-alumno__resumen {
+  margin: 0;
+  font-weight: 700;
+}
+.horario-alumno__fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 2px solid var(--petroleo);
+  border-radius: 1rem;
+}
+.horario-alumno__fila img {
+  flex: none;
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 0.5rem;
+}
+.horario-alumno__fila--hueco {
+  border-style: dashed;
+}
+.horario-alumno__libre {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  color: var(--petroleo);
+}
+.horario-alumno__que {
+  display: grid;
+}
+.horario-alumno__que small {
+  font-size: var(--letra-xs);
+  color: var(--gris);
+}

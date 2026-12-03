@@ -63,6 +63,8 @@
           <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.alcance_texto }}</span>{% include "perfil/_permiso_marca.html" with clave="alcance_agenda" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="max_tarjetas"><b>Tarjetas a la vez</b><span data-valor-de="max_tarjetas">{{ perfil.get_max_tarjetas_display }}</span>{% include "perfil/_permiso_marca.html" with clave="max_tarjetas" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="hora"><b>Cómo se ve la hora</b><span data-valor-de="muestra_hora">{{ perfil.get_muestra_hora_display }}</span>{% include "perfil/_permiso_marca.html" with clave="hora" %}</button></li>
+          {# Decisión 0009: lo decide el tutor (sin candado: no sale en «Mi pantalla»). #}
+          <li><button type="button" class="perfil-categoria" data-abrir="horario"><b>Mi horario</b><span data-valor-de="horario_del_dia">{{ perfil.get_horario_del_dia_display }}</span></button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="temporizador" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="lector" %}</button></li>
         </ul>
@@ -80,6 +82,9 @@
     {% include "perfil/_grupo.html" with clave="max_tarjetas" titulo="Máximo de tarjetas a la vez" campo=form.max_tarjetas %}
     {# Visita al colegio (decisión 0008): la profesora pidió el reloj de agujas; cada alumno, lo suyo. #}
     {% include "perfil/_grupo.html" with clave="hora" titulo="Cómo se ve la hora" campo=form.muestra_hora %}
+    {# Sesión con la profesora del 03/12 (decisión 0009): si el alumno rellena su horario de cada #}
+    {# día o ve el de su clase. Lo decide el tutor: sin casilla de «puede cambiarlo».            #}
+    {% include "perfil/_grupo.html" with clave="horario" titulo="Mi horario" campo=form.horario_del_dia ayuda="Si lo rellena, cada día elige qué hace en los huecos de 9:30 a 14:30. Las tareas que le pongas siguen saliendo." sin_permiso=True %}
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
     {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
     {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}
@@ -111,6 +116,11 @@
             <label class="opcion-check">
               {{ form.aviso_1_min }}
               <span>Aviso cuando queda 1 minuto</span>
+            </label>
+            {# Decisión 0009: «En 5 minutos: <tarea>», una sola vez y con un botón para cerrarlo. #}
+            <label class="opcion-check">
+              {{ form.aviso_antes_de_empezar }}
+              <span>Aviso 5 minutos antes de empezar una tarea</span>
             </label>
             <label class="opcion-check">
               {{ form.sonidos_activos }}
@@ -166,6 +176,8 @@
     {% include "_paginador.html" with de="opciones-contenido_botones" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-alcance_agenda" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-max_tarjetas" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-hora" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-horario" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-temporizador" que="Más opciones" only %}
     <button class="boton--aux" type="button" data-perfil-atras hidden><span aria-hidden="true">‹</span> Categorías</button>
     <div class="pie__acciones">

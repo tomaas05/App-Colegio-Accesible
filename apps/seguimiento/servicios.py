@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 
 from apps.agenda import servicios
 from apps.agenda.models import EstadoEjecucion
+from apps.horario import del_alumno
 from apps.usuarios.vinculos import estudiantes_de
 
 POR_HACER = (EstadoEjecucion.PENDIENTE, EstadoEjecucion.EN_CURSO, EstadoEjecucion.TIEMPO_AGOTADO)
@@ -77,6 +78,8 @@ class EstadoDeHoy:
     sin_hacer: int = 0
     con_plan_b: int = 0
     avisos: list = field(default_factory=list)
+    # Decisión 0009: si rellena su horario, cuánto ha puesto hoy (del_alumno.Resumen).
+    horario: object = None
 
     @property
     def total(self):
@@ -100,6 +103,9 @@ def estado_de_hoy(estudiante, ahora_):
         if t.ejecucion and t.ejecucion.no_realizable_el:
             estado.avisos.append(Aviso(t))
     estado.avisos.sort(key=lambda a: a.cuando, reverse=True)
+    perfil = getattr(estudiante, "perfil", None)
+    if perfil is not None and perfil.rellena_su_horario and ahora_.weekday() < 5:
+        estado.horario = del_alumno.resumen(estudiante, ahora_.date())
     return estado
 
 
@@ -107,7 +113,11 @@ def seguimiento(usuario, ahora_=None):
     """El panel: un estado por estudiante. Primero los que tienen avisos (el aviso más
     reciente arriba) y después los demás, por nombre."""
     ahora_ = ahora_ or servicios.ahora()
-    estudiantes = estudiantes_de(usuario).order_by("usuario__first_name", "usuario__last_name")
+    estudiantes = (
+        estudiantes_de(usuario)
+        .select_related("perfil")
+        .order_by("usuario__first_name", "usuario__last_name")
+    )
     estados = [estado_de_hoy(e, ahora_) for e in estudiantes]
     con_aviso = sorted(
         (e for e in estados if e.avisos), key=lambda e: e.avisos[0].cuando, reverse=True

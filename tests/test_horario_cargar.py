@@ -88,7 +88,7 @@ def test_pa1_quito_una_asignatura_y_la_casilla_queda_libre(client, admin, ptval1
     assert "Libre" in client.get(respuesta["Location"]).content.decode()
 
 
-def test_pa1_sus_estudiantes_ven_el_horario_de_su_clase(client, ptval1):
+def test_pa1_sus_estudiantes_ven_el_horario_de_su_clase(client, ptval1, horario_de_clase):
     lucia = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(lucia.usuario)
     respuesta = client.get(reverse("horario:mi_horario"), {"dia": 1})
@@ -109,7 +109,7 @@ def test_pa1_lo_que_pone_el_administrador_lo_ve_el_estudiante(client, admin, ptv
     assert "Huerto" in html
 
 
-def test_pa1_cada_estudiante_ve_solo_su_clase(client, datos):
+def test_pa1_cada_estudiante_ve_solo_su_clase(client, horario_de_clase):
     ptval2 = Clase.objects.get(nombre="PTVAL 2")
     robotica = Asignatura.objects.create(
         nombre="Robótica", imagen="asignaturas/robotica.png", descripcion_imagen="Robot"
@@ -278,7 +278,7 @@ def test_la_papelera_dice_que_quita_y_de_cuando(client, admin, ptval1):
     assert f'<span class="visualmente-oculto">{nombre}</span>' in html
 
 
-def test_pa4_el_estudiante_tambien_ve_imagen_y_nombre(client, ptval1):
+def test_pa4_el_estudiante_tambien_ve_imagen_y_nombre(client, ptval1, horario_de_clase):
     client.force_login(Estudiante.objects.get(codigo_estudiante="A01").usuario)
     html = client.get(reverse("horario:mi_horario"), {"dia": 2}).content.decode()
     for c in HorarioClase.objects.filter(clase=ptval1, dia_semana=2).select_related("asignatura"):

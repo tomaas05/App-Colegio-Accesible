@@ -4,6 +4,7 @@ Uso:
     python manage.py cargar_datos_prueba               # carga si la base está vacía
     python manage.py cargar_datos_prueba --reiniciar   # borra los datos y los vuelve a cargar
     python manage.py cargar_datos_prueba --tarea-ahora # tarea para Lucía dentro de 1 minuto
+                                                       # y para Hugo dentro de 6 (aviso previo)
 
 Todos los datos son inventados. Las imágenes son marcadores de posición
 generados al vuelo (cuadros de color con texto), no pictogramas reales.
@@ -23,8 +24,10 @@ from PIL import Image, ImageDraw
 from apps.agenda.models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
 from apps.comun import pictos_interfaz
 from apps.comun.fuentes import fuente_titulos
-from apps.horario.models import Asignatura, Franja, HorarioClase, TipoAsignatura
+from apps.horario.catalogo import crear_actividades
+from apps.horario.models import ActividadDelDia, Asignatura, Franja, HorarioClase, TipoAsignatura
 from apps.perfil.models import (
+    HorarioDelDia,
     MetodoAcceso,
     Paleta,
     TamanoBotones,
@@ -92,7 +95,10 @@ class Command(BaseCommand):
         parser.add_argument(
             "--tarea-ahora",
             action="store_true",
-            help="Añade a Lucía una tarea que empieza dentro de un minuto y dura 15.",
+            help=(
+                "Añade a Lucía una tarea que empieza dentro de un minuto y dura 15, y a Hugo "
+                "otra dentro de 6 minutos (para ver el aviso de 5 minutos antes)."
+            ),
         )
 
     def handle(self, *args, **opciones):
@@ -118,6 +124,7 @@ class Command(BaseCommand):
     def borrar_todo(self):
         with transaction.atomic():
             Ejecucion.objects.all().delete()
+            ActividadDelDia.objects.all().delete()
             Asignacion.objects.all().delete()
             Paso.objects.all().delete()
             Tarea.objects.all().delete()
@@ -256,6 +263,15 @@ class Command(BaseCommand):
             )
             asignatura.save()
             asignaturas.append(asignatura)
+        # Actividades del colegio (decisión 0009): recreo, logopedia, asamblea…
+        siguiente_color = [len(materias)]
+
+        def imagen_actividad(nombre):
+            siguiente_color[0] += 1
+            n = siguiente_color[0]
+            return imagen(nombre[:2], COLORES[n % len(COLORES)], f"asig{n}", picto=nombre)
+
+        crear_actividades(imagen_actividad)
         for desplazamiento, clase in [(0, clase_a), (3, clase_b)]:
             for dia in range(1, 6):
                 for f, franja in enumerate(franjas):
@@ -340,6 +356,29 @@ class Command(BaseCommand):
             self.asignar(manos, estudiante, tutor2, (11, 0), (11, 15), desde)
         # Tarea de casa que pone la familiar de Lucía.
         self.asignar(mesa, lucia, familiar, (20, 0), (20, 20), desde)
+
+        # --- Mi horario que rellena el alumno (decisión 0009) ---------------
+        # Por defecto lo rellena cada alumno. Lucía y Hugo lo tienen vacío; Mateo, relleno el
+        # día lectivo de hoy (o el lunes, en fin de semana), alrededor de sus tareas (10:30
+        # «Lavarse las manos» y 12:00 «Regar las plantas»), con un hueco libre de 12:30 a
+        # 14:30. Martina ve el horario de su clase, como antes.
+        dia = hoy + timedelta(days=(7 - hoy.weekday()) % 7 if hoy.weekday() >= 5 else 0)
+        for nombre, ini, fin in [
+            ("Asamblea", (9, 30), (10, 0)),
+            ("Matemáticas", (10, 0), (10, 30)),
+            ("Recreo", (10, 45), (11, 15)),
+            ("Música", (11, 15), (12, 0)),
+        ]:
+            ActividadDelDia.objects.create(
+                estudiante=mateo,
+                fecha=dia,
+                asignatura=Asignatura.objects.get(nombre=nombre),
+                hora_inicio=time(*ini),
+                hora_fin=time(*fin),
+            )
+        martina = estudiantes_a[4]
+        martina.perfil.horario_del_dia = HorarioDelDia.CLASE
+        martina.perfil.save()
 
         # --- Historial de ayer para Lucía ----------------------------------
         ayer = hoy - timedelta(days=1)
@@ -467,6 +506,41 @@ class Command(BaseCommand):
                 f"Tarea para Lucía hoy de {inicio:%H:%M} a {fin:%H:%M}: «{tarea.nombre}»."
             )
         )
+        self.tarea_pronto()
+
+    def tarea_pronto(self):
+        """Decisión 0009: a Hugo, una tarea dentro de 6 minutos. Al minuto de entrar le sale
+        «En 5 minutos: Preparar la mochila» (aviso 5 minutos antes de empezar). Es la de 4
+        pasos, para ver también los pasos hechos."""
+        hugo = Estudiante.objects.get(codigo_estudiante="A04")
+        inicio = (timezone.localtime() + timedelta(minutes=6)).replace(second=0, microsecond=0)
+        fin = inicio + timedelta(minutes=10)
+        if fin.date() != inicio.date():
+            return
+        choque = planificacion.choque_en_fecha(hugo, inicio.date(), inicio.time(), fin.time())
+        if choque:
+            self.stdout.write(
+                self.style.WARNING(f"No se añade la de Hugo: se solaparía con {choque.texto}.")
+            )
+            return
+        tarea = Tarea.objects.get(nombre="Preparar la mochila")
+        Asignacion.objects.create(
+            tarea=tarea,
+            estudiante=hugo,
+            asignado_por=hugo.tutor,
+            hora_inicio=inicio.time(),
+            hora_fin=fin.time(),
+            dias_semana=[inicio.isoweekday()],
+            vigencia_desde=inicio.date(),
+            vigencia_hasta=inicio.date(),
+        )
+        aviso = inicio - timedelta(minutes=5)
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"Tarea para Hugo hoy de {inicio:%H:%M} a {fin:%H:%M}: «{tarea.nombre}» "
+                f"(el aviso de 5 minutos antes sale a las {aviso:%H:%M})."
+            )
+        )
 
     def resumen(self):
         self.stdout.write(self.style.SUCCESS("Datos de prueba cargados."))
@@ -483,6 +557,9 @@ class Command(BaseCommand):
             f"  Después eligen 2 imágenes: {', '.join(COMBINACION)} (en cualquier orden).\n"
             f"  Mateo, en cambio, escribe la contraseña {CONTRASENA_MATEO}.\n"
             "  Sofía tiene marcado que usa lector de pantalla.\n"
+            "  Mi horario (decisión 0009): lo rellena cada alumno. Mateo ya lo tiene relleno\n"
+            "  hoy; Lucía y Hugo, vacío; Martina ve el horario de su clase.\n"
+            "  «Preparar la mochila» tiene 4 pasos.\n"
             f"  {Tarea.objects.count()} tareas, {Asignacion.objects.count()} asignaciones, "
             f"{HorarioClase.objects.count()} casillas de horario, "
             f"{Ejecucion.objects.count()} ejecuciones de ayer (Lucía).\n"

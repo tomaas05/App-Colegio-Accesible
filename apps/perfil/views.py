@@ -32,6 +32,7 @@ PREGUNTAS = {
     "puede_ocultar_temporizador": "Poder esconder el tiempo",
     "aviso_5_min": "Aviso cuando quedan 5 minutos",
     "aviso_1_min": "Aviso cuando queda 1 minuto",
+    "aviso_antes_de_empezar": "Aviso 5 minutos antes de una tarea",
     "sonidos_activos": "Sonidos de aviso",
     "baja_sobrecarga_sensorial": "Sin sonidos de aviso",
     "usa_lector_pantalla": "Uso un lector de pantalla",

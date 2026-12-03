@@ -1,0 +1,52 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}{% if cambiar %}Cambiar {{ cambiar.asignatura.nombre }}{% else %}¿Qué vas a hacer?{% endif %} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# Sesión con la profesora del 03/12 (decisión 0009). Paso 1 de poner algo en un hueco (o de #}
+{# cambiar una actividad por otra): el catálogo de asignaturas, talleres y actividades del   #}
+{# colegio, cada una con su pictograma. Tocar una sigue (a elegir el tiempo) o, al cambiar,  #}
+{# la cambia ya. Las que no caben pasan con las flechas de los lados; el buscador va plegado #}
+{# en una línea para que no le quite sitio a las tarjetas.                                   #}
+{% block pantalla %}pantalla--ancha agenda elegir-actividad{% endblock %}
+{% block volver %}{% if cambiar %}{% url 'horario:actividad' cambiar.pk as atras %}{% include "_volver_picto.html" with url=atras texto=cambiar.asignatura.nombre picto="horario" etiqueta=cambiar.asignatura.nombre|add:", volver sin cambiar" only %}{% else %}{% url 'horario:mi_horario' as atras %}{% include "_volver_picto.html" with url=atras texto="Mi horario" picto="horario" etiqueta="Mi horario, volver sin poner nada" only %}{% endif %}{% endblock %}
+{% block h1 %}{% if cambiar %}¿Qué haces en su lugar?{% else %}¿Qué vas a hacer?{% endif %}{% endblock %}
+
+{% block contenido %}
+<div class="elegir-actividad__cab">
+  <p class="elegir-actividad__cuando" id="elegir-cuando">{% if cambiar %}En lugar de «{{ cambiar.asignatura.nombre }}», de {{ inicio|time:"H:i" }} a {{ fin|time:"H:i" }}{% else %}Desde las {{ inicio|time:"H:i" }}{% endif %}</p>
+  {% if hay_catalogo %}{% include "_buscador.html" with url=sin_buscar texto=texto etiqueta="Buscar" ayuda="Escribe su nombre" cuantos=actividades|length plegado=True conserva=conserva only %}{% endif %}
+</div>
+{% if actividades %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="actividades" sentido="antes" nombre="Más actividades, antes" only %}
+  <div class="encaja encaja--centro">
+    <ul class="plan-b-est elegir-actividad__lista" id="actividades" aria-labelledby="titulo elegir-cuando" data-paginar>
+      {% for a in actividades %}
+      <li>
+        {% if cambiar %}
+        <form method="post" action="{% url 'horario:cambiar_actividad' cambiar.pk %}">
+          {% csrf_token %}
+        {% else %}
+        <form method="get" action="{% url 'horario:poner_tiempo' %}">
+          <input type="hidden" name="inicio" value="{{ inicio|time:'H:i' }}">
+        {% endif %}
+          <button type="submit" class="tarjeta plan-b-est__opcion elegir-actividad__opcion" name="actividad" value="{{ a.pk }}">
+            <img class="tarjeta__imagen" src="{{ a.imagen.url }}" alt="" width="96" height="96">
+            <span class="tarjeta__nombre">{{ a.nombre }}</span>
+          </button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_flecha.html" with de="actividades" sentido="despues" nombre="Más actividades, después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="actividades"></p>
+{% else %}
+<div class="encaja encaja--centro">
+  <p class="vacio">{% if texto %}No hay ninguna que se llame «{{ texto }}».{% else %}Aún no hay actividades. Pídeselas a tu tutor.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}
