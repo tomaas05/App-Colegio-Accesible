@@ -69,6 +69,46 @@ def peor(est):
     return est.codigo_estudiante == PEOR_PERFIL
 
 
+def tarea_con_pasos(est, cuantos, hechos=0, inicio=(9, 30), fin=(10, 15)):
+    """Una tarea con `cuantos` pasos (con los pictogramas de la mochila), empezada a su hora y
+    con `hechos` pasos hechos. Devuelve la asignación."""
+    from apps.tareas.models import Asignacion, Paso, Tarea
+
+    mochila = Tarea.objects.get(nombre="Preparar la mochila")
+    imagenes = list(mochila.pasos.order_by("orden"))
+    tarea = Tarea.objects.create(
+        nombre=f"Tarea de {cuantos} pasos",
+        descripcion="Para probar los pasos hechos.",
+        descripcion_imagen="Mochila",
+        imagen=mochila.imagen.name,
+        ambito=mochila.ambito,
+        creador=mochila.creador,
+    )
+    for i in range(cuantos):
+        modelo = imagenes[i % len(imagenes)]
+        Paso.objects.create(
+            tarea=tarea,
+            orden=i + 1,
+            descripcion=f"{modelo.descripcion} ({i + 1})",
+            descripcion_imagen=modelo.descripcion_imagen,
+            imagen=modelo.imagen.name,
+        )
+    asignacion = Asignacion.objects.create(
+        tarea=tarea,
+        estudiante=est,
+        asignado_por=Usuario.objects.get(username="tutor"),
+        hora_inicio=time(*inicio),
+        hora_fin=time(*fin),
+        dias_semana=[DIA.isoweekday()],
+        vigencia_desde=DIA,
+        vigencia_hasta=DIA,
+    )
+    agenda.empezar(est, asignacion.pk, a_las(*inicio))
+    for paso in tarea.pasos.order_by("orden")[:hechos]:
+        agenda.marcar_paso_hecho(est, asignacion.pk, paso.pk, a_las(*inicio))
+    return asignacion
+
+
 # --- A · Las pantallas, en todos los tamaños y con los dos perfiles ------------------------
 
 
@@ -185,3 +225,115 @@ def test_a_con_el_horario_lleno_de_mateo_en_el_movil(
     revisar(page)
     # Se abre por lo de ahora: el recreo de 10:45 a 11:15.
     expect(page.locator(".linea__ahora .tarjeta__nombre")).to_have_text("Recreo")
+
+
+# --- B · Los pasos hechos se siguen viendo junto al de ahora --------------------------------
+
+# Pendiente de antes (tests/e2e/test_encuadre.py, PENDIENTES): con letra 32 y botones de 88,
+# la parte «Hacerla» de una tarea en marcha mide ella sola más que un móvil pequeño. La tira de
+# pasos no lo empeora (al contrario: ahora mide menos), pero no lo arregla.
+PASOS_PENDIENTES = {("peor", "movil-360"), ("peor", "iphone-15-safari")}
+# Tras mover el foco, agenda.js ignora «Hecho» durante 500 ms (pulsación larga).
+TRAS_LA_ESPERA_MS = 600
+
+
+def tira_visible(page):
+    """Las clases de los pasos que se ven en la tira y si se ve «Te faltan N»."""
+    return page.evaluate(
+        """() => {
+          const tira = document.querySelector('[data-tira-pasos]');
+          const se_ve = (el) => el.getClientRects().length > 0;
+          const pasos = [...tira.querySelectorAll('.pasos__tira-paso')].filter(se_ve);
+          const faltan = tira.querySelector('.pasos__tira-faltan');
+          return {
+            corta: tira.classList.contains('pasos__tira--corta'),
+            pasos: pasos.map((p) => p.className.replace('pasos__tira-paso ', '')),
+            faltan: faltan && se_ve(faltan) ? faltan.textContent.trim() : null,
+          };
+        }"""
+    )
+
+
+@pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+@pytest.mark.parametrize("cuantos", [3, 5, 8])
+def test_b_los_pasos_hechos_caben_con_3_5_y_8_pasos(
+    request, live_server, page, alumno, tamano, cuantos, monkeypatch
+):
+    """A mitad de la tarea: los hechos con ✓, el de ahora y los que faltan; sin desplazarse.
+    Si no cabe entera, se queda el último hecho, el de ahora y «Te faltan N»."""
+    perfil = "peor" if peor(alumno) else "defecto"
+    if (perfil, tamano) in PASOS_PENDIENTES:
+        request.applymarker(
+            pytest.mark.xfail(strict=True, reason="«Hacerla» no cabe en un móvil pequeño")
+        )
+    a_la_hora(monkeypatch, 9, 40)
+    hechos = cuantos // 2
+    asignacion = tarea_con_pasos(alumno, cuantos, hechos=hechos)
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:detalle", asignacion.pk)
+    expect(page.get_by_text(f"Paso {hechos + 1} de {cuantos}")).to_be_visible()
+
+    tira = tira_visible(page)
+    hecho, ultimo, actual = (
+        "pasos__tira-paso--hecho",
+        "pasos__tira-paso--hecho pasos__tira-paso--ultimo",
+        "pasos__tira-paso--actual",
+    )
+    if tira["corta"]:
+        assert tira["pasos"] == [ultimo, actual]
+        assert tira["faltan"] == f"Te faltan {cuantos - hechos}"
+    else:
+        falta = ["pasos__tira-paso--falta"] * (cuantos - hechos - 1)
+        assert tira["pasos"] == [hecho] * (hechos - 1) + [ultimo, actual] + falta
+        assert tira["faltan"] is None  # entera, los que faltan ya se ven
+    # Los hechos llevan su ✓ (forma, no solo color) a la vista.
+    assert page.locator(".pasos__tira-paso--ultimo .pasos__tira-marca").is_visible()
+    revisar(page, letra=peor(alumno))
+
+
+@pytest.mark.parametrize(("tamano", "corta"), [("movil-360", True), ("tablet-horizontal", False)])
+def test_b_con_8_pasos_en_el_movil_se_acorta_y_en_la_tableta_no(
+    live_server, page, alumno, monkeypatch, tamano, corta
+):
+    a_la_hora(monkeypatch, 9, 40)
+    asignacion = tarea_con_pasos(alumno, 8, hechos=4)
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:detalle", asignacion.pk)
+    tira = tira_visible(page)
+    assert tira["corta"] is corta
+    assert len(tira["pasos"]) == (2 if corta else 8)
+    # Al girar la tableta o hacer la ventana más pequeña, se vuelve a medir.
+    otro = "tablet-horizontal" if corta else "movil-360"
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[otro], strict=True)))
+    page.wait_for_timeout(200)
+    assert tira_visible(page)["corta"] is not corta
+
+
+@pytest.mark.parametrize("tamano", ["movil-360", "tablet-horizontal"])
+def test_b_al_marcar_un_paso_con_el_teclado_la_tira_lo_apunta(
+    live_server, page, alumno, monkeypatch, tamano
+):
+    """Sin recargar (HTMX): el paso pasa a hecho con su ✓ y el foco, al «Hecho» siguiente."""
+    a_la_hora(monkeypatch, 9, 40)
+    asignacion = tarea_con_pasos(alumno, 5, hechos=1)
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:detalle", asignacion.pk)
+    page.evaluate("() => { window.misma_pagina = true; }")
+    hecho = page.get_by_role("button", name="Hecho, paso 2", exact=True)
+    hecho.focus()
+    page.wait_for_timeout(TRAS_LA_ESPERA_MS)
+    page.keyboard.press("Enter")
+    siguiente = page.get_by_role("button", name="Hecho, paso 3", exact=True)
+    siguiente.wait_for()
+    expect(siguiente).to_be_focused()
+    expect(page.locator(".pasos__cuenta")).to_contain_text("Paso 3 de 5")
+    # Lo que se lee: los hechos, por su nombre.
+    expect(page.locator(".pasos__cuenta")).to_contain_text(
+        "Ya has hecho: Coger la agenda (1), Meter el estuche (2)."
+    )
+    tira = tira_visible(page)
+    assert tira["pasos"][-1 if tira["corta"] else 2] == "pasos__tira-paso--actual"
+    assert page.locator(".pasos__tira-paso--ultimo").count() == 1
+    assert page.evaluate("() => window.misma_pagina === true")
+    revisar(page)

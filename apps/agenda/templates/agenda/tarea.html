@@ -76,7 +76,7 @@
       <div class="pasos__cabecera">
         <h2 class="pasos__titulo">Pasos</h2>
         {% if t.paso_actual %}
-        <p class="pasos__cuenta">Paso {{ t.posicion_paso_actual }} de {{ t.pasos|length }}</p>
+        <p class="pasos__cuenta">Paso {{ t.posicion_paso_actual }} de {{ t.pasos|length }}{% if t.pasos_hechos %}<span class="visualmente-oculto">. Ya has hecho: {% for p in t.pasos_hechos %}{{ p.paso.descripcion|default:p.paso.descripcion_imagen }}{% if not forloop.last %}, {% endif %}{% endfor %}.</span>{% endif %}</p>
         {% elif t.pasos_pendientes == 0 %}
         <p class="pasos__cuenta"><span aria-hidden="true">✓</span> Todos los pasos hechos</p>
         {% else %}
@@ -86,15 +86,19 @@
         {# En modo «pasos» no se ve «Qué es»: «Escuchar» (nombre, descripción y pasos) va aquí. #}
         <button type="button" class="boton boton--aux pasos__escuchar" data-escuchar data-texto="{{ t.texto_para_escuchar }}" data-parar="Parar" hidden><span aria-hidden="true">🔊</span> <span class="desc__texto-boton">Escuchar<span class="visualmente-oculto"> la tarea</span></span></button>
         {% endif %}
-        {# Dónde voy, de un vistazo: una marca por paso. Lo mismo dice el texto «Paso 2 de 4». #}
-        <span class="pasos__marcas" aria-hidden="true">{% for p in t.pasos %}<span class="pasos__marca{% if p.hecho %} pasos__marca--hecha{% elif p == t.paso_actual %} pasos__marca--actual{% endif %}">{% if p.hecho %}✓{% else %}{{ forloop.counter }}{% endif %}</span>{% endfor %}</span>
+        {# Petición de la profesora del 03/12 (decisión 0009): los pasos hechos se siguen     #}
+        {# viendo junto al de ahora. Una tira con el pictograma de cada paso: los hechos, con  #}
+        {# ✓ (forma, no solo color); el de ahora, con borde grueso y su número; los que faltan, #}
+        {# atenuados. Si no cabe, agenda.js la acorta: el último hecho, el de ahora y «Te       #}
+        {# faltan N». Es un adorno: lo que se lee es «Paso 2 de 4. Ya has hecho: …».           #}
+        <span class="pasos__tira" data-tira-pasos aria-hidden="true">{% for p in t.pasos %}<span class="pasos__tira-paso{% if p.hecho %} pasos__tira-paso--hecho{% if p == t.ultimo_paso_hecho %} pasos__tira-paso--ultimo{% endif %}{% elif p == t.paso_actual %} pasos__tira-paso--actual{% else %} pasos__tira-paso--falta{% endif %}"><img src="{{ p.paso.imagen.url }}" alt="" width="48" height="48">{% if p.hecho %}<span class="pasos__tira-marca">{% include "_icono.html" with nombre="check" only %}</span>{% else %}<span class="pasos__tira-numero">{{ forloop.counter }}</span>{% endif %}</span>{% endfor %}{% if t.pasos_pendientes %}<span class="pasos__tira-faltan">Te faltan {{ t.pasos_pendientes }}</span>{% endif %}</span>
       </div>
       {# Un solo paso por pantalla: paginar.js enseña el que toca (aria-current) o, antes de #}
       {# empezar, el primero. role="list": con list-style:none, Safari deja de anunciarla.   #}
       <ol class="pasos{% if t.pasos_pendientes == 0 %} pasos--completos{% endif %}" id="lista-pasos" role="list" data-paginar data-por-pagina="1">
         {% for p in t.pasos %}
         {# Decisión 0008: solo el paso de ahora lleva etiqueta («Ahora», en texto llano); los #}
-        {# demás van en gris, y los hechos con ✓ (lo dicen también las marcas de arriba).     #}
+        {# demás van en gris, y los hechos con ✓ (lo dice también la tira de pasos de arriba). #}
         <li class="paso{% if p.hecho %} paso--hecho{% elif p == t.paso_actual %} paso--actual{% else %} paso--otro{% endif %}"{% if p == t.paso_actual %} aria-current="step"{% endif %}>
           <img src="{{ p.paso.imagen.url }}" alt="{{ p.paso.descripcion_imagen }}" width="96" height="96">
           <span class="paso__texto">

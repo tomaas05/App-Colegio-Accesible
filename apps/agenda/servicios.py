@@ -256,6 +256,17 @@ class TareaDelDia:
     def pasos_pendientes(self):
         return sum(1 for p in self.pasos if not p.hecho)
 
+    @property
+    def pasos_hechos(self):
+        """Decisión 0009: los hechos se siguen viendo (y leyendo) junto al de ahora."""
+        return [p for p in self.pasos if p.hecho]
+
+    @property
+    def ultimo_paso_hecho(self):
+        """El último hecho: el que se queda en la tira de pasos cuando no cabe entera."""
+        hechos = self.pasos_hechos
+        return hechos[-1] if hechos else None
+
     @cached_property
     def paso_actual(self):
         """HU-02-05: el paso que toca hacer (el primero sin hacer), solo con la tarea en

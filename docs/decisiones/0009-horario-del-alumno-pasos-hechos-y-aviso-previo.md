@@ -126,9 +126,25 @@ En la cabecera de los pasos, una **tira** con un pictograma pequeño por paso, e
 | El de ahora | Borde grueso y su número. |
 | Los que faltan | Atenuados (gris y medio transparentes), con su número. |
 
+**Dónde va.** En la fila de «Paso 2 de 4», si queda sitio. Si no, en una fila suya, debajo.
+
 **Si la tira no cabe** (muchos pasos, letra 32 en el móvil), `agenda.js` la acorta. Quedan el
-último hecho, el de ahora y «Te faltan N». N son los que quedan, contando el de ahora: el mismo
-número que «Te faltan N pasos para poder terminar».
+último hecho, el de ahora y «Te faltan N», en texto llano (sin borde: no parece un botón). N
+son los que quedan, contando el de ahora: el mismo número que «Te faltan N pasos para poder
+terminar». Se vuelve a medir al girar la tableta y al marcar un paso.
+
+**El sitio que necesita.** En los móviles bajos ya no se veía «Te faltan N pasos para poder
+terminar», porque repetía lo de encima. Ahora tampoco se ve el «Paso 2» de la tarjeta del paso
+de ahora, que repite «Paso 2 de 4»; y las dos cosas, en cualquier móvil con letra grande (28
+o 32). Las dos se siguen leyendo con el lector de pantalla.
+
+Resultado: con 3, 5 y 8 pasos cabe sin desplazarse en todos los tamaños de revisión, con el
+perfil por defecto y con el peor, salvo el peor en los dos móviles más pequeños (360×640 y
+393×659). Ahí ya no cabía antes (pendiente de `tests/e2e/test_encuadre.py`): con letra 32 y
+botones de 88, la parte «Hacerla» de una tarea en marcha mide más que la pantalla, y se
+desplaza `<main>`, el último recurso de la 0005. Ahora se pasa menos (de 847 a 794 px en
+640, y de 741 a 698 en 659), pero se pasa. Para quitarlo hay que partir «Hacerla» en dos
+pantallas (el paso y «No puedo hacerla»): se decide con Tomás y con la profesora.
 
 **Para el lector de pantalla.** La tira es un adorno (`aria-hidden`). Lo que se lee:
 
@@ -212,7 +228,9 @@ asignar una tarea: si la pone encima, la parte (A.2).
 - el catálogo real;
 - si la jornada es igual todos los días;
 - si quieren que el tutor vea un aviso cuando pone una tarea encima de una actividad;
-- si los huecos ya pasados se deben poder rellenar.
+- si los huecos ya pasados se deben poder rellenar;
+- si, con letra 32 en un móvil pequeño, «No puedo hacerla» puede ir en una segunda pantalla
+  de la tarea para que el paso de ahora quepa sin desplazarse.
 
 **Pruebas.**
 
