@@ -506,12 +506,50 @@
   }
 }
 
-/* Paso 1 · Elegir la actividad: las tarjetas son las del plan B (agenda.css, .plan-b-est). */
+/* Paso 1 · Elegir la actividad: las tarjetas son las del plan B (agenda.css, .plan-b-est).
+   Encima, «Desde las 09:30» y el buscador: en la misma fila si caben; si no, uno debajo del
+   otro (en el DOM, en el mismo orden). */
 .elegir-actividad__cab {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.25rem var(--separacion);
+  gap: var(--separacion);
+}
+/* El buscador del alumno: una caja grande, con su letra, y «Buscar» al lado. */
+.buscar-est {
+  display: flex;
+  flex: 1 1 22em;
+  flex-wrap: wrap;
+  gap: var(--separacion);
+  min-width: 0;
+  margin: 0;
+}
+/* width en em: sin él, la caja mide lo que diga el navegador (unos 20 caracteres) y, con
+   letra 32 en el móvil, se sale de la pantalla. Crece con flex hasta llenar la fila. */
+.buscar-est__caja {
+  flex: 1 1 7em;
+  width: 7em;
+  min-width: 0;
+  min-height: var(--toque);
+  padding: 0.25em 0.6em;
+  font: inherit;
+  color: var(--texto);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: 0.75rem;
+}
+.buscar-est__caja::placeholder {
+  color: var(--gris);
+  opacity: 1;
+}
+/* Sin la «x» pequeña del navegador para borrar: es un objetivo diminuto. Para volver a la
+   lista entera está «Ver todas», grande. */
+.buscar-est__caja::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.buscar-est .boton {
+  flex: none;
 }
 .elegir-actividad__cuando,
 .elegir-tiempo__que p {

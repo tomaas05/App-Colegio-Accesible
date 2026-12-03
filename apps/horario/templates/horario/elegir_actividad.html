@@ -7,16 +7,16 @@
 {# Sesión con la profesora del 03/12 (decisión 0009). Paso 1 de poner algo en un hueco (o de #}
 {# cambiar una actividad por otra): el catálogo de asignaturas, talleres y actividades del   #}
 {# colegio, cada una con su pictograma. Tocar una sigue (a elegir el tiempo) o, al cambiar,  #}
-{# la cambia ya. Las que no caben pasan con las flechas de los lados; el buscador va plegado #}
-{# en una línea para que no le quite sitio a las tarjetas.                                   #}
+{# la cambia ya. Las que no caben pasan con las flechas de los lados. El buscador, siempre   #}
+{# a la vista: una caja grande y «Buscar» (_buscar_actividad.html).                          #}
 {% block pantalla %}pantalla--ancha agenda elegir-actividad{% endblock %}
 {% block volver %}{% if cambiar %}{% url 'horario:actividad' cambiar.pk as atras %}{% include "_volver_picto.html" with url=atras texto=cambiar.asignatura.nombre picto="horario" etiqueta=cambiar.asignatura.nombre|add:", volver sin cambiar" only %}{% else %}{% url 'horario:mi_horario' as atras %}{% include "_volver_picto.html" with url=atras texto="Mi horario" picto="horario" etiqueta="Mi horario, volver sin poner nada" only %}{% endif %}{% endblock %}
 {% block h1 %}{% if cambiar %}¿Qué haces en su lugar?{% else %}¿Qué vas a hacer?{% endif %}{% endblock %}
 
 {% block contenido %}
 <div class="elegir-actividad__cab">
-  <p class="elegir-actividad__cuando" id="elegir-cuando">{% if cambiar %}En lugar de «{{ cambiar.asignatura.nombre }}», de {{ inicio|time:"H:i" }} a {{ fin|time:"H:i" }}{% else %}Desde las {{ inicio|time:"H:i" }}{% endif %}</p>
-  {% if hay_catalogo %}{% include "_buscador.html" with url=sin_buscar texto=texto etiqueta="Buscar" ayuda="Escribe su nombre" cuantos=actividades|length plegado=True conserva=conserva only %}{% endif %}
+  <p class="elegir-actividad__cuando" id="elegir-cuando">{% if cambiar %}En lugar de «{{ cambiar.asignatura.nombre }}»<span class="solo-ancho">, de {{ inicio|time:"H:i" }} a {{ fin|time:"H:i" }}</span>{% else %}Desde las {{ inicio|time:"H:i" }}{% endif %}</p>
+  {% if hay_catalogo %}{% include "horario/_buscar_actividad.html" with url=sin_buscar texto=texto cuantos=actividades|length conserva=conserva only %}{% endif %}
 </div>
 {% if actividades %}
 <div class="con-flechas">

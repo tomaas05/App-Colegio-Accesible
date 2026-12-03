@@ -84,7 +84,7 @@
     {% include "perfil/_grupo.html" with clave="hora" titulo="Cómo se ve la hora" campo=form.muestra_hora %}
     {# Sesión con la profesora del 03/12 (decisión 0009): si el alumno rellena su horario de cada #}
     {# día o ve el de su clase. Lo decide el tutor: sin casilla de «puede cambiarlo».            #}
-    {% include "perfil/_grupo.html" with clave="horario" titulo="Mi horario" campo=form.horario_del_dia ayuda="Si lo rellena, cada día elige qué hace en los huecos de 9:30 a 14:30. Las tareas que le pongas siguen saliendo." sin_permiso=True %}
+    {% include "perfil/_grupo.html" with clave="horario" titulo="Mi horario" campo=form.horario_del_dia ayuda="Si lo rellena, elige qué hace de 9:30 a 14:30. Tus tareas siguen saliendo." sin_permiso=True %}
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
     {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
     {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}

@@ -135,6 +135,50 @@ def test_a_las_pantallas_de_rellenar_el_horario_caben_y_pasan_axe(
     page.get_by_role("link", name="Quitar Música").click()
     expect(page.locator("dialog#confirmar-quitar")).to_be_visible()
     revisar(page, letra=peor(alumno))
+    # La misma pregunta en una página (sin JavaScript se llega a ella) y cambiar por otra.
+    ir(page, live_server, "horario:quitar_actividad", puesta.pk)
+    revisar(page, letra=peor(alumno))
+    ir(page, live_server, "horario:cambiar_actividad", puesta.pk)
+    revisar(page, letra=peor(alumno))
+
+
+@pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+def test_a_el_buscador_se_ve_y_cabe(live_server, page, alumno, tamano):
+    """A la vista, sin plegar: una caja grande y «Buscar»; con algo buscado, «Ver todas»."""
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "horario:poner", query="?inicio=10:45")
+    caja = page.get_by_role("searchbox", name="Nombre de la actividad")
+    expect(caja).to_be_visible()
+    expect(page.get_by_role("button", name="Buscar", exact=True)).to_be_visible()
+    alto = caja.bounding_box()["height"]
+    assert alto >= 48, f"La caja de buscar mide {alto} px de alto"
+    caja.fill("MUSICA")
+    caja.press("Enter")
+    expect(page.locator("#actividades .tarjeta__nombre")).to_have_text(["Música"])
+    expect(caja).to_have_value("MUSICA")
+    revisar(page, letra=peor(alumno))
+    caja.fill("zzz")
+    page.get_by_role("button", name="Buscar", exact=True).click()
+    expect(page.get_by_text("No hay ninguna que se llame «zzz».")).to_be_visible()
+    revisar(page, letra=peor(alumno))
+    page.get_by_role("link", name="Ver todas").click()
+    expect(page.locator("#actividades .tarjeta__nombre").first).to_be_visible()
+    expect(caja).to_have_value("")
+
+
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+def test_a_los_ajustes_del_tutor_caben(live_server, page, client, datos, tamano):
+    """«Mi horario» y el aviso de 5 minutos antes, en el perfil visual del tutor."""
+    con_sesion(page, live_server, client, Usuario.objects.get(username="tutor"))
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    for clave in ["horario", "temporizador"]:
+        ir(page, live_server, "perfil:editar", "A01")
+        ir_a(page, f"button[data-abrir='{clave}']")
+        page.locator(f"button[data-abrir='{clave}']").click()
+        revisar(page)
+    ir_a(page, "input[name=aviso_antes_de_empezar]")
+    expect(page.get_by_label("Aviso 5 minutos antes de empezar una tarea")).to_be_checked()
 
 
 @pytest.mark.parametrize("tamano", ["movil-360", "tablet-grande"])

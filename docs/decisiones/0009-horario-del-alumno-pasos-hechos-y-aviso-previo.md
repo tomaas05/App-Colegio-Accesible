@@ -51,8 +51,14 @@ pictograma de ARASAAC (`horario/catalogo.py`):
 - Biblioteca, Informática, Plástica, Piscina y Relajación.
 
 Se cargan con `python manage.py cargar_actividades_colegio`. El administrador las cambia en
-/admin/. Para elegir: tarjetas con pictograma, flechas a los lados y un buscador plegado que no
-mira tildes.
+/admin/. Para elegir: tarjetas con pictograma y flechas a los lados.
+
+**El buscador** (revisado el 03/12, «que no se líen»): siempre a la vista, sin plegar. Una caja
+grande, con la letra y el alto de botón del perfil, y el botón «Buscar» al lado. «Buscar» se ve
+una sola vez: la caja no lleva etiqueta visible (el botón de al lado hace de etiqueta, técnica
+G167 de WCAG) y el lector de pantalla la llama «Nombre de la actividad». No mira tildes ni
+mayúsculas. Busca al pulsar «Buscar» o Intro; con algo buscado sale «Ver todas». Sin la «x»
+pequeña del navegador para borrar.
 
 **Cómo se combina con las tareas del tutor.** Las tareas mandan.
 

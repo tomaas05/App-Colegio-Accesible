@@ -1,0 +1,15 @@
+{# Buscar una actividad (decisión 0009). Pensado para el alumno: a la vista, sin plegar, y  #}
+{# con una sola palabra «Buscar» (la del botón). Una caja grande con la letra de su perfil   #}
+{# y el botón al lado, que hace de etiqueta (técnica G167); el lector oye «Nombre de la      #}
+{# actividad». Busca al pulsar «Buscar» o Intro (WCAG 3.2.2), sin tildes ni mayúsculas, y   #}
+{# funciona sin JavaScript. Con algo buscado, «Ver todas» vuelve a la lista entera.          #}
+{# Recibe: url (la lista sin buscar), texto (lo buscado), cuantos y conserva (un QueryDict   #}
+{# con lo que hay que mantener al buscar, como la hora del hueco).                           #}
+<form class="buscar-est" method="get" role="search" aria-label="Buscar una actividad">
+  {% for nombre, valores in conserva.lists %}{% for valor in valores %}<input type="hidden" name="{{ nombre }}" value="{{ valor }}">{% endfor %}{% endfor %}
+  <label class="visualmente-oculto" for="buscar-q">Nombre de la actividad</label>
+  <input class="buscar-est__caja" type="search" id="buscar-q" name="q" value="{{ texto }}" maxlength="80" autocomplete="off" enterkeyhint="search" placeholder="Escribe el nombre">
+  <button class="boton boton--aux buscar-est__boton" type="submit"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="lupa" only %}</span> Buscar</button>
+  {% if texto %}<a class="boton boton--aux buscar-est__todas" href="{{ url }}">Ver todas</a>{% endif %}
+</form>
+{% if texto %}<p class="visualmente-oculto" role="status" data-buscador-cuantos>{% if cuantos == 1 %}1 actividad{% else %}{{ cuantos }} actividades{% endif %} para «{{ texto }}».</p>{% endif %}

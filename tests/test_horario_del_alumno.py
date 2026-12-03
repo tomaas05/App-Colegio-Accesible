@@ -281,6 +281,26 @@ def test_el_buscador_del_catalogo_no_mira_tildes(client, lucia):
     assert "Música" in html and "Recreo" not in html
 
 
+def test_el_buscador_esta_a_la_vista_y_no_pierde_el_hueco(client, lucia):
+    """Petición del 03/12: a la vista (sin plegar), una sola palabra «Buscar» y fácil."""
+    url = reverse("horario:poner")
+    html = client.get(url, {"inicio": "09:30"}).content.decode()
+    buscador = html.split('role="search"')[1].split("</form>")[0]
+    assert "<details" not in html.split("<main")[1]  # nada que desplegar
+    # Solo se ve una vez «Buscar», en el botón; la caja se llama «Nombre de la actividad».
+    assert buscador.count("Buscar</") == 1 and "Buscar</button>" in buscador
+    assert "Nombre de la actividad</label>" in buscador
+    assert 'name="inicio" value="09:30"' in buscador  # al buscar, sigue en el mismo hueco
+    assert "Ver todas" not in buscador
+    # Con algo buscado: «Ver todas» vuelve a la lista entera del mismo hueco.
+    html = client.get(url, {"inicio": "09:30", "q": "musica"}).content.decode()
+    assert f'href="{url}?inicio=09:30"' in html and "Ver todas" in html
+    assert "1 actividad para «musica»." in html
+    # Si no hay ninguna, se dice y se puede volver a verlas todas.
+    html = client.get(url, {"inicio": "09:30", "q": "zzz"}).content.decode()
+    assert "No hay ninguna que se llame «zzz»." in html and "Ver todas" in html
+
+
 def test_si_se_monta_no_se_guarda_y_se_dice_por_que(client, lucia):
     respuesta = client.post(
         reverse("horario:poner_tiempo"),
@@ -320,7 +340,8 @@ def test_cambiar_el_tiempo_solo_ofrece_lo_que_cabe(client, lucia):
 def test_cambiar_por_otra_actividad_a_las_mismas_horas(client, lucia):
     a = poner(lucia, time(9, 30), 60)
     url = reverse("horario:cambiar_actividad", args=[a.pk])
-    assert "Recreo" not in client.get(url).content.decode().split("<main")[1].split("Buscar")[1]
+    lista = client.get(url).content.decode().split('id="actividades"')[1]
+    assert "Recreo" not in lista and "Biblioteca" in lista
     respuesta = client.post(url, {"actividad": actividad("Biblioteca").pk})
     assert respuesta.status_code == 302
     a.refresh_from_db()
