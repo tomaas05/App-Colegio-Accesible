@@ -154,7 +154,9 @@ def test_mi_horario_es_de_un_dia_sin_la_fila_de_dias(client, datos, monkeypatch)
     titulo = html.split('<h1 id="titulo">')[1].split("</h1>")[0]
     assert "Lunes" in titulo and "dia-forma--1" in titulo
     assert "Ya ha pasado. Hoy es miércoles." in titulo
-    assert reverse("agenda:dia") not in html  # «Tareas de hoy», solo el día de hoy
+    # «Tareas de hoy», solo el día de hoy. (Todas las pantallas del alumno piden el aviso de
+    # 5 minutos antes a /agenda/aviso-previo/: se mira el enlace, no la dirección suelta.)
+    assert f'href="{reverse("agenda:dia")}"' not in html
     assert f'href="{reverse("horario:inicio")}"' in html  # volver al inicio
 
     html = client.get(reverse("horario:mi_horario")).content.decode()
