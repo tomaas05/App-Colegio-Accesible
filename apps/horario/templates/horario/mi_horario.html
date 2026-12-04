@@ -14,7 +14,51 @@
 {% block h1 %}{% include "_dia_forma.html" with numero=dia.value only %} {{ dia.label }}{% if es_hoy %}<span class="mi-horario__es-hoy"><span class="visualmente-oculto">,</span> hoy</span>{% elif donde_estamos %}<span class="visualmente-oculto">. {{ donde_estamos }}</span>{% endif %}{% endblock %}
 
 {% block contenido %}
-{% if casillas %}
+{% if propio %}
+{# Sesión con la profesora del 03/12 (decisión 0009): el alumno rellena su horario de hoy.   #}
+{# De 9:30 a 14:30, en orden: sus actividades (se tocan para cambiarlas o quitarlas), las    #}
+{# tareas que le han puesto (mandan; se tocan para abrirlas) y los huecos libres, con borde  #}
+{# discontinuo y «+», que se tocan para poner algo. Un día pasado, solo para mirar.          #}
+{% if messages %}<div class="mi-horario__aviso" role="status">{% for mensaje in messages %}<p><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> {{ mensaje }}</p>{% endfor %}</div>{% endif %}
+{% if bloques %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="bloques" sentido="antes" nombre="Antes" only %}
+  <div class="encaja encaja--centro">
+    <ol class="linea" id="bloques" aria-labelledby="titulo" data-paginar data-pag-variable data-max="{{ maximo }}" data-estado="{desde} a {hasta} de {de}"{% if es_hoy %} data-ahora="{{ ahora|time:'H:i' }}"{% endif %}>
+      {% for b in bloques %}
+      <li data-inicio="{{ b.inicio|time:'H:i' }}" data-fin="{{ b.fin|time:'H:i' }}"{% if b.momento == "ahora" %} class="linea__ahora"{% endif %}{% if b == inicio %} data-pag-inicio{% endif %}>
+        {% if b.tipo == "hueco" %}
+        <a class="tarjeta mi-horario__hueco{% if b.momento == 'ahora' %} tarjeta--ahora{% endif %}" href="{% url 'horario:poner' %}?inicio={{ b.inicio|time:'H:i' }}">
+          <span class="tarjeta__imagen mi-horario__mas" aria-hidden="true">{% include "_icono.html" with nombre="mas" only %}</span>
+          <b class="tarjeta__nombre">Poner algo</b>
+          {% reloj b.inicio b.fin "tarjeta__reloj" ampliable=False %}
+          {% if b.momento == "ahora" %}<span class="momento momento--ahora">Ahora</span>{% endif %}
+        </a>
+        {% else %}
+        {% if es_hoy %}<a class="tarjeta mi-horario__casilla mi-horario__{{ b.tipo }}{% if b.momento == 'ahora' %} tarjeta--ahora{% elif b.momento == 'pasada' %} mi-horario__casilla--pasada{% endif %}" href="{% if b.tipo == 'actividad' %}{% url 'horario:actividad' b.actividad.pk %}{% else %}{% url 'agenda:detalle' b.ocurrencia.asignacion.pk %}{% endif %}">{% else %}<div class="tarjeta mi-horario__casilla mi-horario__{{ b.tipo }} mi-horario__casilla--pasada">{% endif %}
+          <img class="tarjeta__imagen" src="{{ b.imagen.url }}" alt="" width="96" height="96">
+          <b class="tarjeta__nombre">{{ b.nombre }}</b>
+          {# Las tareas del tutor, con su marca: pictograma de tareas y la palabra «Tarea». #}
+          {% if b.tipo == "tarea" %}<span class="mi-horario__marca"><img src="{% static 'img/pictogramas/tareas.png' %}" alt="" width="32" height="32"> <span class="mi-horario__marca-texto">Tarea</span></span>{% endif %}
+          {% reloj b.inicio b.fin "tarjeta__reloj" ampliable=False %}
+          {% if b.momento == "ahora" %}<span class="momento momento--ahora">Ahora</span>
+          {% elif b == siguiente %}<span class="momento momento--despues">Después</span>
+          {% elif b.momento == "pasada" %}<span class="momento momento--pasada"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span><span class="visualmente-oculto">Ya ha pasado</span></span>{% endif %}
+        {% if es_hoy %}</a>{% else %}</div>{% endif %}
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% include "_flecha.html" with de="bloques" sentido="despues" nombre="Después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="bloques"></p>
+{% else %}
+<div class="encaja encaja--centro">
+  <p class="mi-horario__vacio vacio">{% if futuro %}Aún no ha llegado. Ese día podrás rellenarlo.{% else %}Este día no pusiste nada.{% endif %}</p>
+</div>
+{% endif %}
+{% elif casillas %}
 <div class="con-flechas">
   {% include "_flecha.html" with de="casillas" sentido="antes" nombre="Clases de antes" only %}
   <div class="encaja encaja--centro">

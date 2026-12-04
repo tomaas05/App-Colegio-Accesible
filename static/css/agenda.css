@@ -240,6 +240,33 @@ a.tarjeta:hover {
 .ejec--pasos .pasos-zona {
   flex: 1 1 auto;
 }
+/* En la tableta, el tiempo en una sola fila (lo que queda, la barra o el círculo y «Ocultar
+   tiempo»): deja sitio a la tira de pasos, que allí va en su propia fila y más grande. */
+@media (min-width: 48rem) {
+  .ejec--pasos .tiempo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 1.5rem;
+  }
+  .ejec--pasos .tiempo > .tiempo__aviso,
+  .ejec--pasos .tiempo > .tiempo__agotado {
+    flex: 1 1 100%;
+  }
+  .ejec--pasos .tiempo__cuerpo {
+    flex: 1 1 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 1rem;
+  }
+  .ejec--pasos .tiempo .lineal {
+    flex: 1 1 auto;
+  }
+  .ejec--pasos .tiempo .temporizador-numerico,
+  .ejec--pasos .tiempo__boton-ocultar {
+    align-self: center;
+  }
+}
 .pasos__escuchar {
   flex: none;
 }
@@ -336,10 +363,14 @@ a.tarjeta:hover {
 .pasos__titulo {
   font-size: var(--letra-m);
 }
-/* En un móvil bajo, «Te faltan 3 pasos» repite lo que dicen «Paso 1 de 3» y las marcas de
-   encima, y no deja sitio a «No puedo hacerla»: se sigue leyendo (está en la zona aria-live)
-   pero no se ve. Los demás avisos de esa zona («Podrás empezar a las…») sí se ven. */
+/* En un móvil bajo, «Te faltan 3 pasos» repite lo que dicen «Paso 1 de 3» y la tira de
+   pasos de encima, y no deja sitio a «No puedo hacerla»: se sigue leyendo (está en la zona
+   aria-live) pero no se ve. Los demás avisos de esa zona («Podrás empezar a las…») sí se ven.
+   Lo mismo el «Paso 2» de la tarjeta del paso de ahora: lo dice «Paso 2 de 4» justo encima
+   (decisión 0009: la tira de pasos necesita ese sitio). Con letra grande, en cualquier móvil:
+   con letra 28 o 32, un móvil alto tiene el sitio de uno bajo. */
 @media (max-width: 30rem) and (max-height: 44rem) {
+  .js .ejec--pasos .paso--actual .paso__numero,
   .estado-grande--faltan {
     position: absolute;
     width: 1px;
@@ -349,7 +380,18 @@ a.tarjeta:hover {
     white-space: nowrap;
   }
 }
-/* En el móvil, «Paso 1 de 3» y las marcas ya dicen que son los pasos: el título se sigue
+@media (max-width: 30rem) {
+  html.js[data-letra-grande] .ejec--pasos .paso--actual .paso__numero,
+  html[data-letra-grande] .estado-grande--faltan {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* En el móvil, «Paso 1 de 3» y la tira ya dicen que son los pasos: el título se sigue
    leyendo (estructura) pero no se ve, y la cabecera cabe en una fila (decisión 0008: los
    botones de decidir son más grandes y necesitan ese sitio). */
 @media (max-width: 30rem) {
@@ -484,35 +526,198 @@ a.tarjeta:hover {
 
 /* --- Un solo paso por pantalla (revisión con la profesora) ---
  * Con JavaScript, paginar.js deja a la vista solo el paso que toca; aquí se le da el sitio:
- * imagen grande, texto y «Hecho» al lado. Las marcas dicen por dónde voy (✓ 2 3 4). */
-.pasos__marcas {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.3rem;
+ * imagen grande, texto y «Hecho» al lado.
+ * Decisión 0009 (la profesora, 03/12): encima, la tira de pasos dice por dónde voy con los
+ * pictogramas: los hechos con ✓, el de ahora con borde grueso y los que faltan atenuados.
+ * Ocupa lo que queda de la fila de «Paso 2 de 4» (o una fila suya, si no queda sitio). Si
+ * no cabe entera, agenda.js la acorta (.pasos__tira--corta). */
+.pasos__tira {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.3em;
+  min-width: 0;
+  overflow: hidden; /* solo para medir si cabe: nunca se desplaza ni corta (se acorta antes) */
+  font-size: var(--letra-xs);
+}
+/* A la derecha con un margen automático (no con justify-content: flex-end): así lo que no
+   cabe sale por la derecha y agenda.js lo puede medir. */
+.pasos__tira > :first-child {
   margin-left: auto;
 }
-.pasos__marca {
-  display: inline-grid;
+.pasos__tira-paso {
+  position: relative;
+  flex: none;
+  width: min(2.8em, 8dvh); /* em: crece con la letra; dvh: que quepa en un móvil bajo */
+  height: min(2.8em, 8dvh);
+}
+.pasos__tira-paso img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border: 2px solid var(--petroleo);
+  border-radius: 0.5em;
+}
+.pasos__tira-paso--actual img {
+  border-width: 4px;
+}
+/* Los que faltan, atenuados: se ven, pero no compiten con los hechos ni con el de ahora. */
+.pasos__tira-paso--falta img {
+  filter: grayscale(1);
+  opacity: 0.45;
+  border-style: dashed;
+}
+/* La ✓ de los hechos y el número de los demás, en un círculo en la esquina (dentro del
+   pictograma: no hace la fila más alta). El número, con la letra más pequeña del perfil. */
+.pasos__tira-marca,
+.pasos__tira-numero {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
   place-items: center;
-  width: 1.75em; /* em: crece con la letra */
-  height: 1.75em;
+  width: 1.1em;
+  height: 1.1em;
   font-family: var(--fuente-titulos);
-  font-size: var(--letra-xs);
   font-weight: 800;
   line-height: 1;
+  border-radius: 50%;
+}
+.pasos__tira-marca {
+  color: var(--blanco);
+  background: var(--petroleo);
+}
+.pasos__tira-marca .icono {
+  width: 0.8em;
+  height: 0.8em;
+  stroke-width: 4;
+}
+.pasos__tira-numero {
   color: var(--petroleo);
   background: var(--blanco);
   border: 2px solid var(--petroleo);
-  border-radius: 50%;
 }
-.pasos__marca--hecha {
-  border-style: dashed;
+/* En texto llano, sin borde de píldora: que no parezca un botón (decisión 0008). */
+.pasos__tira-faltan {
+  flex: none;
+  padding-inline: 0.25em;
+  font-weight: 800;
+  white-space: nowrap;
+  color: var(--petroleo);
 }
-.pasos__marca--actual {
-  color: var(--blanco);
-  background: var(--petroleo);
-  outline: 2px solid var(--petroleo);
-  outline-offset: 2px;
+.pasos__tira--corta > :first-child {
+  margin-left: 0;
+}
+/* Entera, los que faltan ya se ven atenuados: «Te faltan N» solo cuando se acorta. */
+.pasos__tira:not(.pasos__tira--corta) .pasos__tira-faltan {
+  display: none;
+}
+/* Acortada: el último hecho, el de ahora y «Te faltan N». Con su ancho y, si ni así cabe,
+   en su propia fila (la cabecera se parte, nada se corta). */
+.pasos__tira--corta {
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  overflow: visible;
+  margin-left: auto;
+}
+.pasos__tira--corta .pasos__tira-paso--hecho:not(.pasos__tira-paso--ultimo),
+.pasos__tira--corta .pasos__tira-paso--falta {
+  display: none;
+}
+/* En la tableta hay sitio: la tira, en su propia fila debajo de «Paso 2 de 4» y con los
+   pictogramas mucho más grandes (antes medían 2 veces la letra pequeña y apenas se veían). La
+   marca (✓ o número), proporcional al pictograma. */
+@media (min-width: 48rem) {
+  .pasos__tira:not(.pasos__tira--completa) {
+    flex: 1 1 100%;
+    gap: 0.5em;
+    font-size: var(--letra-m);
+  }
+  .pasos__tira > :first-child {
+    margin-left: 0;
+  }
+  .pasos__tira:not(.pasos__tira--completa) .pasos__tira-paso {
+    width: min(3em, 11dvh);
+    height: min(3em, 11dvh);
+  }
+  .pasos__tira-paso img {
+    border-width: 3px;
+  }
+  .pasos__tira-paso--actual img {
+    border-width: 5px;
+  }
+  .pasos__tira:not(.pasos__tira--completa) :is(.pasos__tira-marca, .pasos__tira-numero) {
+    width: 40%;
+    height: auto;
+    aspect-ratio: 1;
+    font-size: 0.8em;
+  }
+}
+/* Todos los pasos hechos: la lista de pasos ya no se ve (con JavaScript) y su sitio se queda
+   vacío. Ahí, los pasos en grande, cada uno con su ✓: lo que ha hecho, de un vistazo. Caben en
+   una fila en la tableta; en el móvil, en filas de 3 o 4 (según cuántos sean). */
+.pasos__tira--completa {
+  display: none;
+}
+.js .pasos__tira--completa {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: var(--separacion);
+  overflow: visible;
+  --por-fila: 3;
+}
+.pasos__tira--completa:has(> :nth-child(4)) {
+  --por-fila: 4;
+}
+.pasos__tira--completa:has(> :nth-child(5)) {
+  --por-fila: 3;
+}
+.pasos__tira--completa:has(> :nth-child(7)) {
+  --por-fila: 4;
+}
+.pasos__tira--completa:has(> :nth-child(9)) {
+  --por-fila: 5;
+}
+.pasos__tira--completa > :first-child {
+  margin-left: 0;
+}
+.pasos__tira--completa .pasos__tira-paso {
+  width: min(
+    9rem,
+    20dvh,
+    calc((100% - (var(--por-fila) - 1) * var(--separacion)) / var(--por-fila))
+  );
+  height: auto;
+  aspect-ratio: 1;
+}
+.pasos__tira--completa .pasos__tira-paso img {
+  border-width: 3px;
+  border-radius: 1rem;
+}
+.pasos__tira--completa .pasos__tira-marca {
+  width: 34%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.pasos__tira--completa .pasos__tira-marca .icono {
+  width: 65%;
+  height: 65%;
+}
+@media (min-width: 48rem) {
+  .js .pasos__tira--completa {
+    flex-wrap: nowrap;
+  }
+  .pasos__tira--completa .pasos__tira-paso {
+    flex: 0 1 min(12rem, 26dvh);
+    width: auto;
+    min-width: 0;
+  }
 }
 .js .pasos--completos {
   display: none;
@@ -643,14 +848,31 @@ dialog.confirmar::backdrop {
   background: var(--verde);
   transition: width 0.3s linear;
 }
+/* El círculo crece con la letra del perfil (antes medía siempre 88 px y, con letra grande,
+   «35 min» se salía por los lados). Dentro, el número y «min» en dos filas. En el móvil, 3,2
+   veces la letra (el número, con la letra del perfil): cabe dentro del aro y la pantalla de la
+   tarea sigue cabiendo en 360×640. En la tableta, 4,2 veces y el número más grande. */
 .temporizador-radial-envoltorio {
   position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   align-self: center;
-  width: 5.5rem;
-  height: 5.5rem;
+  width: max(4.5rem, calc(var(--tamano-base) * 3.2));
+  height: max(4.5rem, calc(var(--tamano-base) * 3.2));
+}
+@media (min-width: 48rem) {
+  .temporizador-radial-envoltorio {
+    width: max(6rem, calc(var(--tamano-base) * 4.2));
+    height: max(6rem, calc(var(--tamano-base) * 4.2));
+  }
+}
+/* Con el círculo, el texto «Quedan 35 min» a su izquierda, en la misma fila. */
+.tiempo__cuerpo:has(> .temporizador-radial-envoltorio) {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--separacion);
 }
 .temporizador-radial-svg {
   width: 100%;
@@ -671,10 +893,23 @@ dialog.confirmar::backdrop {
 }
 .temporizador-radial-texto {
   position: absolute;
+  display: grid;
+  justify-items: center;
   font-family: var(--fuente-titulos);
   font-weight: 800;
-  font-size: var(--letra-xs);
+  line-height: 1;
   color: var(--petroleo);
+}
+.temporizador-radial-numero {
+  font-size: var(--letra-m);
+}
+@media (min-width: 48rem) {
+  .temporizador-radial-numero {
+    font-size: var(--letra-l);
+  }
+}
+.temporizador-radial-unidad {
+  font-size: var(--letra-xs);
 }
 .temporizador-numerico {
   align-self: flex-start;

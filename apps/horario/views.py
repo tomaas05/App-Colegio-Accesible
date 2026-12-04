@@ -20,8 +20,8 @@ from apps.agenda.acceso import estudiante_requerido
 from apps.comun.models import pendientes
 from apps.usuarios.models import Clase, Rol
 
-from . import servicios
-from .models import Asignatura, DiaLectivo, Franja
+from . import del_alumno, servicios
+from .models import JORNADA_FIN, JORNADA_INICIO, Asignatura, DiaLectivo, Franja
 
 
 def _numero(valor):
@@ -132,16 +132,30 @@ def inicio(request):
     )
 
 
+def _fecha_del_dia(hoy, dia):
+    """La fecha del día `dia` (1…5) de la semana que se ve: esta o, en fin de semana, la que
+    viene (como el inicio)."""
+    lunes = hoy - timedelta(days=hoy.weekday())
+    if hoy.weekday() >= 5:
+        lunes += timedelta(days=7)
+    return lunes + timedelta(days=dia - 1)
+
+
 @estudiante_requerido
 @require_GET
 def mi_horario(request):
     """El estudiante ve el horario de su clase (PA1 y PA4), un día cada vez.
 
     Por defecto, hoy (o el lunes si es fin de semana); ?dia=1…5 para otro día.
+    Sesión con la profesora del 03/12 (decisión 0009): si su tutor lo tiene así, el horario
+    de cada día lo rellena el propio alumno (`_mi_horario_propio`).
     """
     ahora = servicios.ahora()
     hoy = ahora.isoweekday()
     dia = servicios.dia_por_defecto(_numero(request.GET.get("dia")), hoy)
+    perfil = getattr(request.estudiante, "perfil", None)
+    if perfil is not None and perfil.rellena_su_horario:
+        return _mi_horario_propio(request, ahora, dia, perfil)
     clase = request.estudiante.clase
     es_hoy = dia == hoy
     casillas = list(servicios.del_dia(clase, dia))
@@ -160,7 +174,6 @@ def mi_horario(request):
     siguiente = next((c for c, m in filas if m == "despues"), None)
     # Como en «Tareas de hoy», no más clases a la vez que el máximo de su perfil (por defecto,
     # 3: «muchas menos cosas por defecto», sesión con el colegio).
-    perfil = getattr(request.estudiante, "perfil", None)
     return render(
         request,
         "horario/mi_horario.html",
@@ -178,5 +191,49 @@ def mi_horario(request):
             "donde_estamos": "" if es_hoy else servicios.donde_estamos(dia, hoy),
             "donde_corto": "" if es_hoy else servicios.donde_estamos_corto(dia, hoy),
             "ahora": ahora,
+        },
+    )
+
+
+def _mi_horario_propio(request, ahora, dia, perfil):
+    """«Mi horario» que rellena el alumno (decisión 0009).
+
+    - Hoy: sus actividades, las tareas que le han puesto (mandan) y los huecos libres, que se
+      tocan para poner algo. Se abre por lo de ahora o, recién puesta una, por esa.
+    - Un día que ya ha pasado: lo que tuvo, solo para mirar.
+    - Un día que aún no ha llegado: una frase (se rellena ese mismo día).
+    """
+    hoy = ahora.date()
+    fecha = _fecha_del_dia(hoy, dia)
+    es_hoy = fecha == hoy
+    if es_hoy:
+        bloques = del_alumno.bloques_del_dia(request.estudiante, fecha, hora_actual=ahora.time())
+    elif fecha < hoy:
+        bloques = del_alumno.bloques_del_dia(request.estudiante, fecha, con_huecos=False)
+    else:
+        bloques = []
+    puesta = _numero(request.GET.get("puesta"))
+    inicio = next((b for b in bloques if puesta and b.actividad and b.actividad.pk == puesta), None)
+    if inicio is None:
+        inicio = next((b for b in bloques if b.momento in ("ahora", "despues")), None)
+    if es_hoy and inicio is None and bloques:
+        inicio = bloques[-1]
+    siguiente = next((b for b in bloques if b.momento == "despues" and b.tipo != "hueco"), None)
+    return render(
+        request,
+        "horario/mi_horario.html",
+        {
+            "propio": True,
+            "dia": DiaLectivo(dia),
+            "es_hoy": es_hoy,
+            "hoy": ahora.isoweekday(),
+            "bloques": bloques,
+            "inicio": inicio,
+            "siguiente": siguiente,
+            "futuro": fecha > hoy,
+            "maximo": perfil.max_tarjetas,
+            "donde_estamos": "" if es_hoy else servicios.donde_estamos(dia, ahora.isoweekday()),
+            "ahora": ahora,
+            "jornada": (JORNADA_INICIO, JORNADA_FIN),
         },
     )

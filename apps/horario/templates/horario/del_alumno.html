@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Horario de hoy de {{ estudiante.usuario.first_name }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# Sesión con la profesora del 03/12 (decisión 0009): el tutor (y el profesional que le      #}
+{# atiende) ve el horario que ha rellenado hoy el alumno, desde «Seguimiento de hoy». Solo   #}
+{# consulta. Cada fila dice qué es: lo que ha puesto el alumno, una tarea o un hueco libre    #}
+{# (con texto, no solo con color). Lo que no cabe pasa de página.                             #}
+{% block volver %}{% url 'seguimiento:hoy' as atras %}{% include "_volver.html" with url=atras texto="Seguimiento" etiqueta="Volver a Seguimiento de hoy" only %}{% endblock %}
+{% block h1 %}Horario de hoy de {{ estudiante.usuario.get_full_name }}{% endblock %}
+{% block sub %}<span class="barra__sub barra__persona"><img src="{{ estudiante.avatar.url }}" alt="" width="40" height="40"> {{ estudiante.clase.nombre }} · {{ fecha_texto }} · Solo consulta</span>{% endblock %}
+
+{% block contenido %}
+<p class="horario-alumno__resumen">
+  {% if not rellena %}En su perfil visual está puesto que ve el horario de su clase: no rellena el suyo.
+  {% elif not lectivo %}Hoy no hay clase.
+  {% else %}{{ resumen.texto }} Jornada de {{ jornada.0|time:"H:i" }} a {{ jornada.1|time:"H:i" }}.{% endif %}
+</p>
+{% if rellena and lectivo %}
+<div class="encaja">
+  <ul class="consulta__horario horario-alumno" id="horario-alumno" aria-label="Su horario de hoy" data-paginar>
+    {% for b in bloques %}
+    <li class="horario-alumno__fila horario-alumno__fila--{{ b.tipo }}">
+      <span class="consulta__hora">{{ b.inicio|time:"H:i" }} – {{ b.fin|time:"H:i" }}</span>
+      {% if b.imagen %}<img src="{{ b.imagen.url }}" alt="" width="40" height="40">{% else %}<span class="horario-alumno__libre" aria-hidden="true">{% include "_icono.html" with nombre="mas" only %}</span>{% endif %}
+      <span class="horario-alumno__que">
+        <b>{{ b.nombre }}</b>
+        <small>{% if b.tipo == "actividad" %}La ha puesto {{ estudiante.usuario.first_name }}{% if b.partida %} (partida por una tarea){% endif %}{% elif b.tipo == "tarea" %}Tarea puesta por {{ b.ocurrencia.asignacion.asignado_por.first_name }}{% else %}Sin rellenar{% endif %}{% if b.momento == "ahora" %} · Ahora{% endif %}</small>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% include "_paginador.html" with de="horario-alumno" que="Más del día" anterior="Antes" siguiente="Después" only %}
+{% endif %}
+{% endblock %}

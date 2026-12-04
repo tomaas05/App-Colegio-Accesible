@@ -213,6 +213,28 @@
     true
   );
 
+  // 5. Pasos hechos (decisión 0009). La tira de pasos ocupa lo que queda de su fila; si no
+  // cabe entera (muchos pasos, letra grande, móvil), se acorta: el último hecho, el de ahora
+  // y «Te faltan N». Se vuelve a medir al cambiar de tamaño, al marcar un paso y cuando su
+  // parte de la pantalla se enseña (antes, oculta, no mide nada).
+  function ajustarTiras() {
+    var cambia = false;
+    document.querySelectorAll("[data-tira-pasos]").forEach(function (tira) {
+      var antes = tira.classList.contains("pasos__tira--corta");
+      tira.classList.remove("pasos__tira--corta");
+      var ancho = tira.clientWidth;
+      var corta = ancho > 0 ? tira.scrollWidth > ancho + 1 : antes;
+      tira.classList.toggle("pasos__tira--corta", corta);
+      if (corta !== antes) cambia = true;
+    });
+    if (cambia && window.Despega && window.Despega.paginar) window.Despega.paginar.reajustar();
+  }
+  ajustarTiras();
+  window.addEventListener("resize", ajustarTiras);
+  window.addEventListener("load", ajustarTiras);
+  document.addEventListener("paginar:cambio", ajustarTiras);
+  document.addEventListener("htmx:afterSettle", ajustarTiras);
+
   // Si la respuesta no es la pantalla de la tarea (sesión caducada, la tarea ya no toca
   // hoy, error del servidor…), no se cambia nada a medias: se recarga la página, que es
   // lo mismo que pasaría sin JavaScript.
@@ -308,7 +330,7 @@
         }
       }
       if (nodoCorto) {
-        nodoCorto.textContent = minRestantes + " min";
+        nodoCorto.textContent = String(minRestantes); // «min» va debajo, en su propio elemento
       }
       if (nodoReloj) {
         nodoReloj.textContent = mm + ":" + ss;

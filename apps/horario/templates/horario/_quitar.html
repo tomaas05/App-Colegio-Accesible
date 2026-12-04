@@ -1,0 +1,17 @@
+{# Quitar una actividad del horario del alumno (decisión 0009). Como «No puedo hacerla»       #}
+{# (agenda/_confirmar.html, decisión 0008): sin «Sí / No». El pictograma, el nombre y dos      #}
+{# botones que dicen lo que hacen; el foco empieza en «Dejarla», el que no cambia nada.        #}
+{# Recibe: actividad, id y ventana (True: un <dialog> que abre agenda.js; False: la página).    #}
+{% if ventana %}<dialog class="confirmar" id="{{ id }}" aria-labelledby="{{ id }}-titulo" aria-describedby="{{ id }}-pregunta">{% else %}<div class="confirmar confirmar--pagina encaja encaja--centro encaja--fija">{% endif %}
+  <img src="{{ actividad.asignatura.imagen.url }}" alt="" width="96" height="96">
+  <h2 id="{{ id }}-titulo">{{ actividad.asignatura.nombre }}</h2>
+  {# En la página, el título ya pregunta «¿La quitas?»: aquí solo las horas (que quepa con letra 32). #}
+  <p class="confirmar__pregunta" id="{{ id }}-pregunta">{% if ventana %}¿La quitas de tu horario? {% endif %}De {{ actividad.hora_inicio|time:"H:i" }} a {{ actividad.hora_fin|time:"H:i" }}.</p>
+  <div class="fila-botones fila-botones--decidir">
+    {% if ventana %}<form method="dialog"><button type="submit" class="boton boton--decidir boton--seguir" autofocus>{% else %}<a class="boton boton--decidir boton--seguir" href="{% url 'horario:actividad' actividad.pk %}">{% endif %}<span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Dejarla{% if ventana %}</button></form>{% else %}</a>{% endif %}
+    <form method="post" action="{% url 'horario:quitar_actividad' actividad.pk %}">
+      {% csrf_token %}
+      <button type="submit" class="boton boton--decidir boton--no-puedo"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="papelera" only %}</span> Quitar {{ actividad.asignatura.nombre }}</button>
+    </form>
+  </div>
+{% if ventana %}</dialog>{% else %}</div>{% endif %}

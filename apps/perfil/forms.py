@@ -6,6 +6,7 @@ from .models import (
     CATEGORIAS_PERFIL,
     AlcanceAgenda,
     ContenidoBotones,
+    HorarioDelDia,
     MaxTarjetas,
     MuestraHora,
     Perfil,
@@ -37,11 +38,13 @@ class PerfilVisualForm(forms.ModelForm):
             "alcance_agenda",
             "max_tarjetas",
             "muestra_hora",
+            "horario_del_dia",
             "tipo_temporizador",
             "temporizador_visible",
             "puede_ocultar_temporizador",
             "aviso_5_min",
             "aviso_1_min",
+            "aviso_antes_de_empezar",
             "sonidos_activos",
             "baja_sobrecarga_sensorial",
             "usa_lector_pantalla",
@@ -57,6 +60,7 @@ class PerfilVisualForm(forms.ModelForm):
             "alcance_agenda": forms.RadioSelect,
             "max_tarjetas": forms.RadioSelect,
             "muestra_hora": forms.RadioSelect,
+            "horario_del_dia": forms.RadioSelect,
             "tipo_temporizador": forms.RadioSelect,
         }
 
@@ -76,6 +80,7 @@ class PerfilVisualForm(forms.ModelForm):
             "alcance_agenda",
             "max_tarjetas",
             "muestra_hora",
+            "horario_del_dia",
             "tipo_temporizador",
         ):
             self.fields[campo].required = False
@@ -117,6 +122,14 @@ class PerfilVisualForm(forms.ModelForm):
             return self.instance.muestra_hora
         return MuestraHora.RELOJ
 
+    def clean_horario_del_dia(self):
+        valor = self.cleaned_data.get("horario_del_dia")
+        if valor:
+            return valor
+        if self.instance and self.instance.pk and self.instance.horario_del_dia:
+            return self.instance.horario_del_dia
+        return HorarioDelDia.ALUMNO
+
     def clean_tipo_temporizador(self):
         valor = self.cleaned_data.get("tipo_temporizador")
         if valor:
@@ -148,6 +161,9 @@ class PerfilVisualForm(forms.ModelForm):
 
     def clean_aviso_1_min(self):
         return self._limpiar_booleano_por_defecto_true("aviso_1_min")
+
+    def clean_aviso_antes_de_empezar(self):
+        return self._limpiar_booleano_por_defecto_true("aviso_antes_de_empezar")
 
     def clean_sonidos_activos(self):
         return self._limpiar_booleano_por_defecto_true("sonidos_activos")

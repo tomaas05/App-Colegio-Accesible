@@ -109,6 +109,16 @@ class MuestraHora(models.TextChoices):
     NINGUNO = "ninguno", "Sin hora"
 
 
+class HorarioDelDia(models.TextChoices):
+    """Qué sale en «Mi horario» de hoy (sesión con la profesora del 03/12, decisión 0009).
+
+    Lo decide el tutor (no está en CATEGORIAS_PERFIL: el alumno no lo cambia en «Mi pantalla»).
+    """
+
+    ALUMNO = "alumno", "Lo rellena el alumno"
+    CLASE = "clase", "Ve el horario de su clase"
+
+
 class TipoTemporizador(models.TextChoices):
     LINEAL = "lineal", "Lineal"
     RADIAL = "radial", "Radial"
@@ -157,11 +167,18 @@ CATEGORIAS_PERFIL = {
             "puede_ocultar_temporizador",
             "aviso_5_min",
             "aviso_1_min",
+            "aviso_antes_de_empezar",
             "sonidos_activos",
             "baja_sobrecarga_sensorial",
         ],
     ),
     "lector": ("Lector de pantalla", ["usa_lector_pantalla"]),
+}
+
+# Ajustes del perfil que solo cambia el tutor (no salen en «Mi pantalla» ni llevan casilla de
+# «puede cambiarlo»): qué ve en «Mi horario» es una decisión de clase, no de gusto.
+AJUSTES_DEL_TUTOR = {
+    "horario": ("Mi horario", ["horario_del_dia"]),
 }
 
 
@@ -212,6 +229,13 @@ class Perfil(models.Model):
         choices=MuestraHora.choices,
         default=MuestraHora.RELOJ,
     )
+    horario_del_dia = models.CharField(
+        "qué ve en «Mi horario»",
+        max_length=10,
+        choices=HorarioDelDia.choices,
+        default=HorarioDelDia.ALUMNO,
+        help_text="Si rellena él mismo su horario de cada día o ve el de su clase.",
+    )
     tipo_temporizador = models.CharField(
         max_length=10, choices=TipoTemporizador.choices, default=TipoTemporizador.LINEAL
     )
@@ -219,6 +243,10 @@ class Perfil(models.Model):
     puede_ocultar_temporizador = models.BooleanField(default=False)
     aviso_5_min = models.BooleanField("aviso cuando quedan 5 minutos", default=True)
     aviso_1_min = models.BooleanField("aviso cuando queda 1 minuto", default=True)
+    # Sesión con la profesora del 03/12 (decisión 0009): «En 5 minutos: <tarea>», una vez.
+    aviso_antes_de_empezar = models.BooleanField(
+        "aviso 5 minutos antes de empezar una tarea", default=True
+    )
     sonidos_activos = models.BooleanField("activar sonidos suaves de aviso", default=True)
     baja_sobrecarga_sensorial = models.BooleanField(
         "modo de baja sobrecarga sensorial", default=False
@@ -297,6 +325,10 @@ class Perfil(models.Model):
     @property
     def alcance_texto(self):
         return AlcanceAgenda(self.alcance_efectivo).label
+
+    @property
+    def rellena_su_horario(self):
+        return self.horario_del_dia == HorarioDelDia.ALUMNO
 
     @property
     def letra_grande(self):

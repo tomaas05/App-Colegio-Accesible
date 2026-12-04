@@ -1,0 +1,44 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}¿Cuánto dura? · {{ asignatura.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# Sesión con la profesora del 03/12 (decisión 0009). Paso 2: cuánto dura, con botones      #}
+{# grandes (30 minutos, 1 hora, 1 hora y media…). Solo salen las duraciones que caben: nunca #}
+{# una que se monte sobre otra cosa ni que pase de las 14:30. Cada botón dice hasta qué hora #}
+{# y lleva tantos cuadraditos como medias horas (se ve sin leer). Tocar uno lo guarda.       #}
+{% block pantalla %}pantalla--ancha agenda elegir-tiempo{% endblock %}
+{% block volver %}{% include "_volver_picto.html" with url=atras texto=atras_texto picto="horario" etiqueta=atras_texto|add:", volver" only %}{% endblock %}
+{% block h1 %}¿Cuánto dura?{% endblock %}
+
+{% block contenido %}
+<div class="elegir-tiempo__que" id="elegir-que">
+  <img src="{{ asignatura.imagen.url }}" alt="" width="64" height="64">
+  <p><b>{{ asignatura.nombre }}</b> <span>desde las {{ inicio|time:"H:i" }}</span></p>
+</div>
+{% if error %}<p class="mensajes" role="alert">{{ error }} Elige otro tiempo.</p>{% endif %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="tiempos" sentido="antes" nombre="Menos tiempo" only %}
+  <div class="encaja encaja--centro">
+    <ul class="elegir-tiempo__lista" id="tiempos" aria-labelledby="titulo elegir-que" data-paginar>
+      {% for d in opciones %}
+      <li{% if actividad and d.fin == actividad.hora_fin %} data-pag-inicio{% endif %}>
+        <form method="post" action="{{ accion }}">
+          {% csrf_token %}
+          {% if not actividad %}<input type="hidden" name="inicio" value="{{ inicio|time:'H:i' }}"><input type="hidden" name="actividad" value="{{ asignatura.pk }}">{% endif %}
+          <button type="submit" class="boton elegir-tiempo__opcion{% if actividad and d.fin == actividad.hora_fin %} elegir-tiempo__opcion--actual{% endif %}" name="minutos" value="{{ d.minutos }}"{% if actividad and d.fin == actividad.hora_fin %} aria-current="true"{% endif %}>
+            <span class="elegir-tiempo__medias" aria-hidden="true">{% for m in d.trozos %}<span class="elegir-tiempo__media"></span>{% endfor %}</span>
+            <span class="elegir-tiempo__texto">{{ d.texto }}</span>
+            <span class="elegir-tiempo__detalle">{{ d.detalle }}</span>
+            {% if actividad and d.fin == actividad.hora_fin %}<span class="elegir-tiempo__ahora">(el que tiene ahora)</span>{% endif %}
+          </button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_flecha.html" with de="tiempos" sentido="despues" nombre="Más tiempo" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="tiempos"></p>
+{% endblock %}

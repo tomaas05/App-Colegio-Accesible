@@ -9,6 +9,8 @@
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
 {% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver_picto.html" with url=atras texto="Tareas" picto="tareas" etiqueta="Tareas, volver a las tareas" only %}{% endblock %}
 {% block h1 %}{{ t.tarea.nombre }}{% endblock %}
+{# Decisión 0009 (C): el aviso de 5 minutos antes no avisa de la tarea que ya está abierta. #}
+{% block aviso_previo_abierta %}?abierta={{ t.asignacion.pk }}{% endblock %}
 
 {% block contenido %}
 {# #mensajes siempre está, aunque vacío, para que HTMX pueda rellenarlo al marcar un paso. #}
@@ -76,7 +78,7 @@
       <div class="pasos__cabecera">
         <h2 class="pasos__titulo">Pasos</h2>
         {% if t.paso_actual %}
-        <p class="pasos__cuenta">Paso {{ t.posicion_paso_actual }} de {{ t.pasos|length }}</p>
+        <p class="pasos__cuenta">Paso {{ t.posicion_paso_actual }} de {{ t.pasos|length }}{% if t.pasos_hechos %}<span class="visualmente-oculto">. Ya has hecho: {% for p in t.pasos_hechos %}{{ p.paso.descripcion|default:p.paso.descripcion_imagen }}{% if not forloop.last %}, {% endif %}{% endfor %}.</span>{% endif %}</p>
         {% elif t.pasos_pendientes == 0 %}
         <p class="pasos__cuenta"><span aria-hidden="true">✓</span> Todos los pasos hechos</p>
         {% else %}
@@ -86,15 +88,19 @@
         {# En modo «pasos» no se ve «Qué es»: «Escuchar» (nombre, descripción y pasos) va aquí. #}
         <button type="button" class="boton boton--aux pasos__escuchar" data-escuchar data-texto="{{ t.texto_para_escuchar }}" data-parar="Parar" hidden><span aria-hidden="true">🔊</span> <span class="desc__texto-boton">Escuchar<span class="visualmente-oculto"> la tarea</span></span></button>
         {% endif %}
-        {# Dónde voy, de un vistazo: una marca por paso. Lo mismo dice el texto «Paso 2 de 4». #}
-        <span class="pasos__marcas" aria-hidden="true">{% for p in t.pasos %}<span class="pasos__marca{% if p.hecho %} pasos__marca--hecha{% elif p == t.paso_actual %} pasos__marca--actual{% endif %}">{% if p.hecho %}✓{% else %}{{ forloop.counter }}{% endif %}</span>{% endfor %}</span>
+        {# Petición de la profesora del 03/12 (decisión 0009): los pasos hechos se siguen     #}
+        {# viendo junto al de ahora. Si la tira no cabe, agenda.js la acorta: el último hecho, #}
+        {# el de ahora y «Te faltan N». En la tableta, en su propia fila y más grande.          #}
+        {% if t.pasos_pendientes %}{% include "agenda/_tira_pasos.html" with t=t only %}{% endif %}
       </div>
+      {# Con todos hechos, la lista de pasos ya no se ve: en su sitio, los pasos en grande con su ✓. #}
+      {% if not t.pasos_pendientes %}{% include "agenda/_tira_pasos.html" with t=t completa=True only %}{% endif %}
       {# Un solo paso por pantalla: paginar.js enseña el que toca (aria-current) o, antes de #}
       {# empezar, el primero. role="list": con list-style:none, Safari deja de anunciarla.   #}
       <ol class="pasos{% if t.pasos_pendientes == 0 %} pasos--completos{% endif %}" id="lista-pasos" role="list" data-paginar data-por-pagina="1">
         {% for p in t.pasos %}
         {# Decisión 0008: solo el paso de ahora lleva etiqueta («Ahora», en texto llano); los #}
-        {# demás van en gris, y los hechos con ✓ (lo dicen también las marcas de arriba).     #}
+        {# demás van en gris, y los hechos con ✓ (lo dice también la tira de pasos de arriba). #}
         <li class="paso{% if p.hecho %} paso--hecho{% elif p == t.paso_actual %} paso--actual{% else %} paso--otro{% endif %}"{% if p == t.paso_actual %} aria-current="step"{% endif %}>
           <img src="{{ p.paso.imagen.url }}" alt="{{ p.paso.descripcion_imagen }}" width="96" height="96">
           <span class="paso__texto">

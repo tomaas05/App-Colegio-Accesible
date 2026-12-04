@@ -346,7 +346,9 @@ def un_lunes(hora, minuto=0):
     return timezone.make_aware(datetime.combine(lunes, time(hora, minuto)))
 
 
-def test_4_hoy_cada_clase_dice_si_ha_pasado_si_es_ahora_o_si_viene(client, lucia, monkeypatch):
+def test_4_hoy_cada_clase_dice_si_ha_pasado_si_es_ahora_o_si_viene(
+    client, lucia, monkeypatch, horario_de_clase
+):
     from apps.horario import servicios as horario
 
     monkeypatch.setattr(horario, "ahora", lambda: un_lunes(10, 30))

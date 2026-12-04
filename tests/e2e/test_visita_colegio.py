@@ -258,7 +258,9 @@ def test_6_el_tutor_lo_permite_todo_de_un_toque(live_server, page, client, datos
 # --- 13 y 16 · «Tareas de hoy» con pictograma y el reloj de agujas --------------------------
 
 
-def test_13_y_16_tareas_de_hoy_con_pictograma_y_reloj_de_agujas(live_server, page, lucia):
+def test_13_y_16_tareas_de_hoy_con_pictograma_y_reloj_de_agujas(
+    live_server, page, lucia, horario_de_clase
+):
     ir(page, live_server, "horario:mi_horario")
     tareas = page.get_by_role("link", name="Tareas de hoy")
     expect(tareas).to_be_visible()
@@ -300,7 +302,7 @@ def test_19_buscar_estudiante_en_el_desplegable_del_comedor(live_server, page, c
 
 
 @pytest.mark.parametrize("tamano", [TABLETA, MOVIL], ids=["tableta", "movil"])
-def test_16_el_reloj_se_toca_y_se_ve_en_grande(live_server, page, lucia, tamano):
+def test_16_el_reloj_se_toca_y_se_ve_en_grande(live_server, page, lucia, tamano, horario_de_clase):
     page.set_viewport_size(tamano)
     ir(page, live_server, "horario:mi_horario")
     reloj = page.locator(".reloj-boton:visible").first

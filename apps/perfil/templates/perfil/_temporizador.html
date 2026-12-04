@@ -116,7 +116,8 @@
           data-temporizador-arco
         ></circle>
       </svg>
-      <span class="temporizador-radial-texto" data-temporizador-corto aria-hidden="true">{{ temp.texto_corto }}</span>
+      {# El número grande y «min» debajo: los dos caben dentro del círculo, que crece con la letra. #}
+      <span class="temporizador-radial-texto" aria-hidden="true"><span class="temporizador-radial-numero" data-temporizador-corto>{{ temp.minutos_restantes }}</span><span class="temporizador-radial-unidad">min</span></span>
     </div>
     {% elif temp.tipo == "numerico" %}
     <div class="temporizador-numerico" data-temporizador-reloj aria-label="Cuenta atrás en minutos y segundos">

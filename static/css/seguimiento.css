@@ -269,3 +269,48 @@
     max-height: 7.5rem;
   }
 }
+
+/* Decisión 0009: si el alumno rellena su horario, cuánto ha puesto y «Su horario». Los dos
+   botones, en una fila (con menos relleno a los lados): la tarjeta con avisos tiene que caber
+   entera sin desplazarse. */
+.seg-est__horario {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+  margin: 0;
+  font-size: var(--letra-xs);
+}
+.seg-est__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--separacion);
+}
+.seg-est__acciones .boton {
+  padding-inline: 0.75rem;
+}
+/* En el móvil, o si la tarjeta es estrecha (tres columnas con el menú lateral, en 1280×800), no
+   queda sitio para la línea del resumen: se sigue leyendo, y lo que ha puesto se ve al tocar
+   «Su horario». */
+.seg-est__cuerpo {
+  container: seg-est / inline-size;
+}
+@media (max-width: 47.99rem) {
+  .seg-est__horario {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container seg-est (max-width: 15rem) {
+  .seg-est__horario {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

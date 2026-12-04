@@ -26,7 +26,8 @@
       </label>
       {% endfor %}
       {# Al final de la lista paginada: si no cabe, pasa a la última pantalla (decisión 0008). #}
-      {% include "perfil/_permiso.html" %}
+      {# sin_permiso: los ajustes que solo cambia el tutor (AJUSTES_DEL_TUTOR, decisión 0009). #}
+      {% if not sin_permiso %}{% include "perfil/_permiso.html" %}{% endif %}
     </div>
   </div>
 </fieldset>
