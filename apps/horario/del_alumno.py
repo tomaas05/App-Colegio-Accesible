@@ -349,7 +349,7 @@ class Resumen:
     @property
     def texto(self):
         if not self.actividades:
-            return "Aún no ha puesto nada en su horario."
+            return "Aún no ha puesto nada."
         puestas = "1 actividad" if self.actividades == 1 else f"{self.actividades} actividades"
         if not self.minutos_libres:
             return f"{puestas}. Horario completo."

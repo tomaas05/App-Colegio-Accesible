@@ -39,7 +39,7 @@
           <img class="tarjeta__imagen" src="{{ b.imagen.url }}" alt="" width="96" height="96">
           <b class="tarjeta__nombre">{{ b.nombre }}</b>
           {# Las tareas del tutor, con su marca: pictograma de tareas y la palabra «Tarea». #}
-          {% if b.tipo == "tarea" %}<span class="mi-horario__marca"><img src="{% static 'img/pictogramas/tareas.png' %}" alt="" width="32" height="32"> Tarea</span>{% endif %}
+          {% if b.tipo == "tarea" %}<span class="mi-horario__marca"><img src="{% static 'img/pictogramas/tareas.png' %}" alt="" width="32" height="32"> <span class="mi-horario__marca-texto">Tarea</span></span>{% endif %}
           {% reloj b.inicio b.fin "tarjeta__reloj" ampliable=False %}
           {% if b.momento == "ahora" %}<span class="momento momento--ahora">Ahora</span>
           {% elif b == siguiente %}<span class="momento momento--despues">Después</span>

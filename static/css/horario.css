@@ -505,6 +505,28 @@
     justify-self: center;
   }
 }
+/* Móvil con letra grande (peor perfil en 360×640): la marca pasa debajo de la imagen, solo con
+   su pictograma, para que la tarjeta no tenga una fila más y quepa con las flechas. «Tarea» se
+   sigue leyendo. */
+@media (max-width: 47.99rem) {
+  html[data-letra-grande] .mi-horario .linea .tarjeta:has(.mi-horario__marca) .tarjeta__imagen {
+    grid-row: 1;
+  }
+  html[data-letra-grande] .mi-horario .linea .mi-horario__marca {
+    grid-column: 1;
+    grid-row: 2;
+    align-self: start;
+    justify-self: center;
+  }
+  html[data-letra-grande] .mi-horario .linea .mi-horario__marca-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 
 /* Paso 1 · Elegir la actividad: las tarjetas son las del plan B (agenda.css, .plan-b-est).
    Encima, «Desde las 09:30» y el buscador: en la misma fila si caben; si no, uno debajo del

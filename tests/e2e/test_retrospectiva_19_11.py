@@ -143,9 +143,11 @@ def test_plan_b_con_teclado(live_server, page, client, datos):
 
 @pytest.mark.parametrize("tamano", RESOLUCIONES)
 @pytest.mark.parametrize("estudiante", ESTUDIANTES, indirect=True)
-def test_mi_horario_de_hoy_dice_por_donde_vamos(live_server, page, estudiante, tamano, monkeypatch):
+def test_mi_horario_de_hoy_dice_por_donde_vamos(
+    live_server, page, estudiante, tamano, monkeypatch, horario_de_clase
+):
     """Un lunes a las 10:30: Matemáticas ya ha pasado, Educación física es ahora (con la
-    flecha) y la página se abre por ella."""
+    flecha) y la página se abre por ella. (Con el horario de la clase: decisión 0009.)"""
     from datetime import timedelta
 
     from apps.horario import servicios as horario

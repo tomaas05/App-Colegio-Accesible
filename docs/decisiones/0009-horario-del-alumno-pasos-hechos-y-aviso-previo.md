@@ -72,7 +72,9 @@ pequeña del navegador para borrar.
 4. Las que están fuera (9:00, 17:00) no salen en «Mi horario»: siguen en «Tareas de hoy».
 5. Las canceladas no ocupan.
 6. Cada tarea lleva su marca, «Tarea», con el pictograma de tareas: se distingue de lo que ha
-   puesto el alumno sin depender del color. Al tocarla, se abre la tarea.
+   puesto el alumno sin depender del color. Al tocarla, se abre la tarea. En el móvil con letra
+   grande la marca va debajo de la imagen y solo se ve el pictograma («Tarea» se sigue leyendo):
+   con una fila más, la tarjeta no cabía en 360×640 con el peor perfil.
 
 **Poner algo.** Al tocar un hueco:
 
@@ -115,6 +117,9 @@ para mirar: lo que ha puesto el alumno, las tareas y lo que falta por rellenar.
 
 - Lo ven su tutor y el profesional que le atiende, los mismos que ven el seguimiento.
 - Para cualquier otro alumno, 404.
+- En el móvil, o si la tarjeta es estrecha (tres columnas con el menú lateral, en 1280×800), la
+  línea del resumen no se ve (se sigue leyendo) para que la tarjeta del alumno quepa con sus
+  avisos; «Su horario» sí se ve. Sin nada puesto: «Aún no ha puesto nada.».
 
 **Permisos.**
 
