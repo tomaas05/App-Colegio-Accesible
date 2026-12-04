@@ -11,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda import servicios
+from apps.agenda import views as agenda_views
 from apps.perfil.models import (
     AlcanceAgenda,
     ContenidoBotones,
@@ -43,7 +44,7 @@ def datos_form(**cambios):
         "tamano_letra": TamanoLetra.GRANDE,
         "tamano_botones": TamanoBotones.GRANDE,
         "contenido_botones": ContenidoBotones.AMBOS,
-        "alcance_agenda": AlcanceAgenda.SEMANA,
+        "alcance_agenda": AlcanceAgenda.DIA,  # «La semana completa», solo con Mi semana activa
         "max_tarjetas": MaxTarjetas.SEIS,
         "usa_lector_pantalla": False,
     }
@@ -117,7 +118,9 @@ def test_pa3_modo_dia_muestra_todo_el_dia_sin_semana(client, datos, monkeypatch)
     ):
         assert nombre in html
     assert "Mi semana" not in html
-    # Si intenta abrir /agenda/semana/ en modo «día», vuelve a la vista del día.
+    # Si intenta abrir /agenda/semana/ en modo «día», vuelve a la vista del día. («Mi semana»
+    # está retirada de momento, decisión 0008: se enciende para probar que la regla sigue.)
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
     respuesta_semana = client.get(reverse("agenda:semana"))
     assert respuesta_semana.status_code == 302
     assert respuesta_semana["Location"] == reverse("agenda:dia")
@@ -125,14 +128,18 @@ def test_pa3_modo_dia_muestra_todo_el_dia_sin_semana(client, datos, monkeypatch)
 
 def test_pa3_modo_semana_muestra_el_dia_y_permite_ver_toda_la_semana(client, datos, monkeypatch):
     monkeypatch.setattr(servicios, "ahora", lambda: a_las(10, 35))
+    # «La semana completa» solo se ofrece con «Mi semana» activa (revisión del 01/12).
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
     client.force_login(Usuario.objects.get(username="tutor"))
     client.post(url_editar("A01"), datos_form(alcance_agenda=AlcanceAgenda.SEMANA))
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", False)
 
     lucia = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(lucia.usuario)
     html_dia = client.get(reverse("agenda:dia")).content.decode()
-    assert "Mi semana" in html_dia
+    assert "Mi semana" not in html_dia  # retirada de momento (decisión 0008)
 
+    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
     respuesta_semana = client.get(reverse("agenda:semana"))
     assert respuesta_semana.status_code == 200
     html_semana = respuesta_semana.content.decode()
@@ -205,14 +212,14 @@ def test_pa6_el_cambio_afecta_solo_a_ese_estudiante(client, datos, monkeypatch):
     assert "Lavarse las manos" in html_lucia
     assert "Preparar la mochila" not in html_lucia
 
-    # Hugo conserva los valores por defecto (semana, 6 tarjetas, imagen y texto).
+    # Hugo conserva los valores por defecto (semana, 3 tarjetas desde la decisión 0008, imagen
+    # y texto).
     assert hugo.perfil.alcance_agenda == AlcanceAgenda.SEMANA
-    assert hugo.perfil.max_tarjetas == 6
+    assert hugo.perfil.max_tarjetas == 3
     assert hugo.perfil.contenido_botones == ContenidoBotones.AMBOS
 
     client.force_login(hugo.usuario)
     html_hugo = client.get(reverse("agenda:dia")).content.decode()
     assert 'data-contenido-botones="ambos"' in html_hugo
-    assert 'data-max="6"' in html_hugo
+    assert 'data-max="3"' in html_hugo
     assert "Preparar la mochila" in html_hugo
-    assert "Mi semana" in html_hugo

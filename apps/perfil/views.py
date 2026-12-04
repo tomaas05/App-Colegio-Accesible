@@ -10,15 +10,32 @@ from functools import wraps
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Q
+from django.db import models
+from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.agenda.acceso import estudiante_requerido
+from apps.comun.buscar import filtrar
 from apps.usuarios.models import Estudiante, Rol
 
 from .forms import PerfilVisualForm
-from .models import Perfil
+from .models import CATEGORIAS_PERFIL, Perfil, alcances_disponibles
+
+# Lo que pregunta «Mi pantalla» al estudiante en cada campo de una categoría con varios
+# (temporizador). En las de un solo campo, la pregunta es el nombre de la categoría.
+PREGUNTAS = {
+    "tipo_temporizador": "Cómo se ve el tiempo",
+    "temporizador_visible": "Ver el tiempo al abrir una tarea",
+    "puede_ocultar_temporizador": "Poder esconder el tiempo",
+    "aviso_5_min": "Aviso cuando quedan 5 minutos",
+    "aviso_1_min": "Aviso cuando queda 1 minuto",
+    "sonidos_activos": "Sonidos de aviso",
+    "baja_sobrecarga_sensorial": "Sin sonidos de aviso",
+    "usa_lector_pantalla": "Uso un lector de pantalla",
+}
 
 
 def tutor_requerido(vista):
@@ -53,12 +70,9 @@ def elegir_estudiante(request):
     texto = (request.GET.get("q") or "").strip()[:80]
     estudiantes = _mis_estudiantes(request.user)
     total = estudiantes.count()
-    if texto:
-        estudiantes = estudiantes.filter(
-            Q(usuario__first_name__icontains=texto)
-            | Q(usuario__last_name__icontains=texto)
-            | Q(codigo_estudiante__icontains=texto)
-        )
+    estudiantes = filtrar(
+        estudiantes, texto, ["usuario__first_name", "usuario__last_name", "codigo_estudiante"]
+    )
     return render(
         request,
         "perfil/estudiantes.html",
@@ -102,6 +116,104 @@ def editar_perfil(request, codigo):
             "estudiante": estudiante,
             "perfil": perfil,
             "form": form,
+            "permitidas": form["puede_cambiar"].value() or [],
             "estudiantes": _mis_estudiantes(request.user),
         },
     )
+
+
+# --- Visita al colegio (decisión 0008, HU-04-05): el estudiante cambia su propia pantalla ---
+
+
+def _elecciones(campo):
+    """Las opciones que se ofrecen de un campo: «La semana completa», solo con «Mi semana»."""
+    if campo == "alcance_agenda":
+        return alcances_disponibles()
+    return Perfil._meta.get_field(campo).choices
+
+
+def _opciones(perfil, campo):
+    """[(valor, texto, elegida)] de un campo del perfil: sus opciones o Sí / No."""
+    modelo = Perfil._meta.get_field(campo)
+    actual = perfil.alcance_efectivo if campo == "alcance_agenda" else getattr(perfil, campo)
+    if isinstance(modelo, models.BooleanField):
+        return [("1", "Sí", actual is True), ("0", "No", actual is False)]
+    return [(str(valor), texto, valor == actual) for valor, texto in _elecciones(campo)]
+
+
+def _valor(campo, texto):
+    """El valor del campo a partir de lo enviado; ValueError si no es una de sus opciones."""
+    modelo = Perfil._meta.get_field(campo)
+    if isinstance(modelo, models.BooleanField):
+        if texto not in ("1", "0"):
+            raise ValueError(texto)
+        return texto == "1"
+    for valor, _ in _elecciones(campo):
+        if str(valor) == texto:
+            return valor
+    raise ValueError(texto)
+
+
+@estudiante_requerido
+@require_http_methods(["GET", "POST"])
+def mi_pantalla(request):
+    """El estudiante cambia cómo ve la pantalla, solo en lo que su tutor le permite.
+
+    Primero las categorías permitidas y, al tocar una, sus opciones, cada una pintada como
+    quedaría. Tocar una opción la guarda al momento (sin «Guardar»): la pantalla se vuelve a
+    pintar ya con el cambio. En el servidor se comprueba que la categoría está permitida y que
+    el valor es una de sus opciones; si no, no se cambia nada.
+    """
+    perfil, _ = Perfil.objects.get_or_create(estudiante=request.estudiante)
+    permitidas = perfil.categorias_permitidas()
+    if not permitidas:
+        raise PermissionDenied("Tu tutor no te ha dejado cambiar tu pantalla.")
+    clave = request.POST.get("categoria") or request.GET.get("categoria") or ""
+    if clave and clave not in permitidas:
+        raise PermissionDenied("Esto lo cambia tu tutor.")
+
+    if request.method == "POST":
+        campo = request.POST.get("campo", "")
+        if not clave or campo not in CATEGORIAS_PERFIL[clave][1]:
+            raise PermissionDenied("Esto lo cambia tu tutor.")
+        try:
+            valor = _valor(campo, request.POST.get("valor", ""))
+        except ValueError:
+            return HttpResponseBadRequest("Esa opción no existe.")
+        setattr(perfil, campo, valor)
+        perfil.save(update_fields=[campo])
+        elegida = next((texto for _, texto, si in _opciones(perfil, campo) if si), "")
+        messages.success(request, f"Hecho: {elegida}.")
+        return redirect(f"{reverse('perfil:mi_pantalla')}?categoria={clave}")
+
+    if clave:
+        nombre, campos = CATEGORIAS_PERFIL[clave]
+        grupos = [
+            {
+                "campo": campo,
+                "pregunta": PREGUNTAS.get(campo, nombre) if len(campos) > 1 else nombre,
+                "opciones": _opciones(perfil, campo),
+            }
+            for campo in campos
+        ]
+        contexto = {"clave": clave, "nombre": nombre, "grupos": grupos}
+    else:
+        contexto = {
+            "categorias": [
+                {
+                    "clave": c,
+                    "nombre": CATEGORIAS_PERFIL[c][0],
+                    "actual": next(
+                        (
+                            texto
+                            for _, texto, elegida in _opciones(perfil, CATEGORIAS_PERFIL[c][1][0])
+                            if elegida
+                        ),
+                        "",
+                    ),
+                }
+                for c in permitidas
+            ]
+        }
+    contexto["perfil"] = perfil
+    return render(request, "perfil/mi_pantalla.html", contexto)

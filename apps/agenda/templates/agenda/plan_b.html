@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static %}
 
 {% block titulo %}Puedes hacer esto · Despega{% endblock %}
@@ -9,7 +9,7 @@
 {# sustituye a la tarea en la agenda, a la misma hora, y se vuelve a «Tareas de hoy».     #}
 {# Sin desplazamiento: las que no caben pasan a otra pantalla con «Anterior / Siguiente». #}
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
-{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver.html" with url=atras texto="Tareas" etiqueta="Volver a las tareas sin elegir" only %}{% endblock %}
+{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver_picto.html" with url=atras texto="Tareas" picto="tareas" etiqueta="Tareas, volver sin elegir" only %}{% endblock %}
 {% block h1 %}Puedes hacer esto{% endblock %}
 
 {% block contenido %}

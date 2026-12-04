@@ -107,7 +107,7 @@ def crear_estudiante(
 ):
     """Estudiante con su código, su avatar, su clase y su forma de entrar.
 
-    `imagenes`: las 3 ImagenAcceso elegidas, si entra con imágenes.
+    `imagenes`: las 2 ImagenAcceso elegidas, si entra con imágenes.
     `contrasena`: su contraseña de texto, si entra con contraseña.
     El perfil lo crea la señal de apps/perfil; aquí se rellena el método de acceso.
     """

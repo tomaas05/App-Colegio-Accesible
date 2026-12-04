@@ -8,6 +8,10 @@
  *     que lleva la pantalla del estudiante.
  *  3. Nada se guarda hasta pulsar «Guardar». Si hay cambios sin guardar se dice en el pie y,
  *     al intentar salir de la pantalla, se pregunta qué hacer.
+ *  4. Visita al colegio (decisión 0008): qué puede cambiar el propio estudiante. El candado de
+ *     cada categoría cambia al marcar su casilla, y «Permitir todo» / «No permitir nada» las
+ *     marcan todas sin enviar (sin JavaScript, envían y guardan). Las muestras de tema y de
+ *     colores se pintan con lo que se va eligiendo.
  */
 (function () {
   "use strict";
@@ -20,6 +24,7 @@
   var atras = form.querySelector("[data-perfil-atras]");
   var pendiente = form.querySelector("[data-perfil-pendiente]");
   var dialogo = document.getElementById("perfil-salir");
+  var filaPermisos = form.querySelector("[data-perfil-permisos]");
   var abierta = null; // botón de la categoría abierta, para devolverle el foco
 
   // Campo del formulario → atributo de la tarjeta.
@@ -45,6 +50,21 @@
     Object.keys(ATRIBUTOS).forEach(function (nombre) {
       var campo = elegido(nombre);
       if (campo) tarjeta.dataset[ATRIBUTOS[nombre]] = campo.value;
+    });
+    // 4. Candados de las categorías y muestras de tema y de colores.
+    form.querySelectorAll("[data-permiso-de]").forEach(function (marca) {
+      var casilla = form.querySelector('input[name="puede_cambiar"][value="' + marca.dataset.permisoDe + '"]');
+      var puede = Boolean(casilla && casilla.checked);
+      marca.querySelector("[data-permiso-si]").hidden = !puede;
+      marca.querySelector("[data-permiso-no]").hidden = puede;
+    });
+    var tema = elegido("tema");
+    var paleta = elegido("paleta");
+    form.querySelectorAll("[data-muestra-tema]").forEach(function (muestra) {
+      if (paleta) muestra.dataset.paleta = paleta.value;
+    });
+    form.querySelectorAll("[data-muestra-paleta]").forEach(function (muestra) {
+      if (tema) muestra.dataset.tema = tema.value;
     });
     form.querySelectorAll("[data-valor-de]").forEach(function (destino) {
       var nombre = destino.dataset.valorDe;
@@ -79,10 +99,27 @@
     avisar();
   });
 
+  if (filaPermisos) {
+    filaPermisos.addEventListener("click", function (evento) {
+      var boton = evento.target.closest("[data-permisos]");
+      if (!boton) return;
+      evento.preventDefault();
+      var todos = boton.dataset.permisos === "todos";
+      form.querySelectorAll('input[name="puede_cambiar"]').forEach(function (casilla) {
+        casilla.checked = todos;
+      });
+      pintar();
+      avisar();
+      // En el móvil, plegado ocupa él solo la pantalla: se cierra para volver a la lista.
+      if (!window.matchMedia("(min-width: 48rem)").matches) filaPermisos.open = false;
+    });
+  }
+
   // 1. Categorías y opciones.
   function mostrar(clave, foco) {
     inicio.hidden = Boolean(clave);
     atras.hidden = !clave;
+    if (filaPermisos) filaPermisos.hidden = Boolean(clave);
     paneles.forEach(function (panel) {
       panel.hidden = panel.dataset.panel !== clave;
     });

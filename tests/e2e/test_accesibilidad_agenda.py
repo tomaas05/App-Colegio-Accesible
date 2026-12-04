@@ -87,7 +87,7 @@ def test_confirmar_terminar_en_ventana_con_teclado(live_server, page, lucia, mon
 
     page.get_by_role("link", name="Terminar").focus()
     page.keyboard.press("Enter")
-    dialogo = page.get_by_role("dialog", name="¿Has terminado?")
+    dialogo = page.get_by_role("dialog", name="Regar las plantas")  # decisión 0008
     assert dialogo.is_visible()
     sin_errores_axe(page)
 

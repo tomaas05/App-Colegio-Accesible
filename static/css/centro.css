@@ -229,22 +229,136 @@ a.centro__tarjeta[href]:hover {
   background: var(--blanco);
 }
 
-/* B61: cada compañero es un botón grande con la forma de las losetas. */
-.comedor__form {
+/* B61 (visita al colegio, decisión 0008): cada compañero es una tarjeta con su avatar, su
+   nombre y dos botones grandes con pictograma, «Come» y «No come». Los anchos van en em:
+   crecen con la letra del perfil, así que con letra grande caben menos por página
+   (paginar.js) y nada se sale de la tarjeta. */
+.comedor__companeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+  gap: var(--separacion);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comedor__companero {
   display: flex;
-  flex: 1;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.5em;
+  background: var(--menta);
+  border: 3px solid var(--petroleo);
+  border-radius: 1.25rem;
+}
+.comedor__companero > .comedor__marca {
+  align-self: flex-start;
+}
+.comedor__quien {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+.comedor__avatar {
+  flex: none;
+  width: 2.25em;
+  height: 2.25em;
+  object-fit: contain;
+  background: #ffffff; /* los avatares están hechos para fondo blanco */
+  border: 2px solid var(--petroleo);
+  border-radius: 50%;
+}
+/* El nombre no se parte por la mitad: si no cabe, pasa entero a la línea de abajo. */
+.comedor__nombre {
+  min-width: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--petroleo);
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+.comedor__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--separacion);
   margin: 0;
 }
-button.comedor__companero {
-  width: 100%;
+.comedor__boton {
+  display: flex;
+  flex: 1 1 5.5em;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em 0.4em;
+  min-height: var(--toque);
+  padding: 0.3em 0.5em;
   font: inherit;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--petroleo);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-boton);
+  cursor: pointer;
 }
-.comedor__companero:has(.comedor__marca--come) {
-  border-width: 4px;
+.comedor__boton:hover {
+  background: var(--menta-hover);
+}
+.comedor__picto {
+  flex: none;
+  width: calc(var(--toque) * 0.6);
+  height: calc(var(--toque) * 0.6);
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 0.4rem;
+}
+/* Perfil «solo texto» (HU-04-02): sin el pictograma. */
+html[data-contenido-botones="texto"] .comedor__picto {
+  display: none;
+}
+/* El marcado: borde grueso, fondo y ✓ (no solo el color). «Come», en verde oscuro con letra
+   blanca; «No come», con el borde discontinuo y el fondo de error, como la marca de siempre. */
+.comedor__boton[aria-pressed="true"] {
+  border-width: 0.3rem;
+}
+.comedor__boton--come[aria-pressed="true"] {
+  color: var(--blanco);
+  background: var(--verde-oscuro);
   border-color: var(--verde-oscuro);
 }
-.comedor__companero:has(.comedor__marca--no-come) {
+.comedor__boton--no-come[aria-pressed="true"] {
+  color: var(--error);
+  background: var(--error-fondo);
   border-style: dashed;
+  border-color: var(--error);
+}
+/* El ✓ es un SVG (máscara), no un glifo: en Android un glifo puede salir como un cuadro. No
+   es un ::before del botón, que el perfil «solo texto» quita (tokens.css). */
+.comedor__check {
+  display: none;
+}
+.comedor__boton[aria-pressed="true"] .comedor__check {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: max(1.75rem, 1em);
+  height: max(1.75rem, 1em);
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 50%;
+}
+.comedor__boton[aria-pressed="true"] .comedor__check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--petroleo);
+  -webkit-mask: center / 70% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  mask: center / 70% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
 }
 
 /* Pie: el recuento a la izquierda y «Clase terminada» a la derecha. */
@@ -268,17 +382,10 @@ button.comedor__companero {
 .comedor__faltan {
   font-weight: 400;
 }
-.comedor__marca,
-.comedor__estado {
-  white-space: nowrap;
-}
 
-/* En el móvil caben más compañeros por página: losetas algo más bajas, «○» sin el texto
-   «Sin marcar» a la vista y el total del centro solo en la pantalla de las clases (B60). */
+/* En el móvil: «○» sin el texto «Sin marcar» a la vista y el total del centro solo en la
+   pantalla de las clases (B60). */
 @media (max-width: 30rem) {
-  .comedor__companeros {
-    --lado: min(12rem, 40vw, 17dvh);
-  }
   /* El recuento y «Clase terminada» en la misma fila, debajo del paginador. */
   .comedor__pie {
     column-gap: 0.5rem;
@@ -322,6 +429,37 @@ button.comedor__companero {
   border-style: dashed;
   border-color: var(--petroleo);
   opacity: 1;
+}
+
+/* Letra grande en una pantalla estrecha (decisión 0008): «Come» y «No come» se quedan con su
+   pictograma (la palabra se sigue leyendo; con el perfil «solo texto», se ve) para que los
+   dos quepan en una fila, y cada clase es una fila con su dibujo pequeño al lado. */
+@media (max-width: 30rem) {
+  html[data-letra-grande]:not([data-contenido-botones="texto"]) .comedor__boton-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-letra-grande]:not([data-contenido-botones="texto"]) .comedor__boton {
+    flex-basis: calc(var(--toque) * 1.2);
+  }
+  html[data-letra-grande] .comedor__clases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-letra-grande] .comedor__clases .loseta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  html[data-letra-grande] .comedor__clases :is(.loseta__imagen, .loseta__dibujo) {
+    flex: none;
+    width: 2.25em;
+    font-size: 1em;
+  }
 }
 
 /* --- HU-05-01 · Reprografía (tutor y administrador, B66) --- */

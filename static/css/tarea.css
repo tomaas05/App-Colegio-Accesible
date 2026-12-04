@@ -411,10 +411,11 @@
 .planificadas__filtros .admin__filtros {
   margin-top: 0.5rem;
 }
-/* Dos campos y «Ver»: el botón en su columna justa (antes se partía en «V / er»). */
+/* Buscar, dos campos y «Ver»: el botón en su columna justa (antes se partía en «V / er»).
+   Buscar se lleva más ancho (visita al colegio, decisión 0008). */
 @media (min-width: 48rem) {
   .planificadas__filtros .admin__filtros {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto;
   }
 }
 .planificadas {

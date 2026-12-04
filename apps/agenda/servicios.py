@@ -210,6 +210,18 @@ class TareaDelDia:
         return ETIQUETAS_ESTADO[self.estado]
 
     @property
+    def es_ahora(self):
+        """En marcha, o pendiente en su hora: la tarea de ahora."""
+        return self._etiqueta == ETIQUETAS_ESTADO[EstadoEjecucion.EN_CURSO]
+
+    @property
+    def lleva_etiqueta(self):
+        """Visita al colegio (decisión 0008): menos texto. «Pendiente» no se dice (es lo normal)
+        y «Ahora» va como texto llano, no en una píldora que parece un botón; el resto de estados
+        (hecha, vencida, cancelada, no se ha podido, se acabó el tiempo) sí llevan su etiqueta."""
+        return not self.es_ahora and self.estado != EstadoEjecucion.PENDIENTE
+
+    @property
     def simbolo(self):
         return self._etiqueta[0]
 

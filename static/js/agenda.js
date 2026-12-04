@@ -173,14 +173,21 @@
     if (!esDeUnPaso(evento)) {
       return;
     }
-    var destino =
-      document.querySelector("[data-paso] button") ||
-      document.querySelector('[data-confirmar="confirmar-fin"]') ||
-      document.getElementById("pasos");
-    if (destino && destino !== document.activeElement) {
-      destino.focus();
-      bloqueadoHasta = Date.now() + ESPERA_MS;
-    }
+    // Después de que paginar.js reparta los pasos nuevos (en este mismo evento y, si cambia
+    // el tamaño, en el fotograma siguiente). Si no, el foco podía ir a un botón cuya página
+    // se ocultaba un instante y se perdía (pasaba a veces, también en main).
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        var destino =
+          document.querySelector("[data-paso] button") ||
+          document.querySelector('[data-confirmar="confirmar-fin"]') ||
+          document.getElementById("pasos");
+        if (destino && destino !== document.activeElement) {
+          destino.focus();
+          bloqueadoHasta = Date.now() + ESPERA_MS;
+        }
+      });
+    });
   });
 
   // Intro mantenido se repite solo: la repetición nunca cuenta como otra pulsación. Si no,
@@ -253,8 +260,11 @@
     var nodoAudio = cajaTiempo.querySelector("[data-temporizador-audio]");
     var nodoAgotado = cajaTiempo.querySelector("[data-temporizador-agotado]");
     var botonSeguir = cajaTiempo.querySelector("[data-seguir-tarea]");
-    var aviso5 = cajaTiempo.dataset.aviso5 !== "false";
-    var aviso1 = cajaTiempo.dataset.aviso1 !== "false";
+    // Con getAttribute: «data-aviso-5» no pasa a dataset.aviso5 (un guion seguido de un número
+    // no se convierte), así que antes los dos avisos salían siempre, los quitara o no el tutor
+    // (revisión del 01/12).
+    var aviso5 = cajaTiempo.getAttribute("data-aviso-5") !== "false";
+    var aviso1 = cajaTiempo.getAttribute("data-aviso-1") !== "false";
     var sonidoActivo = cajaTiempo.dataset.sonidoActivo === "true";
     var ultimoUmbralSonado = 0;
     var enTiempoExtra = false;
@@ -317,7 +327,9 @@
       if (nodoAviso) {
         var umbral = 0;
         var textoUmbral = "";
-        if (quedan > 0 && quedan <= 60 && (aviso1 || aviso5)) {
+        // El de 1 minuto solo si el tutor lo ha dejado puesto: si solo está el de 5, sigue el de
+        // 5 hasta el final, sin volver a sonar (revisión del 01/12).
+        if (quedan > 0 && quedan <= 60 && aviso1) {
           umbral = 1;
           textoUmbral = "¡Queda 1 minuto!";
         } else if (quedan > 0 && quedan <= 300 && aviso5) {
@@ -392,10 +404,21 @@
     var flecha = document.createElement("span");
     flecha.className = "linea__flecha";
     flecha.setAttribute("aria-hidden", "true");
-    flecha.innerHTML = '<span class="linea__flecha-texto">Ahora</span>';
+    // Visita al colegio (decisión 0008): la palabra «Ahora» y la hora de ahora, que ya no está
+    // en la barra de estas pantallas. Toda la flecha es decorativa (aria-hidden).
+    flecha.innerHTML =
+      '<span class="linea__flecha-texto">Ahora <span class="linea__flecha-hora"></span></span>';
+    var hora = flecha.querySelector(".linea__flecha-hora");
+    function enTexto(minutosDelDia) {
+      var m = Math.floor(minutosDelDia) % (24 * 60);
+      var h = Math.floor(m / 60);
+      var min = m % 60;
+      return (h < 10 ? "0" : "") + h + ":" + (min < 10 ? "0" : "") + min;
+    }
 
     function colocar() {
       var ahora = minutosDelReloj() + desfase;
+      hora.textContent = enTexto(ahora);
       var items = Array.prototype.filter.call(linea.children, function (li) {
         return li.dataset.inicio && li.dataset.fin;
       });

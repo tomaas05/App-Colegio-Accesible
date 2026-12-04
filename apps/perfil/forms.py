@@ -3,16 +3,28 @@
 from django import forms
 
 from .models import (
+    CATEGORIAS_PERFIL,
     AlcanceAgenda,
     ContenidoBotones,
-    CreacionTareas,
     MaxTarjetas,
+    MuestraHora,
     Perfil,
     TipoTemporizador,
+    alcances_disponibles,
 )
 
 
 class PerfilVisualForm(forms.ModelForm):
+    # Visita al colegio (decisión 0008, HU-04-05): qué categorías puede cambiar el propio
+    # estudiante. Una casilla en cada categoría; «Permitir todo» y «No permitir nada»
+    # (name="permisos", value="todos" o "ninguno") las marcan o desmarcan todas.
+    puede_cambiar = forms.MultipleChoiceField(
+        label="Qué puede cambiar el estudiante",
+        choices=[(clave, nombre) for clave, (nombre, _) in CATEGORIAS_PERFIL.items()],
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+    )
+
     class Meta:
         model = Perfil
         fields = [
@@ -24,6 +36,7 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones",
             "alcance_agenda",
             "max_tarjetas",
+            "muestra_hora",
             "tipo_temporizador",
             "temporizador_visible",
             "puede_ocultar_temporizador",
@@ -31,8 +44,8 @@ class PerfilVisualForm(forms.ModelForm):
             "aviso_1_min",
             "sonidos_activos",
             "baja_sobrecarga_sensorial",
-            "creacion_tareas",
             "usa_lector_pantalla",
+            "puede_cambiar",
         ]
         widgets = {
             "tema": forms.RadioSelect,
@@ -43,9 +56,18 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones": forms.RadioSelect,
             "alcance_agenda": forms.RadioSelect,
             "max_tarjetas": forms.RadioSelect,
+            "muestra_hora": forms.RadioSelect,
             "tipo_temporizador": forms.RadioSelect,
-            "creacion_tareas": forms.RadioSelect,
         }
+
+    def clean_puede_cambiar(self):
+        permisos = self.data.get("permisos")
+        if permisos == "todos":
+            return list(CATEGORIAS_PERFIL)
+        if permisos == "ninguno":
+            return []
+        elegidas = set(self.cleaned_data.get("puede_cambiar") or [])
+        return [clave for clave in CATEGORIAS_PERFIL if clave in elegidas]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -53,10 +75,15 @@ class PerfilVisualForm(forms.ModelForm):
             "contenido_botones",
             "alcance_agenda",
             "max_tarjetas",
+            "muestra_hora",
             "tipo_temporizador",
-            "creacion_tareas",
         ):
             self.fields[campo].required = False
+        # «La semana completa» solo si «Mi semana» está activa; si no, quien la tenía ve
+        # elegido «Todo el día», que es lo que ve (revisión del 01/12).
+        self.fields["alcance_agenda"].choices = alcances_disponibles()
+        if self.instance and self.instance.pk:
+            self.initial["alcance_agenda"] = self.instance.alcance_efectivo
 
     def clean_contenido_botones(self):
         valor = self.cleaned_data.get("contenido_botones")
@@ -80,7 +107,15 @@ class PerfilVisualForm(forms.ModelForm):
             return valor
         if self.instance and self.instance.pk and self.instance.max_tarjetas:
             return self.instance.max_tarjetas
-        return MaxTarjetas.SEIS
+        return MaxTarjetas.TRES
+
+    def clean_muestra_hora(self):
+        valor = self.cleaned_data.get("muestra_hora")
+        if valor:
+            return valor
+        if self.instance and self.instance.pk and self.instance.muestra_hora:
+            return self.instance.muestra_hora
+        return MuestraHora.RELOJ
 
     def clean_tipo_temporizador(self):
         valor = self.cleaned_data.get("tipo_temporizador")
@@ -89,14 +124,6 @@ class PerfilVisualForm(forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.tipo_temporizador:
             return self.instance.tipo_temporizador
         return TipoTemporizador.LINEAL
-
-    def clean_creacion_tareas(self):
-        valor = self.cleaned_data.get("creacion_tareas")
-        if valor:
-            return valor
-        if self.instance and self.instance.pk:
-            return self.instance.creacion_tareas
-        return CreacionTareas.NINGUNA
 
     def clean_temporizador_visible(self):
         if (

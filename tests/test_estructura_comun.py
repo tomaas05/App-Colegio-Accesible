@@ -119,22 +119,32 @@ def test_el_boton_menu_dice_que_controla_y_si_esta_abierto(client, datos):
 # --- El estudiante: sin panel lateral y con «Salir» a la vista ----------------------
 
 
-@pytest.mark.parametrize("nombre_url", ["agenda:dia", "horario:mi_horario"])
-def test_el_estudiante_no_tiene_lateral_y_si_barra_de_titulo(client, datos, nombre_url):
-    """Sin la barra del adulto ni panel lateral, pero con su barra de título: dónde está, la
-    fecha de hoy, su nombre y la hora (revisión con la profesora)."""
-    html = pagina(client, "est-a01", reverse(nombre_url))
+def test_el_estudiante_no_tiene_lateral_y_su_inicio_lleva_la_barra_completa(client, datos):
+    """Sin la barra del adulto ni panel lateral. Su inicio (la semana) lleva la barra de
+    título completa: dónde está, la fecha de hoy, su nombre y la hora (decisión 0008)."""
+    html = pagina(client, "est-a01", reverse("horario:inicio"))
     assert lateral(html) == "" and "data-menu" not in html and 'class="cabecera"' not in html
     barra = re.search(r'<header class="barra">.*?</header>', html, re.S).group(0)
     assert "<h1" in barra and "barra__fecha" in barra and "Lucía" in barra and "data-reloj" in barra
 
 
-def test_el_estudiante_tiene_salir_en_su_agenda(client, datos):
-    html = pagina(client, "est-a01", reverse("agenda:dia"))
+@pytest.mark.parametrize("nombre_url", ["agenda:dia", "horario:mi_horario"])
+def test_las_demas_pantallas_del_estudiante_llevan_la_barra_sencilla(client, datos, nombre_url):
+    """Visita al colegio (decisión 0008): fuera del inicio, sin fecha, nombre ni hora (les
+    confundía); solo volver, con su pictograma, y el título."""
+    html = pagina(client, "est-a01", reverse(nombre_url))
+    barra = re.search(r'<header class="barra barra--sencilla">.*?</header>', html, re.S).group(0)
+    assert "<h1" in barra and "volver-picto" in barra
+    assert "barra__fecha" not in barra and "data-reloj" not in barra and "Lucía" not in barra
+
+
+def test_el_estudiante_tiene_salir_en_su_inicio(client, datos):
+    html = pagina(client, "est-a01", reverse("horario:inicio"))
     fila = re.search(r'<header class="barra">.*?</header>', html, re.S).group(0)
     assert f'method="post" action="{reverse("usuarios:salir")}"' in fila
-    # «Salir» lleva delante su icono SVG (acta del 19/11): el texto sigue siendo el nombre.
+    # «Salir» lleva delante su pictograma: el texto sigue siendo el nombre.
     assert " Salir</button>" in fila and fila.index("Salir</button>") < fila.index("<h1")
+    assert "pictogramas/salir.png" in fila
 
 
 def test_sin_sesion_no_hay_lateral_ni_salir(client, db):

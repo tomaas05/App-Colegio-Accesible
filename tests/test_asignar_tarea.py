@@ -1,4 +1,4 @@
-from datetime import date, time
+from datetime import date, time, timedelta
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -142,7 +142,7 @@ class AsignacionTareaTests(TestCase):
         """Una fecha de fin de vigencia anterior a la fecha de inicio no se guarda."""
         self.client.force_login(self.tutor_user)
         hoy = date.today()
-        ayer = hoy.replace(day=hoy.day - 1) if hoy.day > 1 else hoy
+        ayer = hoy - timedelta(days=1)  # antes, el día 1 de cada mes «ayer» salía igual que hoy
 
         response = self.client.post(
             reverse("tareas:asignar_tarea"),

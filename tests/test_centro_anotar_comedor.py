@@ -60,9 +60,10 @@ def url_clase(clase):
 
 
 def tocar(client, codigo, clase=None, data=None, **extra):
+    """Toca «Come» (o lo que diga `data`: {"come": "0"} es «No come»)."""
     clase = clase or est(codigo).clase
     url = reverse("centro:comedor_marcar", args=[clase.pk, codigo])
-    return client.post(url, data or {}, **extra)
+    return client.post(url, {"come": "1"} if data is None else data, **extra)
 
 
 def terminar(client, clase):
@@ -96,7 +97,8 @@ def test_pa1_veo_los_companeros_de_una_clase_con_su_avatar(entra):
         e = est(codigo)
         assert e.usuario.first_name in pagina
         assert e.avatar.url in pagina
-    assert pagina.count("Sin marcar") == 6
+    # Visita al colegio (decisión 0008): dos botones por compañero, ninguno pulsado aún.
+    assert pagina.count('aria-pressed="false"') == 12 and 'aria-pressed="true"' not in pagina
     assert "Daniela" not in pagina
 
 
@@ -123,17 +125,38 @@ def test_pa1_se_llega_desde_la_tarea_comedor_ya_empezada(entra, hugo):
 # --- PA2: marco si cada compañero come o no come ----------------------------------------
 
 
-def test_pa2_un_toque_marca_que_come_y_otro_que_no(entra, hugo):
+def test_pa2_come_y_no_come_dejan_su_marca(entra, hugo):
     lucia = est("A01")
 
     assert tocar(entra, "A01").status_code == 302
     assert AsistenciaComedor.objects.get(fecha=HOY, estudiante=lucia).come is True
-    tocar(entra, "A01")
+    tocar(entra, "A01", data={"come": "0"})
     marca = AsistenciaComedor.objects.get(fecha=HOY, estudiante=lucia)
     assert marca.come is False and marca.anotada_por == hugo.usuario
 
     pagina = html(entra.get(url_clase(ptval(1))))
-    assert "No come" in pagina and "Marcados 1 de 6" in pagina
+    assert 'comedor__boton--no-come" aria-pressed="true"' in pagina
+    assert pagina.count('aria-pressed="true"') == 1 and "Marcados 1 de 6" in pagina
+
+
+def test_pa2_cada_companero_lleva_come_y_no_come_con_su_pictograma(entra):
+    """Visita al colegio (decisión 0008): dos botones grandes en vez de un toque en ciclo.
+    El nombre accesible empieza por lo que se ve y dice de quién es (WCAG 2.5.3)."""
+    pagina = html(entra.get(url_clase(ptval(1))))
+    marcar = reverse("centro:comedor_marcar", args=[ptval(1).pk, "A01"])
+    lucia = pagina[pagina.index(f'action="{marcar}"') :]
+    lucia = lucia[: lucia.index("</form>")]
+    assert 'name="come" value="1"' in lucia and 'name="come" value="0"' in lucia
+    assert "pictogramas/comer.png" in lucia and "pictogramas/no-comer.png" in lucia
+    assert 'Come<span class="visualmente-oculto"> Lucía</span>' in lucia
+    assert 'No come<span class="visualmente-oculto"> Lucía</span>' in lucia
+    assert 'hx-swap="none"' in lucia  # los botones no se sustituyen: el foco se queda
+
+
+def test_pa2_sin_come_ni_no_come_no_se_marca(entra):
+    assert tocar(entra, "A01", data={}).status_code == 400
+    assert tocar(entra, "A01", data={"come": "2"}).status_code == 400
+    assert not AsistenciaComedor.objects.exists()
 
 
 def test_pa2_con_htmx_solo_cambia_la_marca_y_el_recuento(entra):
@@ -141,9 +164,10 @@ def test_pa2_con_htmx_solo_cambia_la_marca_y_el_recuento(entra):
 
     assert respuesta.status_code == 200
     pagina = html(respuesta)
-    for destino in ("comedor-cuenta", "comedor-acciones", "mensajes", "marca-A02-siguiente"):
+    for destino in ("comedor-cuenta", "comedor-acciones", "mensajes", "marca-A02"):
         assert f'id="{destino}"' in pagina  # lo que cambia hx-select-oob
-    assert 'id="marca-A02"' in pagina and 'comedor__marca--come" id="marca-A02"' in pagina
+    # El estado que centro.js pasa a aria-pressed.
+    assert '<span id="marca-A02" data-come="1" hidden></span>' in pagina
     assert "Mateo: come." in pagina  # lo que oye el lector de pantalla
     assert 'Marcados 1 de 6<span class="comedor__solo-ancho"> · Comen hoy: 1' in pagina
 
@@ -158,17 +182,6 @@ def test_pa2_el_total_del_centro_cuenta_los_que_comen(entra, hugo):
 
 
 # --- PA3: puedo corregir una marca mientras la clase no esté terminada -------------------
-
-
-def test_pa2_los_toques_recorren_el_ciclo(entra):
-    """Sin marcar → Come → No come → Come, con lo que envía cada vez la pantalla."""
-    vistos = []
-    for _ in range(3):
-        pagina = html(entra.get(url_clase(ptval(1))))
-        valor = pagina.split('id="marca-A05-siguiente" value="')[1][0]
-        tocar(entra, "A05", data={"come": valor})
-        vistos.append(AsistenciaComedor.objects.get(fecha=HOY, estudiante=est("A05")).come)
-    assert vistos == [True, False, True]
 
 
 def test_pa2_el_mismo_toque_dos_veces_no_lo_deshace(entra):
@@ -192,7 +205,7 @@ def test_pa2_si_hay_dos_con_el_mismo_nombre_se_distinguen(entra):
 
 def test_pa3_corrijo_una_marca(entra, hugo):
     comedor.marcar(hugo, est("A03"), False)
-    tocar(entra, "A03")
+    tocar(entra, "A03", data={"come": "1"})
 
     assert AsistenciaComedor.objects.get(fecha=HOY, estudiante=est("A03")).come is True
 

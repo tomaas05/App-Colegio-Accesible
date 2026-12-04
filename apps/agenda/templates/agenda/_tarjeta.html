@@ -1,14 +1,22 @@
+{% load reloj %}
 {# Una tarea en la línea de tiempo de la agenda (boceto B06: .tarjeta). Recibe: t y, si  #}
 {# se puede abrir, enlace. inicio: la página de la línea de tiempo empieza en esta tarea. #}
 {# Una cancelada (HU-03-05) se ve tachada y no se abre: no hay nada que hacer en ella, y  #}
 {# así no gasta una parada del barrido.                                                   #}
 {# data-inicio/fin: la flecha «Ahora» avanza por la línea según la hora (agenda.js).      #}
+{# Visita al colegio (decisión 0008): la hora es un reloj de agujas con la franja         #}
+{# resaltada; «Ahora» y «Después» van como texto llano (no parecen botones) y «Pendiente» #}
+{# no se dice. Los demás estados (hecha, vencida…) siguen con su etiqueta y su sello.     #}
 <li{% if t.destacada %} class="linea__ahora"{% endif %}{% if inicio %} data-pag-inicio{% endif %} data-inicio="{{ t.inicio|time:'H:i' }}" data-fin="{{ t.fin|time:'H:i' }}">
   {% if enlace and t.estado != 'cancelada' %}<a class="tarjeta{% if t.destacada %} tarjeta--ahora{% endif %}{% if t.estado == 'hecha' %} tarjeta--hecha{% elif t.estado == 'vencida' or t.estado == 'no_realizable' %} tarjeta--no-hecha{% endif %}" href="{{ enlace }}"{% if t.destacada %} aria-current="true"{% endif %}>{% else %}<div class="tarjeta{% if t.destacada %} tarjeta--ahora{% endif %}{% if t.estado == 'hecha' %} tarjeta--hecha{% elif t.estado == 'vencida' or t.estado == 'no_realizable' %} tarjeta--no-hecha{% endif %}{% if t.estado == 'cancelada' %} tarjeta--cancelada{% endif %}">{% endif %}
-    <span class="tarjeta__hora">De {{ t.inicio|time:"H:i" }} a {{ t.fin|time:"H:i" }}</span>
     <img class="tarjeta__imagen" src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
     <span class="tarjeta__nombre">{{ t.tarea.nombre }}{% if t.es_plan_b %} (plan B){% endif %}</span>
-    <span class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</span>
+    {# Dentro del enlace de la tarjeta no se amplía (un botón dentro de un enlace no vale): se #}
+    {# amplía dentro de la tarea.                                                              #}
+    {% reloj t.inicio t.fin "tarjeta__reloj" ampliable=False %}
+    {% if t.lleva_etiqueta %}<span class="chip chip--{{ t.estado }}"><span aria-hidden="true">{{ t.simbolo }}</span> {{ t.etiqueta }}</span>
+    {% elif t.es_ahora %}<span class="momento momento--ahora">Ahora</span>
+    {% elif agenda and t == agenda.siguiente %}<span class="momento momento--despues">Después</span>{% endif %}
     {# Retrospectiva del 19/11: hecha y no hecha se distinguen de un vistazo. Sello en la   #}
     {# esquina (✓ o ✕, forma y no solo color) además de la etiqueta, que es lo que se lee.  #}
     {% if t.estado == 'hecha' %}<span class="tarjeta__sello tarjeta__sello--hecha" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span>

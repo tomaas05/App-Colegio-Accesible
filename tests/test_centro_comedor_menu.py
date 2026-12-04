@@ -181,10 +181,23 @@ def test_pa1_un_dia_que_ya_ha_pasado_no_se_asigna(client, admin, lucia):
     lunes = MIERCOLES - timedelta(days=2)
     with pytest.raises(servicios.ErrorDeCentro, match="ya ha pasado"):
         servicios.asignar_comedor(lunes, lucia, time(13), time(14), admin)
-    # Y en la pantalla, ese día ni se ofrece.
+    # Y en la pantalla, ese día ni se ofrece. Si el lunes es del mes anterior (el miércoles es
+    # día 1 o 2), ese mes ya ha pasado y solo se consulta: se dice por qué no se ha guardado.
     respuesta = asignar_comedor(client, lunes, lucia)
     assert respuesta.status_code == 400
-    assert "Elige un día de la lista." in html(respuesta)
+    if lunes.month == MIERCOLES.month:
+        assert "Elige un día de la lista." in html(respuesta)
+    else:
+        assert "No se ha guardado: ese mes ya ha pasado." in html(respuesta)
+
+
+def test_pa1_en_un_mes_que_ya_ha_pasado_se_dice_por_que_no_se_guarda(client, admin, lucia):
+    """Antes respondía 400 sin ningún aviso: el formulario de un mes pasado no se enseña."""
+    dia_del_mes_pasado = MES - timedelta(days=3)
+    respuesta = asignar_comedor(client, dia_del_mes_pasado, lucia)
+    assert respuesta.status_code == 400
+    assert "No se ha guardado: ese mes ya ha pasado." in html(respuesta)
+    assert not ComedorDelDia.objects.exists()
 
 
 def test_pa1_no_se_guarda_si_choca_con_otra_tarea(client, admin, lucia):

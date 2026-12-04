@@ -23,6 +23,9 @@
   <p class="seg__resumen"><span aria-hidden="true">✓</span> Hoy nadie ha tenido que dejar una tarea.</p>
   {% endif %}
   <p class="seg__hora"><span>A las {{ ahora|time:"H:i" }}</span> <a class="boton boton--aux" href="{% url 'seguimiento:hoy' %}">Actualizar<span class="visualmente-oculto"> el seguimiento</span></a></p>
+  {# Buscar (decisión 0008): plegado y en esta misma fila, para que la tarjeta más alta (con #}
+  {# su aviso) siga cabiendo entera en el móvil.                                           #}
+  {% if hay_estudiantes %}{% url 'seguimiento:hoy' as sin_buscar %}{% include "_buscador.html" with url=sin_buscar texto=texto etiqueta="Buscar estudiante" ayuda="Nombre, apellidos, código o clase" cuantos=estados|length plegado=True only %}{% endif %}
 </div>
 
 <div class="encaja">
@@ -67,6 +70,8 @@
     {% endwith %}
     {% endfor %}
   </ul>
+  {% elif texto %}
+  <p class="seg__vacio">Ningún estudiante coincide con «{{ texto }}».</p>
   {% else %}
   <p class="seg__vacio">{% if es_tutor %}Todavía no tienes estudiantes. El administrador los vincula contigo en «Vínculos».{% else %}Todavía no atiendes a ningún estudiante. Elígelos en <a href="{% url 'usuarios:mis_estudiantes' %}">Mis estudiantes</a>.{% endif %}</p>
   {% endif %}

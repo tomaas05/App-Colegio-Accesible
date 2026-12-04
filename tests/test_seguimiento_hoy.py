@@ -190,9 +190,10 @@ def test_pa4_el_profesional_ve_a_los_que_atiende_y_solo_consulta(client, lucia, 
 
     html = como(client, "profesional").get(URL).content.decode()
     assert "Plan B sugerido: «Escuchar música»" in html
-    # Nada que enviar en la pantalla: solo el «Salir» del panel lateral.
+    # Nada que cambie algo: solo el buscador (GET, decisión 0008) y, fuera, «Salir».
     principal = html.split('id="contenido"', 1)[1]
-    assert "<form" not in principal and 'method="post"' not in principal
+    assert principal.count("<form") == principal.count('method="get" role="search"') == 1
+    assert 'method="post"' not in principal
     # «Ver su día» abre su agenda en modo consulta.
     ver = reverse("usuarios:agenda_estudiante", args=["A01"])
     assert f'href="{ver}"' in html

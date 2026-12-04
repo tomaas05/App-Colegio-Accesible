@@ -1,0 +1,71 @@
+{% extends "base_estudiante.html" %}
+{% load static reloj %}
+
+{% block titulo %}{% if clave %}{{ nombre }} · {% endif %}Mi pantalla · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/perfil.css' %}">{% endblock %}
+
+{# Visita al colegio (decisión 0008, HU-04-05): el estudiante cambia cómo ve la pantalla, solo  #}
+{# en lo que su tutor le permite. Primero las categorías; al tocar una, sus opciones, cada una #}
+{# pintada como quedaría. Tocar una opción la guarda al momento: la pantalla vuelve ya con el  #}
+{# cambio y dice «Hecho». La elegida lleva borde grueso, fondo y ✓ (no solo el color).         #}
+{# Los nombres van siempre en la letra del alumno; cada tamaño se enseña con una muestra «Aa». #}
+{% block pantalla %}pantalla--ancha mi-pantalla{% endblock %}
+{% block volver %}{% if clave %}{% url 'perfil:mi_pantalla' as atras %}{% include "_volver_picto.html" with url=atras texto="Mi pantalla" picto="mi-pantalla" etiqueta="Mi pantalla, volver a las categorías" only %}{% else %}{% url 'horario:inicio' as atras %}{% include "_volver_picto.html" with url=atras texto="Inicio" picto="semana" etiqueta="Inicio, volver a la semana" only %}{% endif %}{% endblock %}
+{% block h1 %}{% if clave %}{{ nombre }}{% else %}Mi pantalla{% endif %}{% endblock %}
+
+{% block contenido %}
+{% if messages %}
+<div class="mensajes-ok" role="status">{% for mensaje in messages %}<p><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> {{ mensaje }}</p>{% endfor %}</div>
+{% endif %}
+
+{% if not clave %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="categorias-alumno" sentido="antes" only %}
+  <div class="encaja encaja--centro">
+    <ul class="mi-pantalla__categorias" id="categorias-alumno" aria-labelledby="titulo" data-paginar>
+      {% for c in categorias %}
+      <li><a class="mi-pantalla__categoria" href="?categoria={{ c.clave }}"><b>{{ c.nombre }}</b><span>{{ c.actual }}</span></a></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_flecha.html" with de="categorias-alumno" sentido="despues" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="categorias-alumno"></p>
+{% else %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="grupos-alumno" sentido="antes" only %}
+  <div class="encaja encaja--centro">
+    <div class="mi-pantalla__grupos" id="grupos-alumno" data-paginar data-pag-variable data-items=".mi-pantalla__opcion-hueco">
+      {% for g in grupos %}
+      <section class="mi-pantalla__grupo" aria-labelledby="pregunta-{{ g.campo }}">
+        {% if grupos|length > 1 %}<h2 class="mi-pantalla__pregunta" id="pregunta-{{ g.campo }}">{{ g.pregunta }}</h2>{% else %}<h2 class="visualmente-oculto" id="pregunta-{{ g.campo }}">{{ g.pregunta }}</h2>{% endif %}
+        <form method="post" class="mi-pantalla__opciones">
+          {% csrf_token %}
+          <input type="hidden" name="categoria" value="{{ clave }}">
+          <input type="hidden" name="campo" value="{{ g.campo }}">
+          {% for valor, texto, elegida in g.opciones %}
+          <div class="mi-pantalla__opcion-hueco">
+            <button type="submit" name="valor" value="{{ valor }}" class="mi-pantalla__opcion{% if elegida %} mi-pantalla__opcion--elegida{% endif %}" aria-pressed="{% if elegida %}true{% else %}false{% endif %}">
+              {% if elegida %}<span class="icono-boton mi-pantalla__marca" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span>{% endif %}
+              <span{% if g.campo == "tipo_letra" %} class="opcion__fuente" data-fuente="{{ valor }}"{% endif %}>{{ texto }}</span>
+              {# El nombre, en la letra del alumno (que lo pueda leer); la muestra, en su tamaño. #}
+              {% if g.campo == "tamano_letra" %}<span class="muestra-letra" data-letra="{{ valor }}" aria-hidden="true">Aa</span>
+              {% elif g.campo == "tamano_botones" %}<span class="muestra-tam-boton" data-botones="{{ valor }}" aria-hidden="true">Botón</span>
+              {% elif g.campo == "tema" %}<span class="muestra-color" data-tema="{{ valor }}" data-paleta="{{ perfil.paleta }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
+              {% elif g.campo == "paleta" %}<span class="muestra-color" data-paleta="{{ valor }}" data-tema="{{ perfil.tema }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
+              {% elif g.campo == "muestra_hora" and valor != "ninguno" %}<span class="muestra-hora" aria-hidden="true">{% reloj_muestra valor %}</span>
+              {% elif g.campo == "contenido_botones" %}<span class="muestra-boton muestra-boton--{{ valor }}" aria-hidden="true"></span>
+              {% elif g.campo == "tipo_temporizador" %}<span class="muestra-temp muestra-temp--{{ valor }}" aria-hidden="true">{% if valor == "lineal" %}<span class="muestra-temp__relleno"></span>{% elif valor == "radial" %}<svg viewBox="0 0 88 88" focusable="false"><circle class="muestra-temp__fondo" cx="44" cy="44" r="36"></circle><circle class="muestra-temp__arco" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="85"></circle></svg>{% endif %}</span>{% endif %}
+            </button>
+          </div>
+          {% endfor %}
+        </form>
+      </section>
+      {% endfor %}
+    </div>
+  </div>
+  {% include "_flecha.html" with de="grupos-alumno" sentido="despues" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="grupos-alumno"></p>
+{% endif %}
+{% endblock %}

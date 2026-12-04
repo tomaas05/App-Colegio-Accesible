@@ -14,6 +14,9 @@ En la reunión de noviembre de 2026 la profesora revisó los bocetos y pidió:
    partida en filas; si no caben, en pantallas distintas y no en filas distintas. Un solo paso por
    pantalla. Nada de otras tareas dentro de una tarea («siguiente tarea: …»).
 3. **Barra de título en todas las pantallas:** dónde estoy, la fecha de hoy y quién soy.
+   *Cambia en la visita del 30/11 (decisión 0008):* en las pantallas del estudiante, la barra
+   completa solo está en el inicio (la semana). En las demás, un botón grande de volver con su
+   pictograma y el título.
 4. **Adultos:** sin desplazamiento. En lugar de «Perfil visual», «Alumnos»: al pulsar uno se abre su
    perfil visual, por categorías (letra, colores…) y en tarjetas, con dos pasos como mucho. Sin
    tarjeta de vista previa aparte: los cambios se ven en la propia tarjeta de configuración y se
@@ -91,3 +94,7 @@ escolar.
 - **Ampliación (19/11, decisión 0007):** se añaden 393×659 (iPhone 15 con las barras de Safari) y
   412×780 (Android con las barras de Chrome), y el peor perfil del estudiante (letra 32, botones 80,
   alto contraste). Las comprobaciones comunes están en `tests/e2e/ayudas.py` (`revisar`).
+- **Visita al colegio (30/11, decisión 0008):**
+  - el peor perfil pasa a botones de 88;
+  - en las pantallas del estudiante se pasa con flechas a los lados de la lista (`_flecha.html`),
+    y `ir_a` también las pulsa.

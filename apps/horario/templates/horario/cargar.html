@@ -100,6 +100,7 @@
         {% for franja in franjas %}<option value="{{ franja.pk }}"{% if franja.pk == elegido.franja %} selected{% endif %}>{{ franja.hora_inicio|time:"H:i" }} – {{ franja.hora_fin|time:"H:i" }}</option>{% endfor %}
       </select>
     </div>
+    {% include "_filtrar.html" with para="asignatura" etiqueta="Buscar asignatura" ayuda="Asignatura o taller" only %}
     <div class="campo">
       <label for="asignatura">Asignatura o taller</label>
       <select id="asignatura" name="asignatura" required>

@@ -233,6 +233,19 @@ class FiltroPlanificadasForm(forms.Form):
     más (RF3.5.2). Sin día se ven las series y solo se puede cambiar la serie entera.
     """
 
+    # Visita al colegio (decisión 0008): un buscador en todas las listas de los adultos.
+    q = forms.CharField(
+        label="Buscar",
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "type": "search",
+                "maxlength": 80,
+                "autocomplete": "off",
+                "placeholder": "Tarea o estudiante",
+            }
+        ),
+    )
     estudiante = forms.ModelChoiceField(
         queryset=Estudiante.objects.none(), required=False, empty_label="Todos los estudiantes"
     )

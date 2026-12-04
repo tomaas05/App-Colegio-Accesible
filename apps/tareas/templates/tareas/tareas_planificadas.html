@@ -17,8 +17,9 @@
 {# Filtros: se aplican al pulsar «Ver» (nada cambia solo al elegir, WCAG 3.2.2). #}
 {# En el móvil van plegados; al abrirlos ocupan el sitio de la lista.             #}
 <details class="plegable plegable--solo planificadas__filtros" data-abrir-ancho>
-  <summary>{% if estudiante %}{{ estudiante.usuario.get_full_name }}{% else %}Todos los estudiantes{% endif %} · {% if fecha %}{{ fecha_texto|capfirst }}{% else %}Todos los días{% endif %}</summary>
+  <summary>{% if texto %}«{{ texto }}» · {% endif %}{% if estudiante %}{{ estudiante.usuario.get_full_name }}{% else %}Todos los estudiantes{% endif %} · {% if fecha %}{{ fecha_texto|capfirst }}{% else %}Todos los días{% endif %}</summary>
   <form method="get" class="admin__filtros" role="search" aria-label="Filtrar las tareas planificadas">
+    <div class="campo">{{ filtro.q.label_tag }}{{ filtro.q }}</div>
     <div class="campo">{{ filtro.estudiante.label_tag }}{{ filtro.estudiante }}</div>
     <div class="campo">{{ filtro.fecha.label_tag }}{{ filtro.fecha }}</div>
     <button class="boton boton--aux" type="submit">Ver</button>
@@ -46,6 +47,7 @@
       {% else %}
       {# Un formulario por tarjeta: el alcance elegido va a «Modificar» y a «Cancelar». #}
       <form class="planificada__acciones" method="get">
+        <input type="hidden" name="f_q" value="{{ texto }}">
         <input type="hidden" name="f_estudiante" value="{{ estudiante.pk|default:'' }}">
         <input type="hidden" name="f_fecha" value="{{ fecha|date:'Y-m-d' }}">
         {% if fecha %}

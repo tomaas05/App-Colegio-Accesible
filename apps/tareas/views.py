@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.comun import pictogramas
+from apps.comun.buscar import filtrar
 from apps.comun.models import TipoAviso, avisar
 from apps.horario.servicios import choca_con_horario_escolar
 from apps.usuarios.models import Rol
@@ -60,8 +61,8 @@ def catalogo_tareas(request):
     tareas = Tarea.objects.annotate(
         n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True)
     ).order_by("-id")
-    if texto:
-        tareas = tareas.filter(Q(nombre__icontains=texto) | Q(descripcion__icontains=texto))
+    # Visita al colegio (decisión 0008): sin tildes y con varias palabras, como en todas.
+    tareas = filtrar(tareas, texto, ["nombre", "descripcion"])
     if ambito:
         tareas = tareas.filter(ambito=ambito)
     return render(
@@ -237,7 +238,7 @@ def _alcance_de(request):
 def _filtros_de(request):
     return {
         clave: request.GET.get(clave) or request.POST.get(clave) or ""
-        for clave in ("f_estudiante", "f_fecha")
+        for clave in ("f_q", "f_estudiante", "f_fecha")
     }
 
 
@@ -281,9 +282,11 @@ def tareas_planificadas(request):
     hoy = timezone.localdate()
     filtro = FiltroPlanificadasForm(request.GET or None, usuario=request.user, hoy=hoy)
     estudiante = fecha = None
+    texto = ""
     if filtro.is_valid():
         estudiante = filtro.cleaned_data["estudiante"]
         fecha = filtro.cleaned_data["fecha"]
+        texto = filtro.cleaned_data["q"][:80]
 
     asignaciones = (
         planificacion.que_puede_cambiar(request.user)
@@ -298,6 +301,11 @@ def tareas_planificadas(request):
 
     if estudiante:
         asignaciones = asignaciones.filter(estudiante=estudiante)
+    asignaciones = filtrar(
+        asignaciones,
+        texto,
+        ["tarea__nombre", "estudiante__usuario__first_name", "estudiante__usuario__last_name"],
+    )
 
     filas = []
     marcables = set()
@@ -325,6 +333,7 @@ def tareas_planificadas(request):
             "fecha": fecha,
             "fecha_texto": planificacion.fecha_en_texto(fecha) if fecha else "",
             "estudiante": estudiante,
+            "texto": texto,
             "filtros_url": request.GET.urlencode(),
             "marcables": marcables,
         },
@@ -745,10 +754,7 @@ def plan_b(request, tarea_id):
     planes = list(tarea.planes_b.select_related("alternativa").order_by("orden", "pk"))
     numero_de = {p.alternativa_id: i for i, p in enumerate(planes, start=1)}
     biblioteca = Tarea.objects.exclude(pk=tarea.pk).order_by("nombre")
-    if texto_buscar:
-        biblioteca = biblioteca.filter(
-            Q(nombre__icontains=texto_buscar) | Q(descripcion__icontains=texto_buscar)
-        )
+    biblioteca = filtrar(biblioteca, texto_buscar, ["nombre", "descripcion"])
     tarjetas = [(t, numero_de.get(t.pk)) for t in biblioteca]
     foco = request.GET.get("foco", "")
     return render(

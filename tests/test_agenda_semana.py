@@ -30,6 +30,15 @@ def a_las(hora, minuto=0, dia=HOY):
 
 
 @pytest.fixture(autouse=True)
+def semana_activa(monkeypatch):
+    """Decisión 0008: «Mi semana» se ha retirado de momento (SEMANA_ACTIVA = False), pero su
+    código se queda. Estas pruebas la encienden para que siga funcionando cuando vuelva."""
+    from apps.agenda import views
+
+    monkeypatch.setattr(views, "SEMANA_ACTIVA", True)
+
+
+@pytest.fixture(autouse=True)
 def hora(monkeypatch):
     monkeypatch.setattr(servicios, "ahora", lambda: a_las(8))
 
@@ -202,16 +211,26 @@ def test_el_horario_de_clase_no_se_puede_cambiar(client, lucia):
     """PA5: solo para ver: ni formularios ni se acepta un POST."""
     url = reverse("horario:mi_horario")
     html = client.get(url, {"dia": 1}).content.decode()
-    # El único formulario es «Salir» (es su pantalla de inicio, retrospectiva del 19/11).
+    # Ningún formulario: «Salir» está en el inicio (visita al colegio, decisión 0008).
     principal = html.split("<main", 1)[1]
-    assert principal.count("<form") == 1 and 'class="salir-est"' in principal
+    assert principal.count("<form") == 0
     assert Franja.objects.exists() and lucia.clase.horario.exists()
     assert client.post(url, {"dia": 1}).status_code == 405
 
 
-def test_la_agenda_lleva_a_mi_semana(client, lucia):
+def test_la_agenda_ya_no_lleva_a_mi_semana(client, lucia):
+    """Decisión 0008: tenía demasiada información para los niños; se retira de momento."""
     html = client.get(reverse("agenda:dia")).content.decode()
-    assert f'href="{reverse("agenda:semana")}"' in html and "Mi semana" in html
+    assert reverse("agenda:semana") not in html and "Mi semana" not in html
+
+
+def test_retirada_sus_direcciones_llevan_al_inicio(client, lucia, monkeypatch):
+    from apps.agenda import views
+
+    monkeypatch.setattr(views, "SEMANA_ACTIVA", False)
+    for direccion in (reverse("agenda:semana"), otro_dia(HOY)):
+        respuesta = client.get(direccion)
+        assert respuesta.status_code == 302 and respuesta["Location"] == reverse("horario:inicio")
 
 
 def test_un_adulto_no_abre_mi_semana(client, datos):

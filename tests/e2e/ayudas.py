@@ -1,7 +1,8 @@
 """Ayudas comunes de las pruebas en navegador.
 
 Sin desplazamiento (decisión 0005): lo que no cabe está en otra pantalla de la misma página
-y se llega con «Anterior / Siguiente», como haría una persona.
+y se llega con «Anterior / Siguiente» o con las flechas de los lados (decisión 0008), como
+haría una persona.
 
 Encuadre (decisión 0007): `revisar` comprueba en una sola llamada axe, que no hay
 desplazamiento, que nada se sale de la pantalla ni de su caja, que ningún botón tapa a otro,
@@ -23,7 +24,7 @@ RESOLUCIONES = {
 }
 MOVILES = ["movil-360", "iphone-15-safari", "android-chrome"]
 ETIQUETAS_WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
-# El peor perfil de los datos de prueba: Sofía (letra 32, botones 80, alto contraste).
+# El peor perfil de los datos de prueba: Sofía (letra 32, botones 88, alto contraste).
 PEOR_PERFIL = "A03"
 
 
@@ -113,8 +114,11 @@ _ENCUADRE = """({letra}) => {
   }
   // Objetivos de 48 px o más (los enlaces dentro de un párrafo están exentos, WCAG 2.5.8).
   const OBJETIVOS = 'a[href], button, summary, select, input:not([type=hidden]), textarea';
+  // Con una ventana modal abierta, lo de detrás no se puede tocar (es inerte): solo cuenta lo
+  // de dentro de la ventana.
+  const modal = document.querySelector('dialog:modal');
   // Dos objetivos no se solapan (uno taparía al otro: no se podría pulsar).
-  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS));
+  const objetivos = vistos.filter((e) => e.matches(OBJETIVOS) && (!modal || modal.contains(e)));
   for (let i = 0; i < objetivos.length; i++)
     for (let j = i + 1; j < objetivos.length; j++) {
       const a = objetivos[i], b = objetivos[j];
@@ -138,7 +142,13 @@ _ENCUADRE = """({letra}) => {
     const base = parseFloat(raiz.getPropertyValue('--tamano-base')) * parseFloat(raiz.fontSize);
     for (const el of vistos) {
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
-      const fs = parseFloat(getComputedStyle(el).fontSize);
+      // Las muestras de «Mi pantalla» y del perfil enseñan otro tamaño a propósito (y son
+      // decorativas): la de la letra y la de la hora.
+      if (el.closest('.muestra-letra, .muestra-hora')) continue;
+      let fs = parseFloat(getComputedStyle(el).fontSize);
+      // Dentro de un dibujo SVG (los números del reloj) la letra crece o encoge con el
+      // dibujo: se mide la que se ve de verdad.
+      if (el instanceof SVGGraphicsElement) fs *= el.getScreenCTM().a;
       if (fs < base * 0.79)
         fallos.push(`letra de ${fs.toFixed(1)} px (perfil ${base} px): ` + nombre(el));
     }
@@ -191,5 +201,11 @@ def ir_a(page, selector, intentos=30):
             return
         donde = page.evaluate(_DONDE, selector)
         assert donde, f"{selector} no está en ninguna lista paginada y no se ve"
-        page.click(f"[data-paginador='{donde['id']}'] [data-pag='{donde['paso']}']")
+        # El paginador del pie o, en las pantallas del estudiante, las flechas de los lados
+        # (decisión 0008): el que se vea.
+        lista, paso = donde["id"], donde["paso"]
+        page.locator(
+            f"[data-paginador='{lista}'] [data-pag='{paso}'], "
+            f"[data-pag-de='{lista}'][data-pag='{paso}']"
+        ).filter(visible=True).first.click()
     assert page.locator(selector).first.is_visible(), selector

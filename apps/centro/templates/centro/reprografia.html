@@ -14,6 +14,7 @@
 {% block contenido %}
 {% include "usuarios/_mensajes.html" %}
 <h2 class="centro__titulo" id="trabajos-titulo">Trabajos de hoy en adelante</h2>
+{% if hay_trabajos %}{% url 'centro:reprografia' as sin_buscar %}{% include "_buscador.html" with url=sin_buscar texto=texto etiqueta="Buscar trabajo" ayuda="Estudiante, clase, trabajo o aula" cuantos=filas|length plegado=True only %}{% endif %}
 {% if filas %}
 <div class="encaja centro__caja">
   <ol class="centro__dias" id="trabajos" aria-labelledby="trabajos-titulo" data-paginar data-pag-variable data-estado="Trabajos {desde} a {hasta} de {de}">
@@ -31,6 +32,8 @@
   </ol>
 </div>
 {% include "_paginador.html" with de="trabajos" que="Más trabajos" anterior="Antes" siguiente="Después" only %}
+{% elif texto %}
+<p class="admin__nota">Ningún trabajo coincide con «{{ texto }}».</p>
 {% else %}
 <p class="admin__nota">Todavía no hay trabajos de reprografía de hoy en adelante.</p>
 {% endif %}

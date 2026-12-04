@@ -212,21 +212,17 @@
   padding: 0;
   list-style: none;
 }
-/* Rejilla de las 12 imágenes: 4 columnas en vertical y 6 en horizontal. Con JavaScript la
-   pantalla no se desplaza y las filas se reparten el alto que queda: caben las 12 y «Entrar». */
+/* Rejilla de las 6 imágenes (visita al colegio, decisión 0008: antes eran 12): 3 × 2, con
+   las imágenes grandes. Con JavaScript la pantalla no se desplaza y las dos filas se
+   reparten el alto que queda: caben las 6 y «Entrar». */
 .losetas--acceso {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--separacion);
   margin: 0;
-}
-@media (min-aspect-ratio: 1/1) {
-  .losetas--acceso {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-  }
 }
 .losetas--acceso .loseta__imagen {
   width: 100%;
-  max-width: 5rem;
+  max-width: 8rem;
 }
 /* Galería de avatares (crear y editar cuenta): losetas pequeñas, tantas como quepan. */
 .losetas--avatares {
@@ -247,9 +243,9 @@
 .losetas--avatares .loseta__nombre {
   font-size: var(--letra-xs);
 }
-/* Dentro de un bloque de formulario (crear cuenta), siempre 4 columnas. */
+/* Dentro de un bloque de formulario (crear cuenta), también 3 columnas. */
 .parte .losetas--acceso {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .js .rejilla-acceso {
   display: flex;
@@ -401,9 +397,17 @@
   outline: var(--foco-grosor) solid var(--focus);
   outline-offset: var(--foco-separacion);
 }
-.loseta--marcar:has(input:disabled) {
-  cursor: not-allowed;
-  opacity: 0.55;
+/* Visita al colegio (decisión 0008): al principio las 6 imágenes van un poco en gris y, al
+   elegir una, toma su color (además del borde grueso, el fondo y el ✓: no solo el color).
+   Antes era al revés (con 3 elegidas, las demás se apagaban) y parecía que no se podían
+   tocar. El nombre de cada imagen no cambia de color: sigue a 4,5:1. */
+.losetas--acceso .loseta--marcar .loseta__imagen {
+  filter: grayscale(0.85);
+  opacity: 0.8;
+}
+.losetas--acceso .loseta--marcar:has(input:checked) .loseta__imagen {
+  filter: none;
+  opacity: 1;
 }
 
 .quien {
@@ -472,6 +476,10 @@
 .contador {
   font-weight: 700;
   text-align: center;
+}
+/* «Ya están las 2» al tocar una tercera imagen (entrar del estudiante, decisión 0008). */
+.contador--aviso {
+  color: var(--error);
 }
 .aviso-vacio {
   font-size: var(--letra-m);

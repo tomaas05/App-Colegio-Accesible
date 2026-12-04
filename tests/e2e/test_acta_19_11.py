@@ -45,7 +45,9 @@ def letra_del_perfil(page):
     )
 
 
-# --- a · Mi horario: con letra y botones al máximo, la barra, la fecha y los días crecen ---
+# --- a · Con letra y botones al máximo, la barra, la fecha y los días crecen -------------
+# Visita al colegio (decisión 0008): la barra con la fecha y los días están ahora en el
+# inicio (la semana); «Mi horario» es de un día y su título es el día.
 
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
@@ -53,15 +55,18 @@ def test_a_mi_horario_crece_con_la_letra_del_perfil(live_server, page, client, d
     sofia = Estudiante.objects.get(codigo_estudiante=PEOR_PERFIL)
     con_sesion(page, live_server, client, sofia.usuario)
     tamano(page, nombre)
-    page.goto(live_server.url + reverse("horario:mi_horario"))
+    page.goto(live_server.url + reverse("horario:inicio"))
     base = letra_del_perfil(page)
     assert base == 32
     assert caja(page.locator("#titulo"))["letra"] >= base
     fecha = page.locator(".barra__fecha time span:visible").first
     assert caja(fecha)["letra"] >= base * 0.8
-    dia = page.locator(".mi-horario__dia .dia-forma").first
+    dia = page.locator(".semana-inicio__dia .dia-forma").first
     assert caja(dia)["letra"] >= base * 0.8
-    assert caja(page.locator(".mi-horario__dia").first)["alto"] >= 79.5  # botones de 80
+    assert caja(page.locator(".semana-inicio__dia").first)["alto"] >= 87.5  # botones de 88
+    revisar(page, letra=True)
+    page.goto(live_server.url + reverse("horario:mi_horario"))
+    assert caja(page.locator("#titulo"))["letra"] >= base
     revisar(page, letra=True)
 
 
@@ -81,7 +86,7 @@ def test_b_la_pildora_pendiente_no_se_parte(live_server, page, client, datos, no
 
 
 @pytest.mark.parametrize("codigo", ["A01", PEOR_PERFIL])  # Lucía (24/64) y Sofía (32/80)
-@pytest.mark.parametrize("panel", ["tamano_botones", "temporizador"])
+@pytest.mark.parametrize("panel", ["tamano_botones", "temporizador", "hora"])
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
 def test_b_d_el_perfil_visual_se_queda_en_su_tarjeta(
     live_server, page, client, datos, nombre, panel, codigo
@@ -140,7 +145,10 @@ def test_f_las_tarjetas_de_alumnos_aprovechan_el_ancho(live_server, page, client
     revisar(page)
 
 
-# --- g · Agenda en el móvil con letra grande: «Salir» con SVG y el pie en su sitio ---
+# --- g · En el móvil con letra grande: «Salir» con su dibujo y el volver en su sitio ---
+# Visita al colegio (decisión 0008): «Salir» está en el inicio, con el pictograma de ARASAAC
+# (al principio era el glifo «⏻», que en Android salía como un cuadro vacío). En las demás
+# pantallas, un botón de volver con pictograma; «Mi semana» se ha retirado.
 
 
 @pytest.mark.parametrize("nombre", ["movil-360", "iphone-15-safari", "android-chrome"])
@@ -151,17 +159,22 @@ def test_g_agenda_con_letra_grande_en_el_movil(
     sofia = Estudiante.objects.get(codigo_estudiante=PEOR_PERFIL)
     con_sesion(page, live_server, client, sofia.usuario)
     tamano(page, nombre)
-    page.goto(live_server.url + reverse("agenda:dia"))
+    ancho = RESOLUCIONES[nombre][0]
+    page.goto(live_server.url + reverse("horario:inicio"))
     salir = page.get_by_role("button", name="Salir", exact=True)
-    assert salir.locator("svg.icono").count() == 1  # un dibujo, no un glifo que falte
+    assert salir.locator("img.volver-picto__img").count() == 1  # un dibujo, no un glifo
     antes = salir.evaluate("b => getComputedStyle(b, '::before').content")
     assert antes in ("none", "normal")  # ni «⏻» ni otro glifo en ::before
-    for boton in [salir, page.get_by_role("link", name="Mi semana")]:
-        b = caja(boton)
-        assert b["alto"] >= 79.5 and b["right"] <= RESOLUCIONES[nombre][0]
-    semana = caja(page.get_by_role("link", name="Mi semana"))
-    horario = caja(page.get_by_role("link", name="Mi horario de clase"))
-    assert abs(semana["top"] - horario["top"]) < 1, "«Mi semana» y «Mi horario» en la misma fila"
+    b = caja(salir)
+    assert b["alto"] >= 87.5 and b["right"] <= ancho
+    revisar(page, letra=True)
+
+    page.goto(live_server.url + reverse("agenda:dia"))
+    volver = page.get_by_role("link", name="Mi horario")
+    b = caja(volver)
+    assert b["alto"] >= 87.5 and b["right"] <= ancho
+    assert volver.locator("img.volver-picto__img").is_visible()
+    assert page.get_by_role("link", name="Mi semana").count() == 0
     revisar(page, letra=True)
 
 

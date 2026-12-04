@@ -257,6 +257,69 @@ main:focus {
   border: 2px solid var(--petroleo);
   border-radius: 1.25rem;
 }
+/* Barra sencilla del estudiante (base_estudiante.html, decisión 0008): sin caja, sin fecha,
+   nombre ni hora; solo el botón de volver con su pictograma y el título. */
+.barra--sencilla {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+.barra--sencilla .barra__titulo h1 {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.3em;
+}
+/* Volver con pictograma (_volver_picto.html): el dibujo de ARASAAC, la flecha y la palabra. */
+.volver-picto {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2rem 0.9rem 0.2rem 0.4rem;
+}
+.volver-picto__img {
+  flex: none;
+  width: max(2.25rem, calc(var(--toque) - 0.75rem));
+  height: max(2.25rem, calc(var(--toque) - 0.75rem));
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 0.5rem;
+}
+.volver-picto .icono-boton {
+  display: inline-flex;
+}
+.volver-picto__flecha {
+  font-size: var(--letra-l);
+  line-height: 1;
+}
+/* Perfil «solo texto» (HU-04-02): sin el dibujo, como los demás botones. */
+html[data-contenido-botones="texto"] .volver-picto__img {
+  display: none;
+}
+/* En el móvil, la palabra no cabe junto al título (el nombre de una tarea es largo) y la
+   barra ocuparía dos filas: se queda la flecha con el pictograma (que es lo que reconocen) y
+   la palabra se sigue leyendo. Igual en todas las pantallas. Con el perfil «solo texto», la
+   palabra se ve siempre. */
+@media (max-width: 30rem) {
+  /* Con letra grande, el título va en la letra del perfil (no más grande): una palabra larga
+     como «Miércoles» cabe al lado del botón de volver sin salirse. */
+  html[data-letra-grande] .barra--sencilla .barra__titulo h1 {
+    font-size: var(--letra-m);
+  }
+  .barra--sencilla .barra__titulo h1 .dia-forma {
+    width: 2em;
+    height: 2em;
+  }
+  html:not([data-contenido-botones="texto"]) .barra--sencilla .volver-picto__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* Los adultos ya tienen la barra del logotipo encima: aquí basta una línea. */
 .con-lateral .barra {
   padding: 0 0 0.5rem;
@@ -536,6 +599,7 @@ button:disabled,
   flex-wrap: wrap;
   align-items: center;
   gap: var(--separacion);
+  margin-block: 0;
   margin-left: auto;
 }
 /* «Hay cambios sin guardar»: una línea encima del pie, a la derecha, sobre «Guardar». */
@@ -811,21 +875,24 @@ fieldset.parte:not(.parte--caja) {
 }
 /* En vertical (móvil) la flecha se pone sobre la línea, sin quitar sitio a las tarjetas: un
    triángulo que apunta a la tarjeta, con la punta en el borde derecho de la línea. */
+/* Visita al colegio (decisión 0008): la flecha era pequeña y no se veía bien dónde estamos.
+   Ahora es el doble de grande y, en tableta y ordenador, lleva la palabra «Ahora» encima. No
+   tiene borde ni forma de botón y no se puede pulsar (pointer-events: none): solo señala. */
 .linea__flecha {
   position: absolute;
   z-index: 1;
   top: calc(var(--avance, 0) * 100%);
-  left: -0.45rem;
-  width: 1.35rem;
-  height: 1.4rem;
-  margin-top: -0.7rem;
+  left: -0.75rem;
+  width: 2.1rem;
+  height: 2.3rem;
+  margin-top: -1.15rem;
   pointer-events: none;
   background: var(--petroleo);
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 .linea__flecha--hueco {
   top: 0;
-  margin-top: -1rem; /* en el hueco de 0,6rem entre dos tarjetas */
+  margin-top: -1.45rem; /* en el hueco de 0,6rem entre dos tarjetas */
 }
 .linea__flecha-texto {
   position: absolute;
@@ -836,10 +903,10 @@ fieldset.parte:not(.parte--caja) {
   white-space: nowrap;
 }
 @media (min-width: 48rem) {
-  /* Solo el triángulo: la tarjeta de ahora ya dice «▶ Ahora» y así la línea no pierde alto
-     (con letra 32 el texto encima ocupaba 70 px). */
+  /* Encima de la línea: la palabra «Ahora» y, debajo, el triángulo que apunta a la hora. El
+     sitio crece con la letra (em). */
   .linea[data-ahora] {
-    --alto-flecha: 0.85rem;
+    --alto-flecha: calc(1.3em + 1.4rem);
   }
   .linea[data-ahora] > li {
     padding: calc(1.9rem + var(--alto-flecha)) 0 0;
@@ -859,14 +926,292 @@ fieldset.parte:not(.parte--caja) {
   .linea__flecha {
     top: 0;
     left: calc(var(--avance, 0) * 100%);
-    width: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Del ancho del triángulo y centrada en la hora (el margen negativo es la mitad). */
+    width: 2rem;
     height: calc(var(--alto-flecha) + 0.55rem);
-    margin: 0 0 0 -0.75rem;
+    margin: 0 0 0 -1rem;
+    background: none;
+    clip-path: none;
+  }
+  .linea__flecha::after {
+    content: "";
+    flex: none;
+    width: 2rem;
+    height: 1.6rem;
+    margin-top: auto;
+    background: var(--petroleo);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  /* La palabra se corre hacia dentro según el avance (a la derecha al empezar una tarjeta, a
+     la izquierda al acabarla): nunca se sale de la tarjeta ni de la pantalla, y el triángulo
+     sigue en la hora exacta. */
+  .linea__flecha .linea__flecha-texto {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: nowrap;
+    transform: translateX(calc((0.5 - var(--avance, 0)) * 100%));
+    font-family: var(--fuente-titulos);
+    font-size: var(--letra-s);
+    font-weight: 800;
+    line-height: 1.3;
+    color: var(--petroleo);
   }
   .linea__flecha--hueco {
     left: -0.375rem; /* en el hueco de 0,75rem entre dos tarjetas */
   }
+  .linea__flecha-hora {
+    color: var(--verde-oscuro);
+  }
+}
+
+/* --- Momento de cada tarjeta (decisión 0008) ---
+ * «Ahora» y «Después» como texto: sin borde ni forma de píldora, para que no parezcan botones
+ * (los niños pulsaban el «▶ Ahora» esperando que pasara algo). La tarjeta de ahora se distingue
+ * además por su borde grueso y su fondo; las que ya han pasado, en gris y con ✓. */
+.momento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-s);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.momento--ahora {
+  color: var(--petroleo);
+}
+.momento--despues,
+.momento--pasada {
+  color: var(--gris);
+}
+.momento .icono {
+  width: 1.1em;
+  height: 1.1em;
+}
+
+/* --- Flechas a los lados de una lista (templates/_flecha.html, decisión 0008) ---
+ * En lugar de «Antes / Después» al pie: una flecha grande a cada lado de las tarjetas. En el
+ * DOM van antes y después de la lista, que es como se ven y como se recorren con el pulsador.
+ * En el móvil (línea vertical) van arriba y abajo y apuntan hacia arriba y hacia abajo. */
+.con-flechas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--separacion);
+  min-width: 0;
+}
+.js .con-flechas {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.con-flechas > .encaja {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.flecha {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0.25rem;
+  color: var(--blanco);
+  background: var(--petroleo);
+  border: 2px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.flecha:hover {
+  background: var(--verde-oscuro);
+}
+.flecha:disabled {
+  color: var(--gris);
+  background: var(--blanco);
+  border-style: dashed;
+  border-color: var(--gris);
+  opacity: 1;
+}
+.flecha__dibujo {
+  width: calc(var(--toque) * 0.62);
+  height: calc(var(--toque) * 0.62);
+  fill: currentColor;
+}
+.flecha--antes .flecha__dibujo {
+  transform: rotate(-90deg);
+}
+.flecha--despues .flecha__dibujo {
+  transform: rotate(90deg);
+}
+/* En el móvil van arriba y abajo y ocupan todo el ancho: un objetivo muy grande aunque no
+   sea tan alto como los botones del perfil (nunca menos de 48 px). Así las dos flechas no
+   se comen el alto de la pantalla con la letra y los botones más grandes. */
+@media (max-width: 47.99rem) {
+  .con-flechas > .flecha {
+    min-height: max(3rem, calc(var(--toque) * 0.6));
+    padding-block: 0.1rem;
+  }
+  .con-flechas > .flecha .flecha__dibujo {
+    width: max(2rem, calc(var(--toque) * 0.45));
+    height: max(2rem, calc(var(--toque) * 0.45));
+  }
+}
+@media (min-width: 48rem) {
+  .con-flechas {
+    flex-direction: row;
+    align-items: stretch;
+  }
+  .flecha {
+    align-self: center;
+    min-height: max(var(--toque), 9rem);
+  }
+  .flecha--antes .flecha__dibujo {
+    transform: rotate(180deg);
+  }
+  .flecha--despues .flecha__dibujo {
+    transform: none;
+  }
+}
+
+/* --- Reloj de agujas (templates/_reloj.html, decisión 0008) ---
+ * La franja, en verde sobre la esfera blanca (3:1); las agujas, en petróleo (3,4:1 sobre el
+ * verde). Crece con la letra (em). El texto de al lado, más pequeño. */
+.reloj-agujas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2em 0.45em;
+}
+/* Nunca más pequeño que tres veces la letra del perfil, aunque vaya en un texto más pequeño
+   (la hora de una tarjeta): así los números del reloj se leen como la letra del perfil. */
+.reloj-agujas__dibujo {
+  flex: none;
+  width: max(3.2em, calc(var(--tamano-base) * 3.1));
+  height: max(3.2em, calc(var(--tamano-base) * 3.1));
+}
+.reloj-agujas__esfera {
+  fill: var(--blanco);
+  stroke: var(--petroleo);
+  stroke-width: 3;
+}
+.reloj-agujas__franja {
+  fill: var(--verde);
+}
+.reloj-agujas__marca {
+  stroke: var(--petroleo);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.reloj-agujas__marca--larga {
+  stroke-width: 3.5;
+}
+/* Los números miden 26 unidades del dibujo (atributo font-size del SVG): crecen con el reloj
+   y, con la esfera de 3,2em, quedan a más del 80 % de la letra del perfil. */
+.reloj-agujas__numero {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--petroleo);
+}
+.reloj-agujas__horaria,
+.reloj-agujas__minutero {
+  stroke: var(--petroleo);
+  stroke-linecap: round;
+}
+.reloj-agujas__horaria {
+  stroke-width: 6;
+}
+.reloj-agujas__minutero {
+  stroke-width: 4;
+}
+.reloj-agujas__eje {
+  fill: var(--petroleo);
+}
+.reloj-agujas__texto {
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-xs);
+  font-weight: 800;
+  color: var(--verde-oscuro);
+  white-space: nowrap;
+}
+/* Solo la hora en números (Perfil.muestra_hora): es lo único que dice la hora, más grande. */
+.reloj-agujas--numero .reloj-agujas__texto {
+  font-size: var(--letra-m);
+}
+
+/* El reloj que se toca para verlo en grande (static/js/reloj.js): sin forma de tarjeta, con
+   un borde fino que dice que se puede pulsar (3:1) y el foco de siempre. */
+.reloj-boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--toque);
+  min-height: var(--toque);
+  padding: 0.2em;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 2px solid var(--petroleo);
+  border-radius: 1rem;
+  cursor: zoom-in;
+}
+.reloj-boton:hover {
+  background: var(--menta-hover);
+}
+/* La ventana del reloj grande: el reloj ocupa casi toda la pantalla, sin desplazarse. */
+dialog.reloj-grande {
+  width: min(40rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  color: var(--texto);
+  text-align: center;
+  background: var(--blanco);
+  border: 4px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+dialog.reloj-grande[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--separacion);
+}
+dialog.reloj-grande::backdrop {
+  background: rgb(11 60 73 / 35%);
+}
+.reloj-grande__titulo {
+  margin: 0;
+  font-size: var(--letra-l);
+}
+/* Todo lo que cabe: el alto de la pantalla menos los márgenes, el título y la hora (4,5em),
+   «Cerrar» y las separaciones. */
+.reloj-grande__dibujo svg {
+  display: block;
+  width: min(
+    90vw - 4rem,
+    100dvh - 4rem - var(--toque) - 4.5em - 3 * var(--separacion),
+    36rem
+  );
+  height: auto;
+  aspect-ratio: 1;
+}
+.reloj-grande__hora {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-xl);
+  font-weight: 800;
+  color: var(--verde-oscuro);
+}
+.reloj-grande form {
+  margin: 0;
+}
+.reloj-grande__cerrar {
+  min-width: 10em;
 }
 
 /* --- Día de la semana: letra dentro de una forma con color (boceto B30) --- */
@@ -1112,7 +1457,20 @@ fieldset.parte:not(.parte--caja) {
 /* En el móvil con letra 24 o 32, la forma del día de la barra no cabe sin añadir una fila
    (y entonces la pantalla no cabe): se quita. Es decorativa; la fecha sigue escrita. */
 @media (max-width: 30rem) {
-  html:is([data-letra="24"], [data-letra="32"]) .barra__fecha .dia-forma {
+  html[data-letra-grande] .barra__fecha .dia-forma {
     display: none;
   }
+}
+
+/* --- Buscadores de las listas de los adultos (decisión 0008) ---
+ * templates/_buscador.html (la lista de una página) y templates/_filtrar.html (un desplegable
+ * o una lista de casillas dentro de un formulario). El campo y los botones toman el estilo de
+ * los formularios (.campo, .admin__filtros); aquí, cuántos salen, en su propia fila. */
+.buscador__cuantos {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-weight: 700;
+}
+.campo--filtrar {
+  margin-bottom: 0.25rem;
 }

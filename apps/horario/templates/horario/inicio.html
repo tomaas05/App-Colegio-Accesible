@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Esta semana · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# Visita al colegio (decisión 0008): la pantalla de inicio del estudiante. Es la única con la #}
+{# barra completa («Salir», fecha, nombre, avatar y hora). Los días de lunes a viernes, solo   #}
+{# con su forma y su color (ya los conocen: el texto sobraba), en columnas grandes una al lado  #}
+{# de otra. Hoy, muy distinto: más ancho, borde grueso, fondo de su color y «Hoy» encima (no    #}
+{# solo el color). Cada día lleva a «Mi horario» de ese día.                                    #}
+{% block pantalla %}pantalla--ancha inicio-est{% endblock %}
+{% block volver %}{% include "_salir_estudiante.html" %}{% endblock %}
+{% block h1 %}{% if fin_de_semana %}La semana que viene{% else %}Esta semana{% endif %}{% endblock %}
+
+{% block contenido %}
+<nav class="encaja semana-inicio" aria-labelledby="titulo">
+  <ul class="semana-inicio__dias">
+    {% for d in dias %}
+    <li class="semana-inicio__hueco{% if d.es_hoy %} semana-inicio__hueco--hoy{% endif %}">
+      {% if d.es_hoy %}<p class="semana-inicio__hoy" aria-hidden="true">Hoy</p>{% endif %}
+      <a class="semana-inicio__dia semana-inicio__dia--{{ d.numero }}{% if d.es_hoy %} semana-inicio__dia--hoy{% endif %}" href="{% url 'horario:mi_horario' %}?dia={{ d.numero }}"{% if d.es_hoy %} aria-current="date"{% endif %}>
+        {% include "_dia_forma.html" with numero=d.numero only %}
+        <span class="visualmente-oculto">{{ d.nombre }}{% if d.es_hoy %}, hoy{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+</nav>
+{% if puede_personalizar %}
+{# El tutor le deja cambiar cómo ve la pantalla (decisión 0008, HU-04-05). #}
+<div class="pie pie--inicio">
+  <a class="boton boton--aux volver-picto" href="{% url 'perfil:mi_pantalla' %}"><img class="volver-picto__img" src="{% static 'img/pictogramas/mi-pantalla.png' %}" alt="" width="64" height="64"> Mi pantalla</a>
+</div>
+{% endif %}
+{% endblock %}

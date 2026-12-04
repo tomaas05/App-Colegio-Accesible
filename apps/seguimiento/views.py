@@ -6,6 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
 from apps.agenda import servicios as agenda
+from apps.comun.buscar import coincide, texto_buscado
 from apps.usuarios.consulta import fecha_en_texto
 from apps.usuarios.models import Rol
 
@@ -24,6 +25,20 @@ def hoy(request):
         raise PermissionDenied("Solo el tutor y el profesional ven el seguimiento.")
     ahora = agenda.ahora()
     estados = servicios.seguimiento(request.user, ahora)
+    # Visita al colegio (decisión 0008): buscar por nombre, apellidos, código o clase.
+    texto = texto_buscado(request)
+    hay_estudiantes = bool(estados)
+    if texto:
+        estados = [
+            e
+            for e in estados
+            if coincide(
+                texto,
+                e.estudiante.usuario.get_full_name(),
+                e.estudiante.codigo_estudiante,
+                e.estudiante.clase.nombre,
+            )
+        ]
     return render(
         request,
         "seguimiento/hoy.html",
@@ -33,5 +48,7 @@ def hoy(request):
             "fecha_texto": fecha_en_texto(ahora.date()),
             "ahora": ahora,
             "es_tutor": request.user.rol == Rol.TUTOR,
+            "texto": texto,
+            "hay_estudiantes": hay_estudiantes,
         },
     )

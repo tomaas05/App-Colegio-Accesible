@@ -264,6 +264,16 @@
 .opcion-radio--muestra {
   flex-wrap: wrap;
 }
+/* En el móvil, la muestra al lado del nombre (que se parte en líneas) y no debajo: así cabe
+   al menos una opción por pantalla también con la letra y los botones al máximo. */
+@media (max-width: 30rem) {
+  .opcion-radio--muestra:not(:has(.muestra-hora)) {
+    flex-wrap: nowrap;
+  }
+  .opcion-radio--muestra > span:not([class*="muestra"]) {
+    min-width: 0;
+  }
+}
 .muestra-temp {
   flex: none;
   margin-left: auto;
@@ -361,4 +371,249 @@ html:not(.js) .perfil-panel {
 }
 .muestra-boton--ambos::before {
   content: "▶ Empezar";
+}
+
+/* --- Vista previa en cada opción (visita al colegio, decisión 0008) ---
+ * Cada tamaño de letra escrito en su tamaño; cada tamaño de botón, como un botón de ese alto;
+ * tema y colores, como una muestra pintada con ellos (sus data-* aplican los tokens). */
+.opcion__letra {
+  font-size: var(--tamano-base);
+  line-height: 1.15;
+}
+/* «Cómo se ve la hora»: cada modo con una clase de ejemplo, como la verá el alumno. */
+.muestra-hora {
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  font-size: var(--letra-xs);
+}
+.muestra-hora .reloj-agujas__dibujo {
+  width: 2.75em;
+  height: 2.75em;
+}
+/* En el perfil del tutor, la muestra en su propia fila, debajo del nombre: el reloj con la
+   hora no cabe al lado con la letra grande, y se cortaba. */
+.opcion-radio .muestra-hora {
+  flex: 1 1 100%;
+  max-width: 100%;
+  margin-left: 0;
+}
+/* La hora escrita de la muestra, a su tamaño y partida si no cabe. */
+.muestra-hora .reloj-agujas__texto {
+  font-size: 1em;
+  white-space: normal;
+}
+.mi-pantalla__opcion .muestra-hora {
+  margin-left: 0;
+}
+/* «Mi pantalla» del alumno: el nombre va en su letra y, al lado, una muestra en cada tamaño. */
+.muestra-letra {
+  font-family: var(--fuente-titulos);
+  font-size: var(--tamano-base);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--petroleo);
+}
+.muestra-tam-boton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--toque);
+  margin-left: auto;
+  padding: 0 0.6em;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-xs);
+  font-weight: 800;
+  color: var(--petroleo);
+  background: var(--menta);
+  border: 2px solid var(--petroleo);
+  border-radius: var(--radio-boton);
+}
+.muestra-color {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  width: 3.6em;
+  margin-left: auto;
+  overflow: hidden;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  line-height: 1.4;
+  color: var(--texto);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: 0.6em;
+}
+.muestra-color__barra {
+  align-self: stretch;
+  height: 0.7em;
+  background: var(--menta);
+  border-bottom: 2px solid var(--petroleo);
+}
+
+/* --- Qué puede cambiar el propio estudiante (decisión 0008, HU-04-05) --- */
+/* Plegable (en el móvil, una línea); abierto, la pregunta y los dos botones en una fila. */
+.perfil-permisos[open] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem var(--separacion);
+}
+.perfil-permisos__texto {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
+}
+.perfil-permisos__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--separacion);
+}
+/* La última de la lista de opciones, en su propia fila (con la separación de la lista). */
+.perfil-permiso {
+  flex: none;
+  grid-column: 1 / -1;
+  font-size: var(--tamano-base);
+  border-style: dashed;
+}
+.perfil-categoria__permiso {
+  display: inline-flex;
+  align-items: center;
+  font-size: var(--letra-xs);
+  font-weight: 700;
+}
+.perfil-categoria__permiso > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.perfil-categoria__permiso .icono {
+  width: 1.1em;
+  height: 1.1em;
+}
+/* En el móvil, el candado solo (su texto se sigue leyendo) en la esquina de la tarjeta, y la
+   tarjeta algo más baja: así con la letra al máximo cabe al menos una por pantalla. */
+@media (max-width: 30rem) {
+  .perfil-categoria {
+    position: relative;
+    min-height: max(var(--toque-grande), 3.5em);
+    padding-right: 2.2em;
+  }
+  .perfil-categoria__permiso {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+  }
+  .perfil-categoria__permiso-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* --- Mi pantalla: el estudiante cambia su perfil (perfil/mi_pantalla.html, decisión 0008) ---
+ * Categorías y opciones como tarjetas grandes (≥ --toque-grande), en rejilla que crece con la
+ * letra. La opción elegida: borde grueso, fondo menta y ✓ (no solo el color). */
+.mi-pantalla__categorias,
+.mi-pantalla__opciones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  gap: var(--separacion);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mi-pantalla__categorias > li,
+.mi-pantalla__opcion-hueco {
+  display: flex;
+}
+.mi-pantalla__categoria,
+.mi-pantalla__opcion {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: max(var(--toque-grande), 5.5em);
+  padding: 0.6rem;
+  font: inherit;
+  color: var(--texto);
+  text-align: center;
+  text-decoration: none;
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+  cursor: pointer;
+}
+.mi-pantalla__categoria:hover,
+.mi-pantalla__opcion:hover {
+  background: var(--menta-hover);
+}
+.mi-pantalla__categoria b {
+  font-family: var(--fuente-titulos);
+  color: var(--petroleo);
+}
+.mi-pantalla__categoria span {
+  font-size: var(--letra-xs);
+  color: var(--gris);
+}
+.mi-pantalla__opcion--elegida {
+  background: var(--menta);
+  border-width: 6px;
+}
+.mi-pantalla__marca {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  color: var(--petroleo);
+}
+/* Sitio para el ✓ de la elegida, a los dos lados (el texto sigue centrado y no se mueve al
+   elegir): así no se monta sobre el nombre con la letra grande. */
+.mi-pantalla__opcion {
+  padding-inline: max(0.6rem, 1.9em);
+}
+.mi-pantalla__marca .icono {
+  width: 1.4em;
+  height: 1.4em;
+}
+.mi-pantalla__opcion .muestra-tam-boton,
+.mi-pantalla__opcion .muestra-color,
+.mi-pantalla__opcion .muestra-boton,
+.mi-pantalla__opcion .muestra-temp {
+  margin-left: 0;
+}
+.mi-pantalla__grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.mi-pantalla__pregunta {
+  margin: 0;
+  font-size: var(--letra-m);
+}
+.mensajes-ok {
+  flex: none;
+  padding: 0.4rem 0.75rem;
+  font-weight: 700;
+  color: var(--petroleo);
+  background: var(--menta);
+  border-radius: 1rem;
+}
+.mensajes-ok p {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  margin: 0;
+}
+/* Se pagina por opciones: un grupo sin ninguna a la vista se esconde con su pregunta. */
+.js .mi-pantalla__grupo:not(:has(.mi-pantalla__opcion-hueco:not([hidden]))) {
+  display: none;
 }

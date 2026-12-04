@@ -9,6 +9,7 @@ Se lanzan con:  pytest -m e2e
 import pytest
 from axe_playwright_python.sync_playwright import Axe
 from django.urls import reverse
+from playwright.sync_api import expect
 
 from apps.usuarios.models import Usuario
 from tests.e2e.ayudas import ir_a
@@ -97,29 +98,34 @@ def test_portada_clases_y_avatares(live_server, page, datos, nombre):
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
 def test_rejilla_de_imagenes_con_error(live_server, page, datos, nombre):
-    """Rejilla de Lucía: sin elegir nada, con el aviso de error y con 3 elegidas."""
+    """Rejilla de Lucía (2 de 6, decisión 0008): sin elegir nada y con el aviso de error."""
     page.set_viewport_size(tamano(nombre))
     page.goto(live_server.url + reverse("usuarios:entrar_estudiante", args=["A01"]))
     revisar(page, nombre)
-    for palabra in ("perro", "sol", "gato"):
+    for palabra in ("perro", "gato"):  # la buena es perro y sol
         page.locator("label.loseta--marcar", has_text=palabra).click()
     page.click("button[type=submit]")
     assert page.locator("[role=alert]").is_visible()
     revisar(page, nombre)
 
 
-def test_rejilla_no_deja_marcar_una_cuarta_imagen(live_server, page, datos):
+def test_rejilla_no_deja_marcar_una_tercera_imagen(live_server, page, datos):
+    """Decisión 0008: con 2 elegidas, una tercera no se marca y se avisa; las demás no se
+    apagan (antes se desactivaban y parecía que no se podían tocar)."""
     page.goto(live_server.url + reverse("usuarios:entrar_estudiante", args=["A01"]))
     loseta = lambda palabra: page.locator("label.loseta--marcar", has_text=palabra)  # noqa: E731
-    for palabra in ("perro", "sol", "flor"):
+    for palabra in ("perro", "gato"):
         loseta(palabra).click()
-    assert page.locator("[data-contador-n]").inner_text() == "3"
-    assert page.locator("input[name=imagenes]:disabled").count() == 9
-    loseta("sol").click()  # quitar una vuelve a dejar elegir
+    assert page.locator("[data-contador-n]").inner_text() == "2"
+    loseta("luna").click()
+    assert not loseta("luna").locator("input").is_checked()
+    expect(page.locator("[data-contador-aviso]")).to_be_visible()
     assert page.locator("input[name=imagenes]:disabled").count() == 0
+    loseta("gato").click()  # quitar una vuelve a dejar elegir
     loseta("sol").click()
+    assert page.locator("[data-contador-n]").inner_text() == "2"
     page.click("button[type=submit]")
-    page.wait_for_url("**/horario/mi-horario/")  # su inicio (retrospectiva del 19/11)
+    page.wait_for_url("**/horario/semana/")  # su inicio: la semana (decisión 0008)
 
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
@@ -184,7 +190,7 @@ def test_crear_un_estudiante_desde_el_navegador(live_server, page, client, datos
     page.select_option("#id_clase", label="PTVAL 1 (2026-2027)")
     # #id_imagenes: las de la contraseña (la galería de avatares también son losetas).
     ir_a(page, "#id_imagenes label.loseta--marcar")
-    for palabra in ("luna", "pez", "casa"):
+    for palabra in ("luna", "casa"):  # 2 de 6 (decisión 0008)
         page.locator("#id_imagenes label.loseta--marcar", has_text=palabra).click()
     ir_a(page, "main form button[type=submit]:not([hidden])")
     page.click("main form button[type=submit]:not([hidden])")
@@ -198,7 +204,7 @@ def test_cargar_lista_con_resultado(live_server, page, client, datos, nombre, tm
     como_admin(page, live_server, client)
     archivo = tmp_path / "lista.csv"
     archivo.write_text(
-        "nombre;apellidos;imagenes;contrasena\nIris;Sol;gato luna pez;\nMal;Uno;perro;\n",
+        "nombre;apellidos;imagenes;contrasena\nIris;Sol;gato luna;\nMal;Uno;perro;\n",
         encoding="utf-8",
     )
     page.set_viewport_size(tamano(nombre))

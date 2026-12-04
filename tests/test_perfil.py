@@ -124,7 +124,8 @@ def _contraste(c1, c2):
 
 
 def _extraer_bloque(css, selector):
-    patron = re.escape(selector) + r"\s*\{([^}]+)\}"
+    # El bloque puede tener más selectores («:root, [data-tema="claro"] {», decisión 0008).
+    patron = re.escape(selector) + r"(?:\s*,[^{]*)?\s*\{([^}]+)\}"
     m = re.search(patron, css)
     assert m, f"No se encontró el bloque {selector} en tokens.css"
     return dict(re.findall(r"(--[\w-]+):\s*(#[0-9a-fA-F]{6})", m.group(1)))
@@ -177,8 +178,8 @@ def test_pa5_la_configuracion_se_mantiene_cuando_vuelve_a_entrar(client, datos):
     )
     client.post(reverse("usuarios:salir"))
 
-    # Lucía entra con sus 3 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
-    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol", "flor")]
+    # Lucía entra con sus 2 imágenes, vuelve a la portada (cierra sesión) y vuelve a entrar.
+    ids = [ImagenAcceso.objects.get(descripcion_imagen=p).pk for p in ("perro", "sol")]
     entrar_lucia = reverse("usuarios:entrar_estudiante", args=["A01"])
     client.post(entrar_lucia, {"imagenes": ids})
     client.get(reverse("inicio"))  # volver a la portada limpia la sesión activa
@@ -189,7 +190,7 @@ def test_pa5_la_configuracion_se_mantiene_cuando_vuelve_a_entrar(client, datos):
     assert 'data-paleta="alto_contraste"' in html
     assert 'data-fuente="lexend"' in html
     assert 'data-letra="32"' in html
-    assert 'data-botones="80"' in html
+    assert 'data-botones="88"' in html
 
 
 # --- PA6: marco que usa lector de pantalla y deja de reproducir su propia voz ---
@@ -244,27 +245,41 @@ def test_un_tutor_no_puede_editar_el_perfil_de_un_estudiante_de_otro_tutor(clien
     assert client.post(url_editar("B01"), datos_form()).status_code == 404
 
 
-# --- Revisión con la profesora: el tutor decide si el estudiante crea tareas y cómo ---
+# --- «Crear tareas»: sus pantallas del estudiante son de la iteración 3 (HU-03-09 y 10) ---
+# Hasta entonces no se ofrece: era un ajuste que se guardaba y no hacía nada. El dato sigue
+# en el modelo para cuando lleguen las pantallas (bocetos B31 y B32).
 
 
-def test_el_tutor_elige_como_crea_tareas_cada_estudiante(client, datos):
+def test_crear_tareas_no_se_ofrece_hasta_la_iteracion_3(client, datos):
+    from apps.perfil.models import CATEGORIAS_PERFIL
+
     client.force_login(Usuario.objects.get(username="tutor"))
     html = client.get(url_editar("A01")).content.decode()
-    assert 'data-abrir="creacion_tareas"' in html and "No crea tareas" in html
-
-    client.post(url_editar("A01"), datos_form(creacion_tareas=CreacionTareas.COMPLETA))
-    assert Perfil.objects.get(estudiante__codigo_estudiante="A01").creacion_tareas == "completa"
-    # Solo a ese estudiante.
-    assert Perfil.objects.get(estudiante__codigo_estudiante="A02").creacion_tareas == "ninguna"
+    assert 'data-abrir="creacion_tareas"' not in html and 'name="creacion_tareas"' not in html
+    assert "creacion_tareas" not in CATEGORIAS_PERFIL
 
 
-def test_si_no_llega_la_creacion_de_tareas_se_queda_como_estaba(client, datos):
+def test_un_post_con_crear_tareas_no_lo_cambia(client, datos):
     Perfil.objects.filter(estudiante__codigo_estudiante="A01").update(
         creacion_tareas=CreacionTareas.ASISTENTE
     )
     client.force_login(Usuario.objects.get(username="tutor"))
-    client.post(url_editar("A01"), datos_form())
+    client.post(url_editar("A01"), datos_form(creacion_tareas=CreacionTareas.COMPLETA))
     assert Perfil.objects.get(estudiante__codigo_estudiante="A01").creacion_tareas == "asistente"
+
+
+def test_el_alumno_no_puede_darse_permiso_para_crear_tareas(client, datos):
+    """Aunque un perfil antiguo lo tenga en puede_cambiar, «Mi pantalla» no lo ofrece."""
+    estudiante = Estudiante.objects.get(codigo_estudiante="A01")
+    estudiante.perfil.puede_cambiar = ["tema", "creacion_tareas"]
+    estudiante.perfil.save()
+    client.force_login(estudiante.usuario)
+    mi_pantalla = reverse("perfil:mi_pantalla")
+    assert "creacion_tareas" not in client.get(mi_pantalla).content.decode()
+    datos_post = {"categoria": "creacion_tareas", "campo": "creacion_tareas", "valor": "completa"}
+    assert client.post(mi_pantalla, datos_post).status_code == 403
+    estudiante.perfil.refresh_from_db()
+    assert estudiante.perfil.creacion_tareas == "ninguna"
 
 
 def test_cada_tipo_de_temporizador_lleva_un_dibujo_de_como_se_ve(client, datos):

@@ -5,7 +5,7 @@
 <div class="buscador-picto">
   <label for="q-{{ campo }}">Buscar un pictograma en ARASAAC</label>
   <div class="campo__fila">
-    <input type="search" id="q-{{ campo }}" name="q" maxlength="40" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-describedby="ayuda-{{ campo }}" data-buscar-picto="#buscar-{{ campo }}">
+    <input type="search" id="q-{{ campo }}" name="q_picto" maxlength="40" autocomplete="off" autocapitalize="none" enterkeyhint="search" aria-describedby="ayuda-{{ campo }}" data-buscar-picto="#buscar-{{ campo }}">
     <button class="boton--aux" type="button" id="buscar-{{ campo }}"
             hx-get="{% url 'pictogramas:buscar' %}" hx-include="#q-{{ campo }}" hx-vals='{"campo": "{{ campo }}"}'
             hx-target="#resultados-{{ campo }}" hx-swap="innerHTML" hx-sync="this:replace">Buscar</button>

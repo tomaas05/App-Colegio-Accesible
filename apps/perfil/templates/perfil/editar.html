@@ -29,6 +29,19 @@
   {# A dónde ir después de «Guardar y salir» (lo rellena perfil.js). #}
   <input type="hidden" name="siguiente" value="">
 
+  {# Visita al colegio (decisión 0008, HU-04-05): qué puede cambiar el propio estudiante. #}
+  {# Una casilla en cada categoría; estos dos botones, todas a la vez. Sin JavaScript      #}
+  {# guardan; con JavaScript solo marcan (y se guarda con «Guardar», como lo demás).        #}
+  {# Plegable: en la tableta y el ordenador empieza abierto (una fila); en el móvil, en una #}
+  {# línea, para que quepan las categorías sin desplazarse.                                  #}
+  <details class="plegable plegable--solo perfil-permisos" data-perfil-permisos data-abrir-ancho>
+    <summary class="perfil-permisos__texto">¿Puede {{ estudiante.usuario.first_name }} cambiarlo?</summary>
+    <div class="perfil-permisos__botones">
+      <button class="boton--aux" type="submit" name="permisos" value="todos" data-permisos="todos"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="candado-abierto" only %}</span> Permitir todo</button>
+      <button class="boton--aux" type="submit" name="permisos" value="ninguno" data-permisos="ninguno"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="candado" only %}</span> No permitir nada</button>
+    </div>
+  </details>
+
   {# La tarjeta de configuración: sus colores, su letra y sus botones son los del perfil #}
   {# que se está eligiendo (data-*, los mismos atributos que lleva <html> del estudiante). #}
   <div class="perfil-tarjeta encaja" data-perfil-tarjeta
@@ -41,17 +54,17 @@
       <h2 id="perfil-inicio-t">¿Qué quieres cambiar?</h2>
       <div class="encaja">
         <ul class="perfil-categorias" id="categorias" data-paginar>
-          <li><button type="button" class="perfil-categoria" data-abrir="tema"><b>Tema</b><span data-valor-de="tema">{{ perfil.get_tema_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="paleta"><b>Colores</b><span data-valor-de="paleta">{{ perfil.get_paleta_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="tipo_letra"><b>Tipo de letra</b><span data-valor-de="tipo_letra">{{ perfil.get_tipo_letra_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="tamano_letra"><b>Tamaño de letra</b><span data-valor-de="tamano_letra">{{ perfil.get_tamano_letra_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="tamano_botones"><b>Botones</b><span data-valor-de="tamano_botones">{{ perfil.get_tamano_botones_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="contenido_botones"><b>Contenido de botones</b><span data-valor-de="contenido_botones">{{ perfil.get_contenido_botones_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.get_alcance_agenda_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="max_tarjetas"><b>Tarjetas a la vez</b><span data-valor-de="max_tarjetas">{{ perfil.get_max_tarjetas_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="creacion_tareas"><b>Crear tareas</b><span data-valor-de="creacion_tareas">{{ perfil.get_creacion_tareas_display }}</span></button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span></button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="tema"><b>Tema</b><span data-valor-de="tema">{{ perfil.get_tema_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tema" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="paleta"><b>Colores</b><span data-valor-de="paleta">{{ perfil.get_paleta_display }}</span>{% include "perfil/_permiso_marca.html" with clave="paleta" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="tipo_letra"><b>Tipo de letra</b><span data-valor-de="tipo_letra">{{ perfil.get_tipo_letra_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tipo_letra" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="tamano_letra"><b>Tamaño de letra</b><span data-valor-de="tamano_letra">{{ perfil.get_tamano_letra_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tamano_letra" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="tamano_botones"><b>Botones</b><span data-valor-de="tamano_botones">{{ perfil.get_tamano_botones_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tamano_botones" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="contenido_botones"><b>Contenido de botones</b><span data-valor-de="contenido_botones">{{ perfil.get_contenido_botones_display }}</span>{% include "perfil/_permiso_marca.html" with clave="contenido_botones" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.alcance_texto }}</span>{% include "perfil/_permiso_marca.html" with clave="alcance_agenda" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="max_tarjetas"><b>Tarjetas a la vez</b><span data-valor-de="max_tarjetas">{{ perfil.get_max_tarjetas_display }}</span>{% include "perfil/_permiso_marca.html" with clave="max_tarjetas" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="hora"><b>Cómo se ve la hora</b><span data-valor-de="muestra_hora">{{ perfil.get_muestra_hora_display }}</span>{% include "perfil/_permiso_marca.html" with clave="hora" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="temporizador" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="lector" %}</button></li>
         </ul>
       </div>
     </section>
@@ -59,14 +72,17 @@
     {# Paso 2: las opciones de una categoría. Cada una, la misma plantilla. #}
     {% include "perfil/_grupo.html" with clave="tema" titulo="Tema" campo=form.tema %}
     {% include "perfil/_grupo.html" with clave="paleta" titulo="Paleta de colores" campo=form.paleta %}
-    {% include "perfil/_grupo.html" with clave="tipo_letra" titulo="Tipo de letra" campo=form.tipo_letra muestra="fuente" %}
+    {% include "perfil/_grupo.html" with clave="tipo_letra" titulo="Tipo de letra" campo=form.tipo_letra %}
     {% include "perfil/_grupo.html" with clave="tamano_letra" titulo="Tamaño de letra" campo=form.tamano_letra %}
     {% include "perfil/_grupo.html" with clave="tamano_botones" titulo="Tamaño de los botones" campo=form.tamano_botones %}
     {% include "perfil/_grupo.html" with clave="contenido_botones" titulo="Contenido de los botones" campo=form.contenido_botones %}
     {% include "perfil/_grupo.html" with clave="alcance_agenda" titulo="Qué tareas ve" campo=form.alcance_agenda %}
     {% include "perfil/_grupo.html" with clave="max_tarjetas" titulo="Máximo de tarjetas a la vez" campo=form.max_tarjetas %}
+    {# Visita al colegio (decisión 0008): la profesora pidió el reloj de agujas; cada alumno, lo suyo. #}
+    {% include "perfil/_grupo.html" with clave="hora" titulo="Cómo se ve la hora" campo=form.muestra_hora %}
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
-    {% include "perfil/_grupo.html" with clave="creacion_tareas" titulo="Crear tareas de ocio" campo=form.creacion_tareas ayuda="«Igual que los adultos» es para quien maneja bien el formulario completo; «Paso a paso» le pide una cosa en cada pantalla." %}
+    {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
+    {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}
 
     {# Temporizador en tres grupos con su título (acta del 19/11, d): qué tipo, qué avisos y qué #}
     {# ve el estudiante. Cada grupo es un fieldset con legend (el lector de pantalla dice el    #}
@@ -116,6 +132,8 @@
               <span>Permitir que el estudiante oculte y muestre el temporizador</span>
             </label>
           </fieldset>
+          {# Al final de la lista paginada, como en las demás categorías (decisión 0008). #}
+          {% include "perfil/_permiso.html" with clave="temporizador" %}
         </div>
       </div>
     </fieldset>
@@ -127,6 +145,7 @@
           {{ form.usa_lector_pantalla }}
           <span>El estudiante usa lector de pantalla (la aplicación no reproduce su propia voz)</span>
         </label>
+        {% include "perfil/_permiso.html" with clave="lector" %}
       </div>
     </fieldset>
   </div>
@@ -147,7 +166,6 @@
     {% include "_paginador.html" with de="opciones-contenido_botones" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-alcance_agenda" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-max_tarjetas" que="Más opciones" only %}
-    {% include "_paginador.html" with de="opciones-creacion_tareas" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-temporizador" que="Más opciones" only %}
     <button class="boton--aux" type="button" data-perfil-atras hidden><span aria-hidden="true">‹</span> Categorías</button>
     <div class="pie__acciones">
