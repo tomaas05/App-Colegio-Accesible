@@ -187,6 +187,21 @@ def test_pa5_veo_el_tipo_de_temporizador_elegido_por_el_tutor(
     assert marcador_esperado in html
 
 
+def test_pa5_el_circulo_lleva_el_numero_y_min_en_dos_filas(client, datos, monkeypatch):
+    """Manu, 04/12: con letra grande, «35 min» no cabía en el círculo. El número y «min» van
+    en dos elementos (uno encima del otro) y agenda.js solo cambia el número."""
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")  # con el temporizador circular
+    client.force_login(lucia.usuario)
+    regar = lucia.asignaciones.get(tarea__nombre="Regar las plantas")  # 12:00 a 12:30
+    monkeypatch.setattr(servicios, "ahora", lambda: a_las(12, 5))
+    servicios.empezar(lucia, regar.pk)
+    html = client.get(url_tarea(lucia)).content.decode()
+    assert (
+        '<span class="temporizador-radial-numero" data-temporizador-corto>25</span>'
+        '<span class="temporizador-radial-unidad">min</span>'
+    ) in html
+
+
 # --- PA6: cuenta hasta la hora de fin prevista, aunque haya empezado tarde ---
 
 

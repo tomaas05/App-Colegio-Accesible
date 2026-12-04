@@ -330,7 +330,7 @@
         }
       }
       if (nodoCorto) {
-        nodoCorto.textContent = minRestantes + " min";
+        nodoCorto.textContent = String(minRestantes); // «min» va debajo, en su propio elemento
       }
       if (nodoReloj) {
         nodoReloj.textContent = mm + ":" + ss;

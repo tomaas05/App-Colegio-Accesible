@@ -46,8 +46,9 @@ def hacer(lucia, asignacion, cuantos):
 
 def tira(client, asignacion):
     html = client.get(reverse("agenda:detalle", args=[asignacion.pk])).content.decode()
-    # De la tira hasta la lista de pasos (la tira va en la cabecera, justo antes).
-    return html, html[html.index('class="pasos__tira"') : html.index('id="lista-pasos"')]
+    # De la tira hasta la lista de pasos (la tira va en la cabecera o, con todos hechos, justo
+    # debajo; las dos, antes de la lista).
+    return html, html[html.index('class="pasos__tira') : html.index('id="lista-pasos"')]
 
 
 def clases(trozo):
@@ -95,6 +96,33 @@ def test_con_todos_hechos_no_falta_ninguno(client, mochila):
     assert all("pasos__tira-paso--hecho" in c for c in clases(trozo))
     assert "Te faltan" not in trozo
     assert "Todos los pasos hechos" in html
+
+
+def test_con_todos_hechos_los_pasos_se_ven_en_grande_en_el_sitio_del_paso(client, mochila):
+    """Manu, 04/12: con todos hechos, el sitio del paso de ahora se quedaba vacío y la tira,
+    pequeña, en una esquina. Ahora va debajo de la cabecera, grande y con su ✓ cada uno."""
+    lucia, asignacion = mochila
+    agenda.empezar(lucia, asignacion.pk, a_las(9, 2))
+    hacer(lucia, asignacion, 4)
+    html, trozo = tira(client, asignacion)
+    completa = 'class="pasos__tira pasos__tira--completa"'
+    cabecera = html[html.index('class="pasos__cabecera"') : html.index(completa)]
+    assert "pasos__tira" not in cabecera  # ya no está en la cabecera
+    assert trozo.startswith(completa)
+    assert "data-tira-pasos" not in trozo  # no se acorta: se ven todos
+    assert trozo.count('class="pasos__tira-marca"') == 4
+    for paso in asignacion.tarea.pasos.all():
+        assert paso.imagen.url in trozo
+
+
+def test_mientras_quedan_pasos_la_tira_va_en_la_cabecera(client, mochila):
+    lucia, asignacion = mochila
+    agenda.empezar(lucia, asignacion.pk, a_las(9, 2))
+    hacer(lucia, asignacion, 1)
+    html, _ = tira(client, asignacion)
+    cabecera = html[html.index('class="pasos__cabecera"') : html.index('id="lista-pasos"')]
+    assert 'class="pasos__tira" data-tira-pasos' in cabecera
+    assert "pasos__tira--completa" not in html
 
 
 def test_al_marcar_un_paso_la_respuesta_trae_la_tira_al_dia(client, mochila):

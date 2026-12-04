@@ -129,7 +129,7 @@ para mirar: lo que ha puesto el alumno, las tareas y lo que falta por rellenar.
 
 ### B · Los pasos hechos se siguen viendo
 
-En la cabecera de los pasos, una **tira** con un pictograma pequeño por paso, en orden:
+En la cabecera de los pasos, una **tira** con un pictograma por paso, en orden:
 
 | Paso | Cómo se ve |
 | --- | --- |
@@ -137,7 +137,23 @@ En la cabecera de los pasos, una **tira** con un pictograma pequeño por paso, e
 | El de ahora | Borde grueso y su número. |
 | Los que faltan | Atenuados (gris y medio transparentes), con su número. |
 
-**Dónde va.** En la fila de «Paso 2 de 4», si queda sitio. Si no, en una fila suya, debajo.
+**Dónde va.**
+
+- **En el móvil:** en la fila de «Paso 2 de 4», si queda sitio; si no, en una fila suya,
+  debajo. Cada pictograma mide 2,8 veces la letra pequeña, con un máximo del 8 % del alto de
+  la pantalla, para que quepa en un móvil bajo.
+- **En la tableta y el ordenador:** siempre en su propia fila, debajo de «Paso 2 de 4», con los
+  pictogramas a 3 veces la letra del perfil (máximo, el 11 % del alto). La ✓ o el número, en
+  proporción. Para dejarle sitio, el tiempo va en una sola fila: lo que queda, la barra o el
+  círculo, y «Ocultar tiempo».
+
+Revisión de Manu (04/12): al principio la tira medía 2 veces la letra pequeña (unos 38 px) y
+apenas se veía.
+
+**Con todos los pasos hechos.** La lista de pasos ya no se ve y su sitio se quedaba vacío, con
+la tira pequeña en una esquina. Ahora, en ese sitio, los pasos en grande (hasta 12rem en la
+tableta, en una fila; en el móvil, en filas de 3 o 4), cada uno con su ✓. Sin JavaScript se
+sigue viendo la lista entera, como antes.
 
 **Si la tira no cabe** (muchos pasos, letra 32 en el móvil), `agenda.js` la acorta. Quedan el
 último hecho, el de ahora y «Te faltan N», en texto llano (sin borde: no parece un botón). N
@@ -163,7 +179,18 @@ pantallas (el paso y «No puedo hacerla»): se decide con Tomás y con la profes
 - «Ya has hecho: Coger la agenda, Meter el estuche.», en un texto oculto a la vista.
 
 El paso de ahora sigue siendo uno por pantalla, como pidió la profesora en la 0005: la tira es
-pequeña y no compite con él.
+más pequeña que él y no compite con él.
+
+**El temporizador circular** (de paso, revisión de Manu del 04/12). Medía siempre 88 px y, con
+letra grande, «35 min» se salía del aro. Ahora:
+
+- crece con la letra: 3,2 veces en el móvil y 4,2 en la tableta;
+- dentro, el número arriba y «min» debajo, en dos filas;
+- `agenda.js` solo cambia el número;
+- «Quedan 35 min» va a su izquierda, en la misma fila.
+
+Lo comprueba `tests/e2e/test_agenda_del_alumno.py`: las cuatro esquinas del texto quedan dentro
+del aro, en todos los tamaños y con los dos perfiles.
 
 ### C · «En 5 minutos: <tarea>»
 

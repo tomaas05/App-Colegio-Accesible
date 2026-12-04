@@ -23,6 +23,7 @@ from apps.agenda import servicios as agenda
 from apps.horario import del_alumno
 from apps.horario import servicios as horario
 from apps.horario.models import ActividadDelDia, Asignatura
+from apps.perfil.models import TipoTemporizador
 from apps.usuarios.models import Estudiante, Usuario
 from tests.e2e.ayudas import MOVILES, PEOR_PERFIL, RESOLUCIONES, con_sesion, ir_a, revisar
 
@@ -333,6 +334,66 @@ def test_b_los_pasos_hechos_caben_con_3_5_y_8_pasos(
         assert tira["faltan"] is None  # entera, los que faltan ya se ven
     # Los hechos llevan su ✓ (forma, no solo color) a la vista.
     assert page.locator(".pasos__tira-paso--ultimo .pasos__tira-marca").is_visible()
+    # Manu, 04/12: que no se vean tan pequeños. En la tableta, en su fila y más grandes.
+    lado = page.locator(".pasos__tira-paso--actual").bounding_box()["width"]
+    assert lado >= (48 if tamano in MOVILES else 64), lado
+    revisar(page, letra=peor(alumno))
+
+
+@pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+def test_b_con_todos_hechos_los_pasos_se_ven_en_grande(
+    live_server, page, alumno, tamano, monkeypatch
+):
+    """Manu, 04/12: con todos hechos, el sitio del paso de ahora se quedaba vacío y la tira,
+    pequeña, en una esquina. Ahora ahí van los pasos en grande, cada uno con su ✓."""
+    a_la_hora(monkeypatch, 9, 40)
+    asignacion = tarea_con_pasos(alumno, 4, hechos=4)
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:detalle", asignacion.pk)
+    expect(page.get_by_text("Todos los pasos hechos")).to_be_visible()
+    pasos = page.locator(".pasos__tira--completa .pasos__tira-paso")
+    expect(pasos).to_have_count(4)
+    for i in range(4):
+        lado = pasos.nth(i).bounding_box()["width"]
+        assert lado >= (64 if tamano in MOVILES else 120), lado
+        assert pasos.nth(i).locator(".pasos__tira-marca").is_visible()
+    expect(page.get_by_role("link", name="Terminar")).to_be_visible()
+    revisar(page, letra=peor(alumno))
+
+
+@pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
+@pytest.mark.parametrize("tamano", list(RESOLUCIONES))
+def test_el_numero_del_temporizador_circular_cabe_dentro_del_aro(
+    request, live_server, page, alumno, tamano, monkeypatch
+):
+    """Manu, 04/12: con letra grande, el círculo «se comía» los números. Crece con la letra
+    y lleva el número y «min» en dos filas, dentro del aro."""
+    if ("peor" if peor(alumno) else "defecto", tamano) in PASOS_PENDIENTES:
+        request.applymarker(
+            pytest.mark.xfail(strict=True, reason="«Hacerla» no cabe en un móvil pequeño")
+        )
+    alumno.perfil.tipo_temporizador = TipoTemporizador.RADIAL
+    alumno.perfil.save()
+    a_la_hora(monkeypatch, 9, 40)
+    asignacion = tarea_con_pasos(alumno, 4, hechos=1)  # de 9:30 a 10:15: quedan 35 min
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
+    ir(page, live_server, "agenda:detalle", asignacion.pk)
+    expect(page.locator("[data-temporizador-corto]")).to_have_text("35")
+    # Las cuatro esquinas del texto, dentro del círculo de dentro del aro (en el SVG, de 88 de
+    # lado: radio 36 y trazo 8, así que por dentro queda un radio de 32).
+    dentro = page.evaluate(
+        """() => {
+          const c = document.querySelector('.temporizador-radial-envoltorio')
+            .getBoundingClientRect();
+          const t = document.querySelector('.temporizador-radial-texto').getBoundingClientRect();
+          const radio = (c.width / 88) * 32;
+          const cx = c.left + c.width / 2, cy = c.top + c.height / 2;
+          return [[t.left, t.top], [t.right, t.top], [t.left, t.bottom], [t.right, t.bottom]]
+            .every(([x, y]) => Math.hypot(x - cx, y - cy) <= radio + 1);
+        }"""
+    )
+    assert dentro
     revisar(page, letra=peor(alumno))
 
 
