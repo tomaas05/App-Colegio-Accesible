@@ -249,8 +249,8 @@ y no volvería si la tarea se cancela.
 no se entiende.
 
 **Una lista de todos los pasos en la misma pantalla.** Vuelve a lo que la profesora quitó en la
-0005 (demasiada información) y no cabe con la letra 32. La tira pequeña da la idea de «llevo
-esto» sin quitarle el sitio al paso de ahora.
+0005 (demasiada información) y no cabe con la letra 32. La tira da la idea de «llevo esto»
+sin quitarle el sitio al paso de ahora.
 
 **El aviso previo en el pie, como el de la siguiente tarea.** El pie solo está en «Tareas de
 hoy» y es fácil no verlo. Se pidió que lo vea esté donde esté.
@@ -273,6 +273,15 @@ una tarea con pasos, el aviso del temporizador («¡Quedan 4 minutos!» y la sig
 que se desplace `<main>`. Ya pasaba antes de este cambio. Se decide con los dueños del
 temporizador (Jorge) y de la tarea (Tomás). Con el aviso previo activado, la siguiente tarea ya
 se anuncia en su ventana: se podría quitar de ese aviso en el móvil.
+
+**Pendiente, visto al agrandar la tira y el círculo (04/12).** Con el perfil de Lucía (letra
+28, temporizador circular, «Ocultar tiempo» y «Escuchar») la tarea en marcha ya no cabía en un
+móvil de 360×640 ni de 393×659, y sigue sin caber: el tiempo, con el círculo y su botón, ocupa
+casi un tercio de la pantalla. A mitad de tarea se pasa algo menos que antes (902 px en 640,
+antes 928); con todos los pasos hechos, más (759, antes 704), porque ahora se ven los pasos en
+grande. Las pruebas miran el perfil por defecto y el peor, no este. Se decide con Jorge
+(temporizador): por ejemplo, en el móvil, «Ocultar tiempo» en la fila del círculo o el círculo
+sin el texto «Quedan 35 min» al lado.
 
 **Planificar no mira el horario del alumno.** El tutor no ve las actividades del alumno al
 asignar una tarea: si la pone encima, la parte (A.2).
