@@ -164,6 +164,7 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
     # El primer Tab después de «Salir» ya está en el contenido.
     assert page.evaluate("document.activeElement.closest('main') !== null")
 
+
 def test_el_logotipo_lleva_al_inicio_con_teclado(live_server, page, client, datos):
     abrir(page, live_server, client, "admin", "ordenador", ruta=reverse("usuarios:lista"))
     page.get_by_role("link", name="Despega, ir al inicio").focus()

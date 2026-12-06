@@ -357,8 +357,8 @@ def test_cambiar_por_otra_actividad_a_las_mismas_horas(client, lucia):
 def test_quitar_pregunta_con_botones_que_dicen_lo_que_hacen(client, lucia):
     a = poner(lucia, time(9, 30), 60, "Música")
     for url in (
-            reverse("horario:actividad", args=[a.pk]),
-            reverse("horario:quitar_actividad", args=[a.pk]),
+        reverse("horario:actividad", args=[a.pk]),
+        reverse("horario:quitar_actividad", args=[a.pk]),
     ):
         html = client.get(url).content.decode()
         assert "Quitar Música" in html and "Dejarla" in html

@@ -214,7 +214,7 @@ def choque_en_serie(
         Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
         vigencia_desde__lte=hasta_,
         estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
-        )
+    )
     if excluir is not None:
         otras = otras.exclude(pk=excluir.pk)
     for otra in otras:

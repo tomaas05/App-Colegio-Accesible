@@ -43,7 +43,6 @@ class AsignacionAdmin(admin.ModelAdmin):
     )
     list_filter = ("estudiante__clase", "tarea__ambito", "estado_aprobacion", "cancelada")
 
-
     @admin.register(PermisoOcio)
     class PermisoOcioAdmin(admin.ModelAdmin):
         list_display = ("estudiante", "permitido", "actualizado_por", "actualizado_el")

@@ -175,7 +175,7 @@ class Asignacion(models.Model):
             ),
             models.CheckConstraint(
                 condition=Q(vigencia_hasta__isnull=True)
-                          | Q(vigencia_hasta__gte=F("vigencia_desde")),
+                | Q(vigencia_hasta__gte=F("vigencia_desde")),
                 name="asignacion_vigencia_coherente",
             ),
             models.CheckConstraint(
@@ -236,10 +236,10 @@ class ExcepcionAsignacion(models.Model):
                         hora_fin__gt=F("hora_inicio"),
                     )
                     | Q(
-                    tipo=TipoExcepcion.CANCELADA,
-                    hora_inicio__isnull=True,
-                    hora_fin__isnull=True,
-                )
+                        tipo=TipoExcepcion.CANCELADA,
+                        hora_inicio__isnull=True,
+                        hora_fin__isnull=True,
+                    )
                 ),
                 name="excepcion_horas_coherentes",
             ),

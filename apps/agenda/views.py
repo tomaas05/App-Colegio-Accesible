@@ -74,6 +74,7 @@ def dia(request):
         },
     )
 
+
 @estudiante_requerido
 @require_POST
 def aviso_visto(request, pk):

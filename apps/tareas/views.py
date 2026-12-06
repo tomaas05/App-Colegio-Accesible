@@ -67,6 +67,7 @@ HORARIO_ESCOLAR_OCIO = (
     "Esas horas son de horario escolar. Las tareas de ocio se ponen fuera de las horas de clase."
 )
 
+
 @gestiona_tareas
 @require_GET
 def catalogo_tareas(request):
@@ -82,8 +83,9 @@ def catalogo_tareas(request):
 
     tareas = (
         Tarea.objects.select_related("creador")
-        .annotate(n_pasos=Count("pasos", distinct=True),
-                  n_planes_b=Count("planes_b", distinct=True))
+        .annotate(
+            n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True)
+        )
         .order_by("-id")
     )
     # Visita al colegio (decisión 0008): sin tildes y con varias palabras, como en todas.
@@ -193,10 +195,10 @@ def asignar_tarea(request, tarea_id=None):
             form.is_valid()
             and request.user.rol == Rol.FAMILIAR
             and choca_con_horario_escolar(
-            form.cleaned_data["dias_semana"],
-            form.cleaned_data["hora_inicio"],
-            form.cleaned_data["hora_fin"],
-        )
+                form.cleaned_data["dias_semana"],
+                form.cleaned_data["hora_inicio"],
+                form.cleaned_data["hora_fin"],
+            )
         ):
             form.add_error(
                 None,
@@ -356,9 +358,7 @@ def tareas_planificadas(request):
         filas = [planificacion.ocurrencia(a, hoy) for a in asignaciones]
 
     editables = {
-        o.asignacion.pk
-        for o in filas
-        if planificacion.puede_cambiar(request.user, o.asignacion)
+        o.asignacion.pk for o in filas if planificacion.puede_cambiar(request.user, o.asignacion)
     }
     marcables = (
         {
@@ -434,7 +434,7 @@ def no_se_puede(request, asignacion_id):
             request,
             f"Hecho. {estudiante.usuario.first_name} recibe un aviso"
             + (" y elige otra cosa de su plan B." if t.debe_elegir_plan_b else "."),
-            )
+        )
         return redirect(volver)
     return render(
         request,
@@ -485,7 +485,7 @@ def editar_asignacion(request, asignacion_id):
         form = HorasForm(
             request.POST or None,
             initial={"hora_inicio": actual.hora_inicio, "hora_fin": actual.hora_fin},
-            )
+        )
     else:
         form = EditarAsignacionForm(request.POST or None, instance=asignacion)
 
@@ -1151,9 +1151,7 @@ def permisos_ocio(request):
             defaults={"permitido": permitido, "actualizado_por": request.user},
         )
         accion = "puede" if permitido else "ya no puede"
-        messages.success(
-            request, f"{estudiante.usuario.first_name} {accion} crear tareas de ocio."
-        )
+        messages.success(request, f"{estudiante.usuario.first_name} {accion} crear tareas de ocio.")
         return redirect("tareas:permisos_ocio")
 
     permisos = {
