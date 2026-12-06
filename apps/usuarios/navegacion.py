@@ -40,6 +40,11 @@ OPCIONES_POR_ROL = {
             "Poner a un estudiante a imprimir, fotocopiar o plastificar un trabajo.",
             "centro:reprografia",
         ),
+        (
+            "Visitas guiadas",
+            "Las aulas que se enseñan y quién guía cada visita.",
+            "centro:visitas",
+        ),
     ],
     Rol.TUTOR: [
         (
@@ -105,6 +110,7 @@ ICONOS = {
     "usuarios:vinculos": "enlace",
     "centro:comedor": "calendario",
     "centro:reprografia": "impresora",
+    "centro:visitas": "escuela",
     "tareas:crear_tarea": "mas",
     "tareas:catalogo": "archivo",
     "perfil:lista": "personas",

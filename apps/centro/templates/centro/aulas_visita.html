@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Aulas de visita · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# HU-05-07 (AGENDA-291), PA2 · Administrador. Boceto B67 «Aulas de visita»: cada aula con su  #}
+{# nombre y su descripción, en el orden del recorrido, y «Modificar». «Nueva aula» al pie. Sin  #}
+{# desplazamiento (decisión 0005): pasa con «Antes / Después».                                  #}
+{% block volver %}{% url 'centro:visitas' as atras %}{% include "_volver.html" with url=atras texto="Visitas guiadas" etiqueta="Volver a visitas guiadas" only %}{% endblock %}
+{% block h1 %}Aulas de visita{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+{% if aulas %}
+<div class="encaja centro__caja">
+  <ol class="centro__dias" id="aulas" aria-label="Aulas de visita, en el orden del recorrido" data-paginar data-pag-variable data-estado="Aulas {desde} a {hasta} de {de}">
+    {% for a in aulas %}
+    <li class="centro__dia aula__fila">
+      <span class="aula__texto"><b>{{ a.orden }}. {{ a.nombre }}</b><span class="aula__descripcion">{{ a.descripcion }}</span></span>
+      <span class="centro__acciones">
+        <a class="boton boton--aux" href="{% url 'centro:aula_visita_cambiar' a.pk %}">Modificar<span class="visualmente-oculto"> el aula {{ a.nombre }}</span></a>
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+</div>
+{% include "_paginador.html" with de="aulas" que="Más aulas" anterior="Antes" siguiente="Después" only %}
+{% else %}
+<p class="admin__nota">Todavía no hay aulas de visita. Crea las que se enseñan en las visitas guiadas.</p>
+{% endif %}
+<div class="pie"><div class="pie__acciones">
+  <a class="boton boton--principal boton--mediano" href="{% url 'centro:aula_visita_nueva' %}"><span aria-hidden="true">+</span> Nueva aula</a>
+</div></div>
+{% endblock %}

@@ -21,4 +21,11 @@ urlpatterns = [
     path("reprografia/nueva/", views.reprografia_nueva, name="reprografia_nueva"),
     path("reprografia/<int:pk>/", views.reprografia_cambiar, name="reprografia_cambiar"),
     path("reprografia/fases/", views.reprografia_fases, name="reprografia_fases"),
+    # HU-05-07: el administrador crea las visitas guiadas y las aulas de visita.
+    path("visitas/", views.visitas_lista, name="visitas"),
+    path("visitas/nueva/", views.visita_nueva, name="visita_nueva"),
+    path("visitas/<int:pk>/", views.visita_cambiar, name="visita_cambiar"),
+    path("visitas/aulas/", views.aulas_visita, name="aulas_visita"),
+    path("visitas/aulas/nueva/", views.aula_visita_nueva, name="aula_visita_nueva"),
+    path("visitas/aulas/<int:pk>/", views.aula_visita_cambiar, name="aula_visita_cambiar"),
 ]

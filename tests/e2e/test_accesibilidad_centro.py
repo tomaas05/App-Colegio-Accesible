@@ -1,7 +1,8 @@
 """Accesibilidad de las pantallas de las tareas del centro (Javi).
 
 HU-05-03 · Comedor y menú (administrador): la lista del mes con días asignados y
-pendientes, y cada formulario, también con errores. Misma comprobación que
+pendientes, y cada formulario, también con errores. HU-05-01 · Reprografía. HU-05-07 ·
+Visitas guiadas: la lista, sus formularios y las aulas de visita. Misma comprobación que
 test_accesibilidad.py (axe WCAG 2.2 AA y sin scroll horizontal) y, además, sin
 desplazamiento vertical (decisión 0005).
 HU-05-02 · Hacer un trabajo de reprografía (el estudiante): con las ayudas de ayudas.py, en
@@ -309,3 +310,83 @@ def test_hacer_reprografia(request, live_server, page, haciendo_reprografia, tam
         "Recoge y devuelve el material en: Aula 3",  # el principio, solo para el lector
     ]
     ayudas.revisar(page, letra)
+
+
+# --- HU-05-07 · Visitas guiadas (administrador, B67) -----------------------------------
+
+
+@pytest.fixture
+def con_visitas(datos, page, live_server, client, monkeypatch):
+    """Tres aulas, una visita con dos embajadores (Lucía ya la ha empezado), otra pendiente
+    de asignar y otra que ya ha pasado hoy. Entra como administrador."""
+    from apps.agenda import servicios as agenda
+    from apps.centro import visitas
+    from apps.centro.models import VisitaGuiada
+
+    hoy = timezone.localdate()
+    dia = next(hoy + timedelta(days=n) for n in range(7) if (hoy + timedelta(days=n)).weekday() < 5)
+    monkeypatch.setattr(servicios, "hoy", lambda: dia)
+    monkeypatch.setattr(
+        agenda, "ahora", lambda: timezone.make_aware(datetime.combine(dia, time(13, 10)))
+    )
+    admin = Usuario.objects.get(username="admin")
+    aulas = [
+        visitas.crear_aula("Biblioteca", "Aquí leemos cuentos y buscamos libros."),
+        visitas.crear_aula("Huerto", "Plantamos tomates, lechugas y flores."),
+        visitas.crear_aula("Taller de cocina", "Preparamos recetas sencillas y recogemos."),
+    ]
+    lucia, hugo = (
+        Estudiante.objects.select_related("usuario").get(codigo_estudiante=c)
+        for c in ("A01", "A04")
+    )
+    guiada = visitas.crear_visita(
+        visitas.Datos(dia, time(13), time(13, 45), aulas, [lucia, hugo]), admin
+    )
+    visitas.crear_visita(visitas.Datos(dia, time(14), time(15), aulas[:2], []), admin)
+    pasada = visitas.crear_visita(visitas.Datos(dia, time(15), time(16), aulas[:1], []), admin)
+    # Ya ha terminado hoy (a las 13:00): solo se ve.
+    VisitaGuiada.objects.filter(pk=pasada.pk).update(hora_inicio=time(12, 40), hora_fin=time(13))
+    asignacion = guiada.embajadores.get(asignacion__estudiante=lucia).asignacion
+    agenda.empezar(lucia, asignacion.pk, timezone.make_aware(datetime.combine(dia, time(13, 5))))
+    client.force_login(admin)
+    page.context.add_cookies(
+        [{"name": "sessionid", "value": client.cookies["sessionid"].value, "url": live_server.url}]
+    )
+    return {"guiada": guiada, "pasada": pasada, "aula": aulas[0]}
+
+
+@pytest.mark.parametrize(
+    "pantalla", ["lista", "nueva", "cambiar", "ver", "aulas", "nueva_aula", "cambiar_aula"]
+)
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_visitas_guiadas(live_server, page, con_visitas, pantalla, nombre):
+    url = {
+        "lista": reverse("centro:visitas"),
+        "nueva": reverse("centro:visita_nueva"),
+        "cambiar": reverse("centro:visita_cambiar", args=[con_visitas["guiada"].pk]),
+        "ver": reverse("centro:visita_cambiar", args=[con_visitas["pasada"].pk]),
+        "aulas": reverse("centro:aulas_visita"),
+        "nueva_aula": reverse("centro:aula_visita_nueva"),
+        "cambiar_aula": reverse("centro:aula_visita_cambiar", args=[con_visitas["aula"].pk]),
+    }[pantalla]
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[nombre], strict=True)))
+    page.goto(f"{live_server.url}{url}")
+    revisar(page, nombre)
+
+
+@pytest.mark.parametrize("pantalla", ["visita_nueva", "aula_visita_nueva"])
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_visitas_guiadas_con_errores(live_server, page, con_visitas, pantalla, nombre):
+    """Crear sin rellenar nada: el resumen de errores y cada campo marcado (PA3)."""
+    page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[nombre], strict=True)))
+    page.goto(f"{live_server.url}{reverse(f'centro:{pantalla}')}")
+    page.evaluate(
+        "document.querySelectorAll('input[type=checkbox]').forEach((c) => { c.checked = false; })"
+    )
+    with page.expect_navigation():
+        page.evaluate(
+            "() => { const f = document.querySelector('form.centro__form');"
+            " f.requestSubmit(f.querySelector('button.boton--principal')); }"
+        )
+    assert page.locator("[role=alert]").first.is_visible()
+    revisar(page, nombre)

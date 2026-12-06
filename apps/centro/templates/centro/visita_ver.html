@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Visita guiada del {{ fila.texto_fecha }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# HU-05-07 · Una visita que ya ha pasado: sus datos se ven, pero no se pueden cambiar. #}
+{% block volver %}{% url 'centro:visitas' as atras %}{% include "_volver.html" with url=atras texto="Visitas guiadas" etiqueta="Volver a visitas guiadas" only %}{% endblock %}
+{% block h1 %}Visita guiada{% endblock %}
+{% block sub %}<span class="barra__sub">{{ fila.texto_fecha|capfirst }}</span>{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+<p class="repro__aviso"><span aria-hidden="true">🔒</span> Esta visita ya ha pasado: no se puede cambiar.</p>
+<dl class="repro__ficha">
+  <div><dt>Día</dt><dd>{{ fila.texto_fecha|capfirst }}, de {{ fila.visita.hora_inicio|time:"H:i" }} a {{ fila.visita.hora_fin|time:"H:i" }}</dd></div>
+  <div><dt>Aulas</dt><dd>{{ fila.texto_aulas|default:"Ninguna" }}</dd></div>
+  <div><dt>Embajadores</dt><dd>{% for e in fila.embajadores %}{{ e.estudiante.usuario.get_full_name }} ({{ e.texto_estado|lower }}){% if not forloop.last %}, {% endif %}{% empty %}Sin asignar{% endfor %}</dd></div>
+</dl>
+{% endblock %}

@@ -6,10 +6,13 @@ HU-05-04 (AGENDA-276): el estudiante encargado del comedor anota quién come cad
 (AsistenciaComedor) y da por terminada cada clase (ClaseComedorTerminada).
 HU-05-01 (AGENDA-260): el tutor o el administrador crea en la agenda de un estudiante una
 tarea de reprografía con sus datos (TrabajoReprografia).
+HU-05-07 (AGENDA-291): el administrador crea las aulas que se enseñan en las visitas
+(AulaVisita) y cada visita guiada con su fecha, sus horas, sus aulas y sus estudiantes
+embajadores (VisitaGuiada y EmbajadorVisita).
 
 - TareaDelCentro: la tarea del catálogo (apps.tareas.Tarea) que corresponde a cada tipo
-  de tarea del centro («Comedor», «Reparto del menú», «Reprografía»). Se crea sola la
-  primera vez.
+  de tarea del centro («Comedor», «Reparto del menú», «Reprografía», «Visita guiada»). Se
+  crea sola la primera vez.
 - ComedorDelDia y RepartoMenu: quién se encarga de cada día y de cada mes. Apuntan a la
   Asignacion (Úrsula) que pone la tarea en la agenda del estudiante con su horario; así
   sale en su agenda como cualquier otra tarea, sin tocar la agenda de Tomás. El
@@ -21,7 +24,8 @@ el mes vuelve a quedar «pendiente de asignar».
 
 from django.core.validators import FileExtensionValidator
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
+from django.db.models.functions import Lower
 
 from apps.tareas.models import Asignacion, Tarea
 from apps.usuarios.models import Clase, Estudiante, Usuario
@@ -34,6 +38,7 @@ class TipoTareaCentro(models.TextChoices):
     COMEDOR = "comedor", "Comedor"
     REPARTO_MENU = "reparto_menu", "Reparto del menú"
     REPROGRAFIA = "reprografia", "Reprografía"
+    VISITA = "visita", "Visita guiada"
 
 
 class TareaDelCentro(models.Model):
@@ -245,3 +250,106 @@ class TrabajoReprografia(models.Model):
     @property
     def texto_copias(self):
         return "1 copia" if self.copias == 1 else f"{self.copias} copias"
+
+
+# --- HU-05-07 · Visitas guiadas ---------------------------------------------------------
+
+AULA_VISITA_NOMBRE_MAXIMO = 50
+AULA_VISITA_DESCRIPCION_MAXIMO = 300
+
+
+class AulaVisita(models.Model):
+    """Un aula que se enseña en las visitas guiadas (RF5.4.3 y RF5.4.4): su nombre y lo que
+    se hace en ella, que el estudiante embajador explica a la visita (HU-05-08, Tomás).
+
+    `orden`: el puesto del aula en el recorrido. Cada visita enseña sus aulas en este orden.
+    Si no se elige, el aula va al final (visitas.crear_aula).
+    """
+
+    nombre = models.CharField("nombre del aula", max_length=AULA_VISITA_NOMBRE_MAXIMO)
+    descripcion = models.CharField("descripción", max_length=AULA_VISITA_DESCRIPCION_MAXIMO)
+    orden = models.PositiveSmallIntegerField("orden en el recorrido")
+
+    class Meta:
+        verbose_name = "aula de visita"
+        verbose_name_plural = "aulas de visita"
+        ordering = ["orden", "nombre"]
+        constraints = [
+            # Sin mirar mayúsculas: «Biblioteca» y «biblioteca» serían la misma aula.
+            models.UniqueConstraint(Lower("nombre"), name="aula_visita_nombre_unico"),
+            models.CheckConstraint(condition=~Q(nombre=""), name="aula_visita_nombre_no_vacio"),
+            models.CheckConstraint(
+                condition=~Q(descripcion=""), name="aula_visita_descripcion_no_vacia"
+            ),
+        ]
+
+    def __str__(self):
+        return self.nombre
+
+
+class VisitaGuiada(models.Model):
+    """Una visita guiada (RF5.4.1 y RF5.4.2): el día, las horas, las aulas que se enseñan y,
+    en EmbajadorVisita, los estudiantes que la guían.
+
+    La HU pide la fecha y la hora de inicio (PA1). Guardamos también la hora de fin porque
+    la visita sale en la agenda del embajador como una tarea más (una Asignacion), y en la
+    agenda cada tarea tiene su final: sin él no se podría ver si choca con otra.
+
+    Al menos un aula (PA3): no se puede comprobar en la base de datos (es una relación de
+    muchos a muchos), así que lo comprueba visitas.py. Sin embajadores se guarda y sale
+    como «pendiente de asignar» (PA5).
+    """
+
+    fecha = models.DateField()
+    hora_inicio = models.TimeField("hora de inicio")
+    hora_fin = models.TimeField("hora de fin")
+    aulas = models.ManyToManyField(AulaVisita, related_name="visitas", verbose_name="aulas")
+    # Quién la creó. Si se borra su cuenta, la visita se queda.
+    creada_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+
+    class Meta:
+        verbose_name = "visita guiada"
+        verbose_name_plural = "visitas guiadas"
+        ordering = ["fecha", "hora_inicio"]
+        constraints = [
+            # Solo de lunes a viernes (en PostgreSQL, «week_day» va de 1 = domingo a 7 = sábado).
+            models.CheckConstraint(
+                condition=Q(fecha__week_day__range=(2, 6)), name="visita_dia_lectivo"
+            ),
+            models.CheckConstraint(
+                condition=Q(hora_fin__gt=F("hora_inicio")), name="visita_fin_posterior_inicio"
+            ),
+        ]
+
+    def __str__(self):
+        return f"Visita guiada del {self.fecha:%d/%m/%Y} a las {self.hora_inicio:%H:%M}"
+
+
+class EmbajadorVisita(models.Model):
+    """Un estudiante embajador de una visita (RF5.4.2, PA4).
+
+    Apunta a la Asignacion (Úrsula) que pone la tarea «Visita guiada» en su agenda ese día y
+    a esas horas, como ComedorDelDia y TrabajoReprografia. El estudiante se lee de ella. Que
+    un estudiante no esté dos veces en la misma visita lo comprueba visitas.py.
+
+    Si se borra la asignación (por ejemplo, al eliminar al estudiante, HU-01-03), deja de
+    ser embajador; si no queda ninguno, la visita vuelve a estar «pendiente de asignar».
+    """
+
+    visita = models.ForeignKey(VisitaGuiada, on_delete=models.CASCADE, related_name="embajadores")
+    asignacion = models.OneToOneField(
+        Asignacion, on_delete=models.CASCADE, related_name="embajador_visita"
+    )
+
+    class Meta:
+        verbose_name = "embajador de una visita"
+        verbose_name_plural = "embajadores de las visitas"
+
+    def __str__(self):
+        return f"{self.visita}: {self.asignacion.estudiante}"
+
+    @property
+    def estudiante(self):
+        return self.asignacion.estudiante
