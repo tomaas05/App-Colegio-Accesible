@@ -1,6 +1,9 @@
 /* HU-06-02 · Seguimiento de hoy (boceto B50). Primero móvil: una columna; desde 48rem,
    dos tarjetas por fila y, desde 80rem, tres. Las tarjetas que no caben pasan de página
-   (paginar.js, decisión 0005). Los avisos se leen por su texto y su icono, no por el color. */
+   (paginar.js, decisión 0005). Los avisos se leen por su texto y su icono, no por el color.
+   Letra: solo la escala --letra-* (decisión 0007), que no baja de 16 px. Con rem o em por debajo
+   de 1 las etiquetas de estado se quedaban en 13,6 px (INC-L-01): lo vigila
+   tests/e2e/test_letra_seguimiento.py. */
 
 .seg__cab {
   display: flex;
