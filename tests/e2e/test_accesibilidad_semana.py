@@ -27,7 +27,13 @@ RESOLUCIONES = {
     "ordenador": (1366, 768),
 }
 ETIQUETAS_WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
-HOY = timezone.localdate()
+# Un día lectivo fijo (si las pruebas corren en fin de semana, el lunes que viene). Con el día
+# real, en domingo «Mi semana» se abre por la pantalla del fin de semana y el lunes no se ve.
+HOY = next(
+    timezone.localdate() + timedelta(days=n)
+    for n in range(7)
+    if (timezone.localdate() + timedelta(days=n)).weekday() < 5
+)
 
 
 @pytest.fixture(autouse=True)

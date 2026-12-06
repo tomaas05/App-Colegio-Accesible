@@ -17,6 +17,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.agenda import servicios as agenda
 from apps.horario import del_alumno
 from apps.horario import servicios as horario
 from apps.horario.models import ActividadDelDia, Asignatura, TipoAsignatura
@@ -38,8 +39,10 @@ def a_las(hora, minuto=0, dia=DIA):
 
 @pytest.fixture
 def lucia(datos, client, monkeypatch):
-    """Lucía, con sesión, un día lectivo a las 10:00."""
+    """Lucía, con sesión, un día lectivo a las 10:00 (también para la agenda y el seguimiento,
+    que usan agenda.ahora: si no, en fin de semana el seguimiento sería el del sábado)."""
     monkeypatch.setattr(horario, "ahora", lambda: a_las(10, 0))
+    monkeypatch.setattr(agenda, "ahora", lambda: a_las(10, 0))
     est = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(est.usuario)
     return est
@@ -405,19 +408,21 @@ def test_en_fin_de_semana_no_se_rellena(client, lucia, monkeypatch):
 
 
 def test_un_dia_que_ya_ha_pasado_solo_se_mira(client, lucia, monkeypatch):
-    if DIA.weekday() == 0:  # el lunes no hay día anterior en la semana
-        pytest.skip("Hace falta un día de la semana anterior a hoy.")
-    ayer = DIA - timedelta(days=1)
+    # Hace falta un día lectivo antes en la misma semana: si DIA es lunes, hoy es el martes.
+    hoy = DIA if DIA.weekday() > 0 else DIA + timedelta(days=1)
+    monkeypatch.setattr(horario, "ahora", lambda: a_las(10, 0, hoy))
+    ayer = hoy - timedelta(days=1)
     poner(lucia, time(9, 30), 60, "Biblioteca", fecha=ayer)
     html = client.get(MI_HORARIO, {"dia": ayer.isoweekday()}).content.decode()
     assert "Biblioteca" in html
     assert "Poner algo" not in html and reverse("horario:poner") not in html
 
 
-def test_un_dia_que_aun_no_ha_llegado_se_rellena_ese_dia(client, lucia):
-    if DIA.weekday() == 4:
-        pytest.skip("El viernes no hay día siguiente en la semana.")
-    html = client.get(MI_HORARIO, {"dia": DIA.isoweekday() + 1}).content.decode()
+def test_un_dia_que_aun_no_ha_llegado_se_rellena_ese_dia(client, lucia, monkeypatch):
+    # Hace falta un día lectivo después en la misma semana: si DIA es viernes, hoy es el jueves.
+    hoy = DIA if DIA.weekday() < 4 else DIA - timedelta(days=1)
+    monkeypatch.setattr(horario, "ahora", lambda: a_las(10, 0, hoy))
+    html = client.get(MI_HORARIO, {"dia": hoy.isoweekday() + 1}).content.decode()
     assert "Aún no ha llegado" in html and "Poner algo" not in html
 
 
