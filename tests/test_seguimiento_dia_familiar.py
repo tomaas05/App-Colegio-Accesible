@@ -6,7 +6,7 @@ comedor y del menú. Carmen (`familiar`) es la familiar de Lucía (A01, PTVAL 1)
 """
 
 import io
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
@@ -14,6 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 from PIL import Image
 
+from apps.agenda import servicios as agenda
 from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada, RepartoMenu
 from apps.usuarios.models import Estudiante, Usuario
 
@@ -110,11 +111,14 @@ def test_pa3_no_ha_ido_al_comedor(client, datos):
     assert "Lucía no ha ido al comedor." in html and "✕" in html
 
 
-def test_pa3_mientras_la_clase_no_esta_terminada_no_se_sabe(client, datos):
-    """La marca se puede cambiar hasta terminar la clase (HU-05-04): todavía no cuenta."""
-    hoy = timezone.localdate()
-    if hoy.isoweekday() > 5:
-        pytest.skip("Hoy no hay comedor")
+def test_pa3_mientras_la_clase_no_esta_terminada_no_se_sabe(client, datos, monkeypatch):
+    """La marca se puede cambiar hasta terminar la clase (HU-05-04): todavía no cuenta.
+
+    «Hoy» se fija en un día lectivo para que la prueba no se salte en fin de semana."""
+    hoy = dia_lectivo()
+    monkeypatch.setattr(
+        agenda, "ahora", lambda: timezone.make_aware(datetime.combine(hoy, time(13)))
+    )
     anotar(lucia(), hoy, come=True, terminada=False)
     html = como(client, "familiar").get(url()).content.decode()
     assert "Todavía no se sabe: aún no se ha anotado." in html
