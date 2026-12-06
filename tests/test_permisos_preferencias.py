@@ -128,15 +128,18 @@ def test_los_avisos_y_la_baja_sobrecarga_son_solo_del_tutor():
 
 def test_cada_categoria_tiene_su_campo_su_panel_su_tarjeta_y_su_paginador(client, lucia):
     """Para que una preferencia nueva (la posición de los botones de HU-04-06, por ejemplo)
-    se añada sin rehacer nada: si falta una de las cuatro piezas, esta prueba lo dice."""
+    se añada sin rehacer nada: si falta una de las cuatro piezas, o sobra, esta prueba lo
+    dice."""
     client.force_login(Usuario.objects.get(username="tutor"))
     html = client.get(url_editar()).content.decode()
     for clave, (_, campos) in {**CATEGORIAS_PERFIL, **AJUSTES_DEL_TUTOR}.items():
         for campo in campos:
             assert campo in PerfilVisualForm.Meta.fields, (clave, campo)
             assert f'name="{campo}"' in html, (clave, campo)
-        assert f'data-abrir="{clave}"' in html, clave
-        assert f'data-panel="{clave}"' in html, clave
+        # Una sola vez: al fusionar otra rama que añada la misma categoría, git puede dejar
+        # los dos paneles sin avisar de ningún conflicto.
+        assert html.count(f'data-abrir="{clave}"') == 1, clave
+        assert html.count(f'data-panel="{clave}"') == 1, clave
         if clave != "lector":  # una sola casilla: cabe siempre
             assert f'data-paginador="opciones-{clave}"' in html, clave
         con_casilla = f'name="puede_cambiar" value="{clave}"' in html
