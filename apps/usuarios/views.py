@@ -54,7 +54,7 @@ from .navegacion import (  # noqa: F401 (OPCIONES_POR_ROL se importaba de aquí)
 )
 from .permisos import admin_requerido
 from .texto import coincide, normalizar
-from .vinculos import estudiantes_de, guardar_vinculos
+from .vinculos import estudiantes_de, guardar_vinculos, pide_confirmar, tareas_que_pasan
 
 # login() necesita saber con qué backend se ha comprobado al usuario. El estudiante
 # no pasa por authenticate() (no tiene usuario y contraseña), así que se indica aquí.
@@ -523,6 +523,39 @@ def _buscar(estudiantes, texto):
     ]
 
 
+def _plural(n, uno, varios):
+    return f"{n} {uno if n == 1 else varios}"
+
+
+def _aviso_vinculos(nombre, estudiante, cambio):
+    """El aviso al guardar: qué ha cambiado y, si cambia el tutor, cuántas tareas han pasado."""
+    aviso = f"Vínculos de {nombre} guardados."
+    if cambio.cambia_tutor and estudiante.tutor:
+        aviso += f" Su tutor ahora es {estudiante.tutor.get_full_name()}."
+        if cambio.tareas_pasadas:
+            pasan = _plural(cambio.tareas_pasadas, "tarea ha pasado", "tareas han pasado")
+            aviso += f" {pasan.capitalize()} a {estudiante.tutor.first_name}."
+    return aviso
+
+
+def _confirmar_tutor(request, estudiante, form):
+    """HU-01-05 · La pregunta antes de cambiar el tutor, en una página (sin JavaScript).
+    «Sí, cambiar» vuelve a mandar lo mismo con «confirmado»; «Cancelar» vuelve sin guardar."""
+    return render(
+        request,
+        "usuarios/cambiar_tutor.html",
+        {
+            "estudiante": estudiante,
+            "form": form,
+            "nuevo": form.cleaned_data["tutor"],
+            "pasan": tareas_que_pasan(estudiante).count(),
+            "volver": reverse("usuarios:vinculos")
+            + "?"
+            + urlencode({"estudiante": estudiante.codigo_estudiante}),
+        },
+    )
+
+
 @admin_requerido
 @require_http_methods(["GET", "POST"])
 def vinculos(request):
@@ -545,16 +578,17 @@ def vinculos(request):
         if request.method == "POST" and accion in VinculosForm.ACCIONES:
             form = VinculosForm(request.POST, estudiante=estudiante)
             if accion == "guardar" and form.is_valid():
+                tutor = form.cleaned_data["tutor"]
+                # HU-01-05: si se cambia un tutor que ya tenía, antes se pregunta. Con
+                # JavaScript la pregunta es una ventana en esta misma pantalla, que manda
+                # «confirmado»; sin él, la misma pregunta en una página.
+                if pide_confirmar(estudiante, tutor) and not request.POST.get("confirmado"):
+                    return _confirmar_tutor(request, estudiante, form)
                 nombre = estudiante.usuario.get_full_name()
-                cambia_tutor = guardar_vinculos(
-                    estudiante,
-                    tutor=form.cleaned_data["tutor"],
-                    familiar=form.cleaned_data["familiar"],
+                cambio = guardar_vinculos(
+                    estudiante, tutor=tutor, familiar=form.cleaned_data["familiar"]
                 )
-                aviso = f"Vínculos de {nombre} guardados."
-                if cambia_tutor and estudiante.tutor:
-                    aviso += f" Su tutor ahora es {estudiante.tutor.get_full_name()}."
-                messages.success(request, aviso)
+                messages.success(request, _aviso_vinculos(nombre, estudiante, cambio))
                 return redirect(
                     reverse("usuarios:vinculos")
                     + "?"
@@ -576,6 +610,8 @@ def vinculos(request):
             "estudiante": estudiante,
             "form": form,
             "hay_estudiantes": todos.exists(),
+            # HU-01-05: para la ventana «¿Cambiar el tutor?» (la rellena usuarios.js).
+            "pasan": tareas_que_pasan(estudiante).count() if estudiante else 0,
         },
     )
 

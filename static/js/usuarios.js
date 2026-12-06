@@ -196,4 +196,41 @@ document.querySelectorAll("[data-vinculos]").forEach((form) => {
   };
   tutor.addEventListener("change", actualizar);
   actualizar();
+
+  /*
+   * HU-01-05 · Si ya tenía tutor y se elige otro (o «Sin tutor»), «Guardar» pregunta antes en
+   * la ventana «¿Cambiar el tutor de…?»: quién será, cuántas tareas pasan, que el anterior deja
+   * de verlo y que entra igual. El foco empieza en «Cancelar» (no guarda nada) y, al cerrarla
+   * (Cancelar o Escape), vuelve a «Guardar». «Sí, cambiar» manda el formulario con
+   * «confirmado». Sin <dialog> no se abre y el servidor pregunta en una página.
+   */
+  const ventana = document.getElementById("confirmar-tutor");
+  if (!ventana || typeof ventana.showModal !== "function" || !tutorActualId) return;
+  let guardar = null;
+  form.addEventListener("submit", (evento) => {
+    const boton = evento.submitter;
+    if (!boton || boton.name === "confirmado") return; // ya confirmado
+    if (boton.name === "accion" && boton.value !== "guardar") return; // Quitar / Añadir
+    if (tutor.value === tutorActualId) return; // el tutor no cambia: no se pregunta
+    evento.preventDefault();
+    guardar = boton;
+    const nuevo = tutor.value ? tutor.selectedOptions[0].textContent.trim() : "";
+    ventana.querySelectorAll("[data-tutor-nuevo]").forEach((el) => {
+      el.textContent = nuevo;
+    });
+    ventana.querySelectorAll("[data-con-tutor]").forEach((el) => {
+      el.hidden = !nuevo;
+    });
+    ventana.querySelectorAll("[data-sin-tutor]").forEach((el) => {
+      el.hidden = Boolean(nuevo);
+    });
+    ventana.showModal();
+  });
+  ventana.addEventListener("close", () => {
+    window.requestAnimationFrame(() => {
+      if (!guardar) return;
+      window.Despega?.paginar?.mostrar(guardar);
+      guardar.focus();
+    });
+  });
 });

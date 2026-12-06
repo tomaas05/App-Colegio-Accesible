@@ -14,7 +14,7 @@ Aplicación web para que el alumnado del Colegio de Educación Especial Purísim
 | `/entrar/` | Entrar como tutor, profesional, familiar o administrador (B12), con bloqueo tras 5 fallos | HU-01-07 | Manu |
 | `/panel/` | Pantalla principal del adulto, con su nombre y sus opciones (B13) | HU-01-07 | Manu |
 | `/usuarios/` | Cuentas con filtros (B20), crear cuenta (B21) y cargar una lista de estudiantes desde un CSV. Solo el administrador | HU-01-01 | Manu |
-| `/usuarios/vinculos/` | Tutor y familiar de cada estudiante (B25). Solo el administrador. Cada adulto ve a sus estudiantes en su panel | HU-01-04 | Manu |
+| `/usuarios/vinculos/` | Tutor y familiar de cada estudiante (B25). Solo el administrador. Cada adulto ve a sus estudiantes en su panel. Si se cambia un tutor que ya tenía, antes pregunta (quién será, cuántas tareas pasan, que el anterior deja de verlo) y las tareas vigentes que le puso el anterior pasan al nuevo | HU-01-04 · HU-01-05 | Manu |
 | `/agenda/` | Agenda del día del estudiante | HU-02-01 a HU-02-04 | Tomás |
 | `/agenda/tarea/<id>/` | Detalle de una tarea: pasos, temporizador, avisos y opciones al agotarse el tiempo, Empezar y Terminar | HU-02-02 a HU-02-04 · HU-07-01 a HU-07-03 | Tomás · Jorge |
 | `/tareas/crear/` · `/tareas/catalogo/` · `/tareas/asignar/` | Crear una tarea, ver las creadas y asignarlas a mis estudiantes. Solo tutor, profesional y familiar | HU-03-01 · HU-03-03 | Úrsula |
