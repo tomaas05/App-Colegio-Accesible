@@ -1,5 +1,6 @@
 """Formularios de HU-05-03 (Javi): comedor de un día, reparto del menú y menú del mes.
-Y de HU-05-01: la tarea de reprografía.
+Y de HU-05-01: la tarea de reprografía. Y de HU-05-07: las aulas de visita y las visitas
+guiadas.
 
 Solo comprueban que llegan los datos. Lo demás (días que ya han pasado, choques con otras
 tareas, sustituir al estudiante) está en servicios.py.
@@ -12,8 +13,15 @@ from django.core.validators import FileExtensionValidator
 
 from apps.usuarios.vinculos import estudiantes_de
 
-from . import servicios
-from .models import AULA_MAXIMO, COPIAS_MAXIMO, EXTENSIONES_MENU
+from . import servicios, visitas
+from .models import (
+    AULA_MAXIMO,
+    AULA_VISITA_DESCRIPCION_MAXIMO,
+    AULA_VISITA_NOMBRE_MAXIMO,
+    COPIAS_MAXIMO,
+    EXTENSIONES_MENU,
+    AulaVisita,
+)
 from .reprografia import Datos
 
 MENU_MAXIMO_MB = 5
@@ -33,6 +41,9 @@ class _Horas(forms.Form):
 
     def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.usuario = usuario
+        if "estudiante" not in self.fields:
+            return
         # Un estudiante, de entre los que ve el administrador (todos los activos).
         self.fields["estudiante"].queryset = estudiantes_de(usuario).order_by(
             "clase__nombre", "usuario__first_name", "usuario__last_name"
@@ -235,5 +246,184 @@ class FormReprografia(_Horas):
             "trabajos": t.trabajos,
             "color": "color" if t.color else "bn",
             "aula": t.aula,
+        }
+        return cls(initial=inicial, **kwargs)
+
+
+# --- HU-05-07: aulas de visita y visitas guiadas ----------------------------------------
+
+ORDEN_MAXIMO = 999
+
+
+class FormAulaVisita(forms.Form):
+    """PA2: nombre y descripción del aula (boceto B67), y su puesto en el recorrido."""
+
+    prefix = "aula"
+
+    nombre = forms.CharField(
+        label=f"Nombre del aula (hasta {AULA_VISITA_NOMBRE_MAXIMO} caracteres)",
+        max_length=AULA_VISITA_NOMBRE_MAXIMO,
+        error_messages={
+            "required": "Escribe el nombre del aula.",
+            "max_length": f"El nombre puede tener como mucho {AULA_VISITA_NOMBRE_MAXIMO} "
+            "caracteres (tiene %(show_value)d).",
+        },
+    )
+    descripcion = forms.CharField(
+        label=f"Descripción (hasta {AULA_VISITA_DESCRIPCION_MAXIMO} caracteres)",
+        max_length=AULA_VISITA_DESCRIPCION_MAXIMO,
+        widget=forms.Textarea(attrs={"rows": 4}),
+        error_messages={
+            "required": "Escribe la descripción del aula.",
+            "max_length": f"La descripción puede tener como mucho "
+            f"{AULA_VISITA_DESCRIPCION_MAXIMO} caracteres (tiene %(show_value)d).",
+        },
+    )
+    orden = forms.IntegerField(
+        label="Orden en el recorrido (opcional)",
+        help_text="El número de esta aula en la visita. Si lo dejas vacío, va la última.",
+        required=False,
+        min_value=1,
+        max_value=ORDEN_MAXIMO,
+        widget=forms.NumberInput(attrs={"inputmode": "numeric"}),
+        error_messages={
+            "invalid": "Escribe un número.",
+            "min_value": "Tiene que ser 1 o más.",
+            "max_value": f"Como mucho, {ORDEN_MAXIMO}.",
+        },
+    )
+
+    def __init__(self, *args, aula=None, **kwargs):
+        self.aula = aula
+        if aula is not None and "initial" not in kwargs and not args:
+            kwargs["initial"] = {
+                "nombre": aula.nombre,
+                "descripcion": aula.descripcion,
+                "orden": aula.orden,
+            }
+        super().__init__(*args, **kwargs)
+        if aula is not None:
+            self.fields["orden"].help_text = "El número de esta aula en la visita."
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data["nombre"]
+        otras = AulaVisita.objects.filter(nombre__iexact=nombre)
+        if self.aula is not None:
+            otras = otras.exclude(pk=self.aula.pk)
+        if otras.exists():
+            raise forms.ValidationError("Ya hay un aula con ese nombre.")
+        return nombre
+
+
+class _Aulas(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, aula):
+        return aula.nombre
+
+
+class _Embajadores(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, estudiante):
+        # La clase ya está en el título de su grupo (FormVisita.grupos_de_embajadores).
+        return estudiante.usuario.get_full_name()
+
+
+# Casillas por bloque del formulario. Cada bloque es una «parte» que paginar.js reparte: en
+# el móvil se ve uno por pantalla y en el ordenador varios a la vez (decisión 0005).
+CASILLAS_POR_BLOQUE = 5
+
+
+def _en_bloques(opciones, grupo_de=lambda opcion: ""):
+    """[(grupo, sigue, [opciones])]: las opciones de cada grupo, de CASILLAS_POR_BLOQUE en
+    CASILLAS_POR_BLOQUE. `sigue` es True en los bloques que continúan el grupo anterior."""
+    bloques = []
+    for opcion in opciones:
+        grupo = grupo_de(opcion)
+        if bloques and bloques[-1][0] == grupo and len(bloques[-1][2]) < CASILLAS_POR_BLOQUE:
+            bloques[-1][2].append(opcion)
+        else:
+            sigue = bool(bloques) and bloques[-1][0] == grupo
+            bloques.append((grupo, sigue, [opcion]))
+    return bloques
+
+
+class FormVisita(_Horas):
+    """PA1, PA3, PA4 y PA5: el día, las horas, las aulas (al menos una) y los embajadores
+    (ninguno, uno o varios; sin ninguno, pendiente de asignar).
+
+    Lo demás (choques con otras tareas, si un embajador ya la ha empezado) está en
+    visitas.py.
+    """
+
+    prefix = "visita"
+    field_order = ["dia", "hora_inicio", "hora_fin", "aulas", "embajadores"]
+
+    dia = forms.DateField(
+        label="Día",
+        input_formats=["%Y-%m-%d", "%d/%m/%Y"],
+        widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        error_messages={"required": "Elige el día.", "invalid": "Escribe una fecha."},
+    )
+    aulas = _Aulas(
+        label="Aulas de la visita",
+        queryset=AulaVisita.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={
+            "required": "Elige al menos un aula.",
+            "invalid_choice": "Elige de la lista.",
+            "invalid_pk_value": "Elige de la lista.",
+        },
+    )
+    embajadores = _Embajadores(
+        label="Estudiantes embajadores",
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        error_messages={
+            "invalid_choice": "Elige de la lista.",
+            "invalid_pk_value": "Elige de la lista.",
+        },
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["embajadores"].queryset = visitas.embajadores_posibles(self.usuario)
+        self.fields["dia"].widget.attrs["min"] = servicios.hoy().isoformat()
+
+    def clean_dia(self):
+        dia = self.cleaned_data["dia"]
+        if dia.isoweekday() not in servicios.DIAS_LECTIVOS:
+            raise forms.ValidationError("Elige un día de lunes a viernes.")
+        if dia < servicios.hoy():
+            raise forms.ValidationError("Ese día ya ha pasado.")
+        return dia
+
+    def bloques_de_aulas(self):
+        return _en_bloques(self["aulas"])
+
+    def bloques_de_embajadores(self):
+        """Los embajadores posibles por clase (en el orden de la lista), en bloques."""
+        return _en_bloques(
+            self["embajadores"], lambda opcion: opcion.data["value"].instance.clase.nombre
+        )
+
+    def datos(self):
+        d = self.cleaned_data
+        return visitas.Datos(
+            fecha=d["dia"],
+            hora_inicio=d["hora_inicio"],
+            hora_fin=d["hora_fin"],
+            aulas=list(d["aulas"]),
+            embajadores=list(d["embajadores"]),
+        )
+
+    @classmethod
+    def de_una_visita(cls, fila, **kwargs):
+        """El formulario de «Cambiar», con los datos que tiene ahora."""
+        v = fila.visita
+        inicial = {
+            "dia": v.fecha,
+            "hora_inicio": v.hora_inicio,
+            "hora_fin": v.hora_fin,
+            "aulas": [a.pk for a in fila.aulas],
+            "embajadores": [e.estudiante.pk for e in fila.embajadores],
         }
         return cls(initial=inicial, **kwargs)

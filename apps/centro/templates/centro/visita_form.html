@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}{% if fila %}Cambiar la visita{% else %}Nueva visita{% endif %} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# HU-05-07 (AGENDA-291) · Administrador. Boceto B66/B67 (visita guiada).                        #}
+{# PA1: día y horas. PA3: al menos un aula. PA4: uno o más embajadores, que la tienen en su      #}
+{# agenda. PA5: sin embajador se guarda y queda «pendiente de asignar». Por partes, sin          #}
+{# desplazamiento (decisión 0005).                                                               #}
+{% block volver %}{% url 'centro:visitas' as atras %}{% include "_volver.html" with url=atras texto="Visitas guiadas" etiqueta="Volver a visitas guiadas sin guardar" only %}{% endblock %}
+{% block h1 %}{% if fila %}Cambiar la visita{% else %}Nueva visita{% endif %}{% endblock %}
+{% block sub %}{% if fila %}<span class="barra__sub">{{ fila.texto_fecha|capfirst }}</span>{% endif %}{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+{% if error %}
+<div class="aviso-error" role="alert" tabindex="-1" data-enfocar>
+  <span class="aviso-error__ico" aria-hidden="true">⚠️</span>
+  <p>{{ error }}</p>
+</div>
+{% endif %}
+<form method="post" class="formulario encaja centro__form" novalidate>
+  {% csrf_token %}
+  <div class="encaja">
+    <div class="partes" id="partes-visita" data-paginar data-pag-variable data-foco="titulo" data-estado="Parte {n} de {total}">
+      {% if form.errors %}<div class="parte" data-pag-inicio>{% include "usuarios/_errores.html" %}</div>{% endif %}
+      <div class="parte">
+        <p class="admin__nota">Cada embajador tendrá la tarea «Visita guiada» en su agenda ese día y a esas horas.</p>
+        <div class="campo">{{ form.dia.as_field_group }}</div>
+        <div class="centro__horas">
+          <div class="campo">{{ form.hora_inicio.as_field_group }}</div>
+          <div class="campo">{{ form.hora_fin.as_field_group }}</div>
+        </div>
+      </div>
+      {# PA3: las aulas, en bloques cortos para que cada uno quepa en una pantalla. #}
+      {% with campo=form.aulas %}
+      {% for grupo, sigue, opciones in form.bloques_de_aulas %}
+      <fieldset class="parte"{% if forloop.first %} id="{{ campo.auto_id }}"{% if campo.errors %} aria-describedby="{{ campo.auto_id }}_error"{% endif %}{% endif %}>
+        <legend class="visita__leyenda">{{ campo.label }}{% if sigue %} (sigue){% endif %}</legend>
+        {% if forloop.first %}<p class="admin__nota visita__nota">Al menos una. Se enseñan en el orden del recorrido.</p>
+        {% for error in campo.errors %}<p class="campo__error" id="{{ campo.auto_id }}_error">{{ error }}</p>{% endfor %}{% endif %}
+        <ul class="casillas visita__casillas">
+          {% for opcion in opciones %}
+          <li><label class="casilla">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label></li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+      {% empty %}
+      <fieldset class="parte" id="{{ campo.auto_id }}"{% if campo.errors %} aria-describedby="{{ campo.auto_id }}_error"{% endif %}>
+        <legend class="visita__leyenda">{{ campo.label }}</legend>
+        {% for error in campo.errors %}<p class="campo__error" id="{{ campo.auto_id }}_error">{{ error }}</p>{% endfor %}
+        <p class="admin__nota">Todavía no hay aulas de visita. <a class="centro__enlace" href="{% url 'centro:aula_visita_nueva' %}">Crea la primera</a> y vuelve aquí.</p>
+      </fieldset>
+      {% endfor %}
+      {% endwith %}
+      {# PA4 y PA5: los embajadores, por clase y en bloques cortos. #}
+      {% with campo=form.embajadores %}
+      {% for clase, sigue, opciones in form.bloques_de_embajadores %}
+      <fieldset class="parte"{% if forloop.first %} id="{{ campo.auto_id }}"{% if campo.errors %} aria-describedby="{{ campo.auto_id }}_error"{% endif %}{% endif %}>
+        <legend class="visita__leyenda">Embajadores de {{ clase }}{% if sigue %} (sigue){% endif %}</legend>
+        {% if forloop.first %}<p class="admin__nota visita__nota">Uno o más. Sin ninguno, la visita queda pendiente de asignar.</p>
+        {% for error in campo.errors %}<p class="campo__error" id="{{ campo.auto_id }}_error">{{ error }}</p>{% endfor %}{% endif %}
+        <ul class="casillas visita__casillas">
+          {% for opcion in opciones %}
+          <li><label class="casilla">{{ opcion.tag }} <span>{{ opcion.choice_label }}</span></label></li>
+          {% endfor %}
+        </ul>
+      </fieldset>
+      {% endfor %}
+      {% endwith %}
+    </div>
+  </div>
+  <div class="pie pie--pasos">
+    {% include "_paginador.html" with de="partes-visita" que="Partes del formulario" final=True only %}
+    <div class="pie__acciones">
+      {% if fila %}<button class="boton--aux boton--papelera" type="submit" form="quitar" name="accion" value="quitar"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="papelera" only %}</span><span class="visualmente-oculto">Quitar la visita del {{ fila.texto_fecha }}</span></button>{% endif %}
+      <button class="boton--principal boton--mediano" type="submit" name="accion" value="guardar" data-solo-ultima="partes-visita">{% if fila %}Guardar{% else %}Crear{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% if fila %}
+{# Formulario vacío de «Quitar»: su botón está en el pie del formulario de arriba. #}
+<form id="quitar" method="post" hidden>{% csrf_token %}</form>
+{% endif %}
+{% endblock %}
