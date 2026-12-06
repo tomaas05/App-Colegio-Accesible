@@ -1,12 +1,15 @@
 from django.urls import path
 
-from . import views
+from . import views, views_listado
 
 app_name = "centro"
 
 urlpatterns = [
     # HU-05-03: el administrador asigna el comedor de cada día y el reparto del menú del mes.
     path("comedor/", views.comedor, name="comedor"),
+    # HU-05-05 (Manu): el listado del comedor de un día, con vista previa y en PDF.
+    path("comedor/listado/", views_listado.comedor_listado, name="comedor_listado"),
+    path("comedor/listado/pdf/", views_listado.comedor_listado_pdf, name="comedor_listado_pdf"),
     # HU-05-04: el estudiante encargado del comedor de hoy anota quién come.
     path("comedor/hoy/", views.comedor_hoy, name="comedor_hoy"),
     path("comedor/hoy/clase/<int:pk>/", views.comedor_clase, name="comedor_clase"),

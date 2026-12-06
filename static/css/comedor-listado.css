@@ -1,0 +1,95 @@
+/* HU-05-05 · B68 Listado del comedor (Manu). Va después de usuarios.css (la tabla que en
+   el móvil es una tarjeta por fila) y de centro.css (el título). Pantalla de adulto: nada por
+   debajo de 16 px (los tokens --letra-* ya lo cumplen). */
+
+/* «Día», la fecha y «Ver» en una fila (en el móvil también: así queda sitio para una
+   clase entera). Si la fecha no es válida, el error ocupa su fila debajo de «Día». */
+.listado__dia {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--separacion);
+}
+.listado__dia .campo {
+  display: flex;
+  flex: 1 1 0;
+  min-width: min(100%, 12em);
+  flex-direction: row; /* en usuarios.css, .campo va en columna */
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem var(--separacion);
+  margin: 0;
+}
+.listado__dia .campo label {
+  margin: 0;
+}
+.listado__dia .campo input {
+  flex: 1 1 0;
+  min-width: 7.5em; /* «12/03/2026» y el icono del calendario */
+  width: auto;
+}
+.listado__dia .campo .errorlist {
+  flex-basis: 100%;
+}
+
+/* Lo que sobra en una pantalla estrecha («de 2026», «del centro»): no se ve, pero se lee. */
+@media (max-width: 30rem) {
+  .listado__ancho {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* «Listado incompleto…»: texto y borde discontinuo, no solo color. */
+.listado__incompleto {
+  flex: none;
+  margin: 0;
+  padding: 0.25rem 0.6rem;
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--menta);
+  border: 2px dashed var(--petroleo);
+  border-radius: 0.75rem;
+}
+
+/* «Sin terminar» en la clase: una etiqueta con borde, que no parezca un botón. */
+.listado__sin-terminar {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 0.25rem;
+  padding: 0 0.5rem;
+  font-size: var(--letra-xs);
+  font-weight: 700;
+  color: var(--petroleo);
+  white-space: nowrap;
+  border: 2px dashed var(--petroleo);
+  border-radius: 0.5rem;
+}
+
+/* La fila del total, como el pie de una tabla. */
+.listado__fila-total th,
+.listado__fila-total td {
+  background: var(--menta);
+}
+
+/* En el móvil, cada dato en su línea («Come: 4 · Ana, Hugo…»): los nombres son largos. */
+@media (max-width: 47.99rem) {
+  /* «Sin terminar», en la línea del nombre de la clase: así cabe la clase entera. */
+  .listado__tabla .listado__sin-terminar {
+    display: inline-block;
+    margin: 0 0 0 0.5rem;
+    vertical-align: middle;
+  }
+  .listado__tabla td {
+    display: block;
+  }
+  .listado__tabla td:not(:last-child)::after {
+    content: none;
+  }
+}
