@@ -307,6 +307,7 @@
 }
 .catalogo__tarea {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 0.75rem;
   padding: 0.6rem 0.75rem;
@@ -383,10 +384,13 @@
 /* --- Catálogo: dos botones por tarea (Plan B y Asignar) --- */
 .catalogo__botones {
   display: flex;
-  flex: none;
+  flex: 1 1 100%;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 0.5rem;
+}
+.catalogo__botones .boton--peligro {
+  margin-left: 0;
 }
 @media (max-width: 30rem) {
   .catalogo__tarea {
@@ -583,12 +587,14 @@
   .parte--titulo-borde {
     margin-top: 0.75rem; /* el borde a media altura del título, como el de un fieldset */
   }
+
   .parte--titulo-borde > h2:first-child {
     width: fit-content;
     margin: -1.6rem 0 0 -0.35rem;
     padding: 0 0.35rem;
     background: var(--blanco);
   }
+}
 
 /* --- Corrección estricta de desbordamiento horizontal y pasos en pantallas móviles (≤ 30rem / 480px) --- */
 @media (max-width: 30rem) {
@@ -641,4 +647,36 @@
   text-align: center;
   padding: 0.4rem 0.8rem;
   font-size: 0.9rem;
+}
+
+/* --- Filtro por ámbito en «Tareas creadas» --- */
+.campo__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.campo__fila .form-select {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: var(--toque);
+  padding: 0.4rem 0.75rem;
+  font: inherit;
+  color: var(--texto);
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 0.75rem;
+}
+
+@media (max-width: 30rem) {
+  .campo__fila .form-select {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .campo__fila .boton {
+    width: 100%;
+  }
 }

@@ -4,10 +4,10 @@
 {% block titulo %}Tareas planificadas · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
-{# Boceto B44 · Tareas planificadas. HU-03-04 (modificar) y HU-03-05 (cancelar).          #}
-{# Solo salen las tareas que quien entra puede cambiar (planificacion.que_puede_cambiar). #}
-{# Con un día elegido se puede cambiar solo ese día o toda la serie; sin día, la serie.   #}
-{# Sin desplazamiento (decisión 0005): las tarjetas que no caben pasan de página.        #}
+{# Boceto B44 · Tareas planificadas. HU-03-04 (modificar), HU-03-05 (cancelar) y HU-03-07. #}
+{# El tutor ve también las tareas del familiar (RF3.3.5), pero solo puede cambiar las que  #}
+{# están en `editables`. Con un día elegido se cambia ese día o toda la serie.             #}
+{# Sin desplazamiento (decisión 0005): las tarjetas que no caben pasan de página.          #}
 {% block volver %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endblock %}
 {% block h1 %}Tareas planificadas{% endblock %}
 
@@ -15,7 +15,7 @@
 {% include "usuarios/_mensajes.html" %}
 
 {# Filtros: se aplican al pulsar «Ver» (nada cambia solo al elegir, WCAG 3.2.2). #}
-{# En el móvil van plegados; al abrirlos ocupan el sitio de la lista.             #}
+{# En el móvil van plegados; al abrirlos ocupan el sitio de la lista.            #}
 <details class="plegable plegable--solo planificadas__filtros" data-abrir-ancho>
   <summary>{% if estudiante %}{{ estudiante.usuario.get_full_name }}{% else %}Todos los estudiantes{% endif %} · {% if fecha %}{{ fecha_texto|capfirst }}{% else %}Todos los días{% endif %}</summary>
   <form method="get" class="admin__filtros" role="search" aria-label="Filtrar las tareas planificadas">
@@ -41,7 +41,7 @@
       </div>
       {% if o.cancelada %}
       <p class="planificada__estado"><span aria-hidden="true">✕</span> Cancelada ese día</p>
-      {% else %}
+      {% elif a.pk in editables %}
       {# Un formulario por tarjeta: el alcance elegido va a «Modificar» y a «Cancelar». #}
       <form class="planificada__acciones" method="get">
         <input type="hidden" name="f_estudiante" value="{{ estudiante.pk|default:'' }}">
@@ -63,6 +63,8 @@
           {% if a.pk in marcables %}<button class="boton boton--aux planificada__no-se-puede" type="submit" formaction="{% url 'tareas:no_se_puede' a.pk %}">Hoy no se puede<span class="visualmente-oculto"> hacer «{{ a.tarea.nombre }}» ({{ a.estudiante.usuario.get_full_name }})</span></button>{% endif %}
         </div>
       </form>
+      {% else %}
+      <p class="planificada__estado"><span aria-hidden="true">🔒</span> Creada por la familia · solo consultar</p>
       {% endif %}
     </li>
     {% endwith %}

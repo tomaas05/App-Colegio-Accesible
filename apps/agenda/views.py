@@ -17,6 +17,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
 from apps.tareas import planificacion
 from apps.tareas.models import Asignacion, Paso, Tarea
+from apps.tareas.permisos import tiene_permiso_ocio
 
 from . import servicios
 from .acceso import estudiante_requerido
@@ -55,9 +56,9 @@ def dia(request):
             "agenda": servicios.agenda_del_dia(request.estudiante, ahora),
             "ahora": ahora,
             "titulo": servicios.titulo_de_hoy(ahora),
+            "puede_crear_ocio": tiene_permiso_ocio(request.estudiante),
         },
     )
-
 
 @estudiante_requerido
 @require_POST

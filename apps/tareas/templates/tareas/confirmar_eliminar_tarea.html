@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Borrar «{{ tarea.nombre }}» · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% url 'tareas:catalogo' as atras %}{% include "_volver.html" with url=atras texto="Tareas creadas" etiqueta="Volver a Tareas creadas" only %}{% endblock %}
+{% block h1 %}Borrar tarea{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+<section class="encaja encaja--centro" aria-labelledby="titulo-borrar-tarea">
+  <h2 id="titulo-borrar-tarea">¿Quieres borrar esta tarea?</h2>
+
+  <p>Vas a borrar <strong>«{{ tarea.nombre }}»</strong>. Este cambio no se puede deshacer.</p>
+
+  <form method="post" class="acciones">
+    {% csrf_token %}
+    <a class="boton boton--aux" href="{% url 'tareas:catalogo' %}">No, volver</a>
+    <button class="boton boton--peligro" type="submit">Sí, borrar tarea</button>
+  </form>
+</section>
+{% endblock %}

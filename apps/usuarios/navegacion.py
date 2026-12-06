@@ -40,6 +40,16 @@ OPCIONES_POR_ROL = {
             "tareas:tareas_planificadas",
         ),
         (
+            "Permisos de ocio",
+            "Elegir qué estudiantes pueden crear sus tareas de ocio.",
+            "tareas:permisos_ocio",
+        ),
+        (
+            "Tareas de ocio por aprobar",
+            "Aprobar o rechazar las tareas de ocio propuestas.",
+            "tareas:tareas_ocio_pendientes",
+        ),
+        (
             "Alumnos",
             "Cómo ve la agenda cada uno: colores, letra, botones y temporizador.",
             "perfil:lista",
@@ -57,6 +67,16 @@ OPCIONES_POR_ROL = {
     Rol.FAMILIAR: [
         ("Crear una tarea", "Con su imagen y sus pasos.", "tareas:crear_tarea"),
         ("Tareas creadas", "Las tareas que ya existen.", "tareas:catalogo"),
+        (
+            "Tareas planificadas",
+            "Modificar o cancelar las tareas que has programado.",
+            "tareas:tareas_planificadas",
+        ),
+        (
+            "Tareas de ocio por aprobar",
+            "Aprobar o rechazar las tareas de ocio de tu estudiante.",
+            "tareas:tareas_ocio_pendientes",
+        ),
     ],
 }
 
@@ -70,6 +90,9 @@ ICONOS = {
     "usuarios:vinculos": "enlace",
     "tareas:crear_tarea": "mas",
     "tareas:catalogo": "archivo",
+    "tareas:tareas_planificadas": "reloj",
+    "tareas:permisos_ocio": "personas",
+    "tareas:tareas_ocio_pendientes": "archivo",
     "perfil:lista": "personas",
     "usuarios:mis_estudiantes": "personas",
 }

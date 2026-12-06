@@ -1,6 +1,6 @@
 """Buscador de pictogramas de ARASAAC en el servidor (decisión 0004).
 
-Solo lectura y solo para adultos. El navegador pide aquí la búsqueda y las imágenes;
+Solo lectura para el navegador: el navegador pide aquí la búsqueda y las imágenes;
 a ARASAAC solo habla el servidor (apps/comun/pictogramas.py).
 """
 
@@ -13,22 +13,34 @@ from django.http import FileResponse, Http404, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET
 
+from apps.tareas.models import PermisoOcio
+
 from . import pictogramas
 
 BUSQUEDAS_POR_MINUTO = 30
 IMAGENES_POR_MINUTO = 240  # cada búsqueda enseña hasta 12 vistas previas
 UN_ANO = 365 * 24 * 60 * 60
 # El nombre del campo del formulario al que irá el pictograma elegido.
-CAMPOS = ("arasaac_id_tarea", "arasaac_id_paso")
+CAMPOS = ("arasaac_id_tarea", "arasaac_id_paso", "arasaac_id_ocio")
 
 
-def solo_adultos(vista):
-    """Con sesión y sin ser estudiante. Sin sesión, a la portada; un estudiante, 403."""
+def _puede_usar_pictogramas(user):
+    """Adultos siempre; estudiantes solo si tienen permiso de ocio activo."""
+    if not getattr(user, "es_estudiante", False):
+        return True
+    estudiante = getattr(user, "estudiante", None)
+    if not estudiante:
+        return False
+    return PermisoOcio.objects.filter(estudiante=estudiante, permitido=True).exists()
+
+
+def adulto_o_ocio(vista):
+    """Con sesión y adulto o estudiante con permiso de ocio. Si no, 403."""
 
     @login_required
     @wraps(vista)
     def envoltura(request, *args, **kwargs):
-        if request.user.es_estudiante:
+        if not _puede_usar_pictogramas(request.user):
             raise PermissionDenied
         return vista(request, *args, **kwargs)
 
@@ -36,16 +48,17 @@ def solo_adultos(vista):
 
 
 def _campo(nombre):
-    """Solo se aceptan los campos del formulario de tareas: arasaac_id_tarea o pasos-N-…"""
-    if nombre == "arasaac_id_tarea":
+    """Solo se aceptan los campos conocidos: arasaac_id_tarea, arasaac_id_ocio o pasos-N-…"""
+    if nombre in ("arasaac_id_tarea", "arasaac_id_ocio"):
         return nombre
     partes = nombre.split("-")
-    if len(partes) == 3 and partes[0] == "pasos" and partes[1].isdigit() and partes[2] == CAMPOS[1]:
+    if (len(partes) == 3 and partes[0] == "pasos"
+        and partes[1].isdigit() and partes[2] == "arasaac_id_paso"):
         return nombre
     return "arasaac_id_tarea"
 
 
-@solo_adultos
+@adulto_o_ocio
 @require_GET
 def buscar(request):
     """GET /pictogramas/buscar/?q=perro&campo=arasaac_id_tarea → parcial para HTMX."""
@@ -68,7 +81,7 @@ def buscar(request):
     return render(request, "comun/_pictogramas_resultados.html", contexto)
 
 
-@solo_adultos
+@adulto_o_ocio
 @require_GET
 def vista_previa(request, identificador):
     """GET /pictogramas/<id>.png: la copia local del pictograma (se descarga una vez)."""

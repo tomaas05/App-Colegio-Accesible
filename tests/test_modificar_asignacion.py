@@ -304,8 +304,13 @@ def test_un_estudiante_no_entra(client, lucia):
 
 
 def test_la_lista_solo_trae_lo_que_puedo_cambiar(client, lucia):
+    mesa = de(lucia, "Poner la mesa")
     html = entrar(client, "tutor").get(reverse("tareas:tareas_planificadas")).content.decode()
-    assert "Regar las plantas" in html and "Poner la mesa" not in html
+    assert "Regar las plantas" in html
+    # RF3.3.5: el tutor ve la tarea del familiar, pero no puede editarla ni cancelarla.
+    assert "Poner la mesa" in html
+    assert url_editar(mesa) not in html
+
     html = entrar(client, "familiar").get(reverse("tareas:tareas_planificadas")).content.decode()
     assert "Poner la mesa" in html and "Regar las plantas" not in html
 

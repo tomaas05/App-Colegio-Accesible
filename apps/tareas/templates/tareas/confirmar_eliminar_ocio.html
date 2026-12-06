@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Borrar tarea de ocio · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver.html" with url=atras texto="Mis tareas" etiqueta="Volver a Mis tareas de ocio" only %}{% endblock %}
+{% block h1 %}Borrar tarea de ocio{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+<section class="encaja encaja--centro" aria-labelledby="titulo-borrar-ocio">
+  <h2 id="titulo-borrar-ocio">¿Quieres borrar esta tarea?</h2>
+
+  <p>
+    Vas a borrar <strong>«{{ asignacion.tarea.nombre }}»</strong>
+    ({{ asignacion.hora_inicio|time:"H:i" }} a {{ asignacion.hora_fin|time:"H:i" }}).
+  </p>
+
+  <form method="post" class="acciones">
+    {% csrf_token %}
+    <a class="boton boton--aux" href="{% url 'tareas:mis_tareas_ocio' %}">No, volver</a>
+    <button type="submit" class="boton boton--peligro">Sí, borrar</button>
+  </form>
+</section>
+{% endblock %}

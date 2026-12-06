@@ -1,9 +1,9 @@
-"""Accesibilidad de las pantallas de gestión de tareas (HU-03-01, HU-03-03 a HU-03-06).
+"""Accesibilidad de las pantallas de gestión de tareas (HU-03-01 a HU-03-10).
 
 axe WCAG 2.2 AA, sin scroll horizontal y sin scroll vertical (decisión 0005) en móvil,
-tableta y ordenador, entrando como la tutora Ana con los datos de prueba (así las
-pantallas de cambiar y cancelar abren una asignación suya de verdad, no una cualquiera).
-También el aviso que ve el estudiante cuando le cambian o cancelan una tarea.
+tableta y ordenador, entrando como la tutora Ana, la familiar Carmen o la estudiante Lucía
+con los datos de prueba. También el aviso que ve el estudiante cuando le cambian o cancelan
+una tarea.
 """
 
 from datetime import timedelta
@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.comun.models import TipoAviso, avisar
-from apps.tareas.models import Asignacion, Tarea
+from apps.tareas.models import Asignacion, PermisoOcio, Tarea
 from apps.usuarios.models import Estudiante, Usuario
 from tests.e2e.ayudas import ir_a
 
@@ -57,7 +57,23 @@ PANTALLAS = {
     ),
     "plan-b": lambda: reverse("tareas:plan_b", args=[_regar().tarea_id]),
     "pasos": lambda: reverse("tareas:editar_pasos_tarea", args=[_regar().tarea_id]),  # HU-03-02
+    "ocio-permisos": lambda: reverse("tareas:permisos_ocio"),  # HU-03-10
+    "ocio-pendientes": lambda: reverse("tareas:tareas_ocio_pendientes"),  # HU-03-10
 }
+
+# Pantallas para el rol familiar (HU-03-07 y HU-03-10).
+PANTALLAS_FAMILIAR = [
+    "/tareas/catalogo/?ambito=escolar",
+    "/tareas/crear/",
+    "/tareas/asignar/",
+    "/tareas/ocio/pendientes/",
+]
+
+# Pantallas de tareas de ocio para el estudiante con permiso (HU-03-09).
+PANTALLAS_ESTUDIANTE_OCIO = [
+    "/tareas/ocio/",
+    "/tareas/ocio/crear/",
+]
 
 
 def entrar(page, live_server, client, usuario):
@@ -73,6 +89,23 @@ def tutor_logueado(live_server, page, client, datos):
     # Los datos de prueba traen el plan B de «Regar las plantas»: Escuchar música y cuento.
     entrar(page, live_server, client, tutor)
     return tutor
+
+
+@pytest.fixture
+def familiar_logueado(live_server, page, client, datos):
+    """Fixture E2E para el rol Familiar (HU-03-07 y HU-03-10)."""
+    familiar = Usuario.objects.get(username="familiar")
+    entrar(page, live_server, client, familiar)
+    return familiar
+
+
+@pytest.fixture
+def estudiante_ocio_logueado(live_server, page, client, datos):
+    """Fixture E2E para estudiante con permiso de ocio activo (HU-03-09)."""
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    PermisoOcio.objects.update_or_create(estudiante=lucia, defaults={"permitido": True})
+    entrar(page, live_server, client, lucia.usuario)
+    return lucia
 
 
 def sin_errores_axe(page):
@@ -100,6 +133,36 @@ def test_gestion_tareas_sin_errores_axe_ni_scroll(
     page.wait_for_timeout(200)  # la paginación (paginar.js) se reparte en el primer fotograma
     sin_errores_axe(page)
     sin_scroll(page, f"{pantalla} a {nombre}", ancho, alto)
+
+
+@pytest.mark.parametrize("ruta", PANTALLAS_FAMILIAR)
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_gestion_tareas_familiar_sin_errores_axe_ni_scroll(
+    live_server, page, familiar_logueado, ruta, nombre
+):
+    """Valida WCAG y ausencia de scroll para el familiar (HU-03-07 y HU-03-10)."""
+    ancho, alto = RESOLUCIONES[nombre]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    respuesta = page.goto(live_server.url + ruta)
+    assert respuesta.status == 200
+    page.wait_for_timeout(200)
+    sin_errores_axe(page)
+    sin_scroll(page, f"familiar {ruta} a {nombre}", ancho, alto)
+
+
+@pytest.mark.parametrize("ruta", PANTALLAS_ESTUDIANTE_OCIO)
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_tareas_ocio_estudiante_sin_errores_axe_ni_scroll(
+    live_server, page, estudiante_ocio_logueado, ruta, nombre
+):
+    """Valida WCAG y ausencia de scroll para tareas de ocio del estudiante (HU-03-09)."""
+    ancho, alto = RESOLUCIONES[nombre]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    respuesta = page.goto(live_server.url + ruta)
+    assert respuesta.status == 200
+    page.wait_for_timeout(200)
+    sin_errores_axe(page)
+    sin_scroll(page, f"estudiante ocio {ruta} a {nombre}", ancho, alto)
 
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
@@ -151,10 +214,6 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
     live_server, page, client, datos, arasaac, ancho, alto
 ):
     """Estado nuevo: resultados a la vista, uno elegido y un paso añadido. Con axe."""
-    from axe_playwright_python.sync_playwright import Axe
-
-    from apps.usuarios.models import Usuario
-
     client.force_login(Usuario.objects.get(username="tutor"))
     page.context.add_cookies(
         [{"name": "sessionid", "value": client.cookies["sessionid"].value, "url": live_server.url}]
@@ -199,7 +258,7 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
         options={
             "runOnly": {
                 "type": "tag",
-                "values": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
+                "values": ETIQUETAS_WCAG,
             }
         },
     )

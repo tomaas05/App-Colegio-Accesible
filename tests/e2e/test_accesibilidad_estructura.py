@@ -136,7 +136,7 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
     """Saltar al contenido → logotipo → panel lateral → «Salir» → contenido."""
     abrir(page, live_server, client, "tutor", "ordenador")
     recorrido = []
-    for _ in range(9):
+    for _ in range(11):
         page.keyboard.press("Tab")
         recorrido.append(
             page.evaluate(
@@ -146,17 +146,18 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
         )
     assert recorrido[0] == "Saltar al contenido"
     assert recorrido[1] == "" or "Despega" in recorrido[1]
-    assert recorrido[2:8] == [
+    assert recorrido[2:10] == [
         "Inicio",
         "Crear una tarea",
         "Tareas creadas",
         "Tareas planificadas",
+        "Permisos de ocio",
+        "Tareas de ocio por aprobar",
         "Alumnos",
         "Salir",
     ]
     # El primer Tab después de «Salir» ya está en el contenido.
     assert page.evaluate("document.activeElement.closest('main') !== null")
-
 
 def test_el_logotipo_lleva_al_inicio_con_teclado(live_server, page, client, datos):
     abrir(page, live_server, client, "admin", "ordenador", ruta=reverse("usuarios:lista"))

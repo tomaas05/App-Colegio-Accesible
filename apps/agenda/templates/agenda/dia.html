@@ -36,6 +36,10 @@
   <div class="pie__acciones">
     {# La siguiente tarea, 10 minutos antes de que empiece (RF2.10.1). Solo aquí, no dentro de otra tarea. #}
     <div id="siguiente" class="pie-siguiente" role="status">{% include "agenda/_aviso_siguiente.html" %}</div>
+    {# HU-03-09 (RF2.13.1): solo si su tutor le ha activado el permiso de ocio. #}
+    {% if puede_crear_ocio %}
+    <a class="boton boton--aux" href="{% url 'tareas:mis_tareas_ocio' %}">Mi ocio</a>
+    {% endif %}
     {# HU-02-06: su semana (B30), y desde ella cada día y el horario de la clase. #}
     <a class="boton boton--aux" href="{% url 'agenda:semana' %}">Mi semana</a>
     {# HU-03-11, PA1 (Javi): el estudiante ve el horario de su clase. #}

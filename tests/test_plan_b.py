@@ -151,7 +151,7 @@ def test_si_arasaac_no_responde_no_se_crea_nada(client, regar, arasaac):
     [
         ("tutor", "Regar las plantas", True),
         ("tutor2", "Regar las plantas", True),  # el catálogo es del centro
-        ("profesional", "Regar las plantas", True),
+        ("profesional", "Regar las plantas", False),  # solo en las suyas
         ("familiar", "Poner la mesa", True),  # la suya
         ("familiar", "Regar las plantas", False),
     ],
