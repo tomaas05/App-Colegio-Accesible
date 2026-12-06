@@ -15,9 +15,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.comun.models import TipoAviso, avisar
-from apps.tareas.models import Asignacion, PermisoOcio, Tarea
-from apps.usuarios.models import Estudiante, Usuario
-from apps.tareas.models import Ambito, Asignacion, DiaSemana, Tarea
+from apps.tareas.models import Ambito, Asignacion, DiaSemana, PermisoOcio, Tarea
 from apps.usuarios.models import Atencion, Estudiante, Usuario
 from tests.e2e.ayudas import ir_a
 

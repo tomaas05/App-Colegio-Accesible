@@ -1,7 +1,7 @@
 /*
- * Despega · Horario escolar (Javi). HU-03-11: B37 (administrador) y «Mi horario»
- * (estudiante). Boceto: docs/iteracion-1/bocetos/despega_mockup_v3.html.
- * Solo variables de tokens.css; la letra con --letra-* (decisión 0007).
+- Despega · Horario escolar (Javi). HU-03-11: B37 (administrador) y «Mi horario»
+- (estudiante). Boceto: docs/iteracion-1/bocetos/despega_mockup_v3.html.
+- Solo variables de tokens.css; la letra con --letra-* (decisión 0007).
  */
 
 /* --- B37 · Administrador --- */
@@ -314,10 +314,10 @@
 }
 
 /* --- Mi horario de un día (decisión 0008) ---
- * Se llega desde el inicio: ya no lleva la fila de días. El día, con su forma, es el título.
- * Hoy: la clase de ahora destacada (borde grueso, fondo menta, flecha «Ahora» y la palabra
- * «Ahora»), la siguiente dice «Después» y las que han pasado van en gris, con borde
- * discontinuo y ✓. Nunca solo el color. */
+- Se llega desde el inicio: ya no lleva la fila de días. El día, con su forma, es el título.
+- Hoy: la clase de ahora destacada (borde grueso, fondo menta, flecha «Ahora» y la palabra
+- «Ahora»), la siguiente dice «Después» y las que han pasado van en gris, con borde
+- discontinuo y ✓. Nunca solo el color. */
 .mi-horario__es-hoy {
   font-size: var(--letra-s);
   color: var(--verde-oscuro);
@@ -367,8 +367,8 @@
 }
 
 /* --- Inicio del estudiante: su semana (horario/inicio.html, decisión 0008) ---
- * Cinco columnas grandes, una al lado de otra, con solo la forma de cada día. Hoy es más
- * ancha, con borde grueso, fondo de su color y «Hoy» con una flecha encima. */
+- Cinco columnas grandes, una al lado de otra, con solo la forma de cada día. Hoy es más
+- ancha, con borde grueso, fondo de su color y «Hoy» con una flecha encima. */
 .semana-inicio {
   justify-content: stretch;
 }
@@ -444,8 +444,8 @@
 }
 
 /* --- «Mi horario» que rellena el alumno (sesión con la profesora del 03/12, decisión 0009) ---
- * Los huecos libres: borde discontinuo y un «+» grande en el sitio del pictograma (forma, no
- * solo color). Las tareas del tutor llevan su marca «Tarea» con el pictograma de tareas. */
+- Los huecos libres: borde discontinuo y un «+» grande en el sitio del pictograma (forma, no
+- solo color). Las tareas del tutor llevan su marca «Tarea» con el pictograma de tareas. */
 .mi-horario__aviso {
   margin: 0 0 0.25rem;
   padding: 0.3rem 0.75rem;
@@ -579,6 +579,31 @@
   font-size: var(--letra-s);
   font-weight: 700;
   color: var(--petroleo);
+}
+@media (max-width: 47.99rem) {
+  .elegir-actividad .con-flechas,
+  .elegir-actividad .con-flechas > .encaja {
+    min-height: 0;
+    overflow: hidden;
+  }
+  html[data-letra-grande] .elegir-actividad .elegir-actividad__cab {
+    gap: 0.25rem;
+  }
+  html[data-letra-grande] .elegir-actividad .buscar-est {
+    gap: 0.25rem;
+  }
+  html[data-letra-grande] .elegir-actividad .con-flechas > .flecha {
+    min-height: var(--toque);
+    padding-block: 0.15rem;
+  }
+  html[data-letra-grande] .elegir-actividad .plan-b-est__opcion {
+    min-height: var(--toque);
+    padding: 0.3rem 0.55rem;
+  }
+  html[data-letra-grande] .elegir-actividad .plan-b-est__opcion .tarjeta__imagen {
+    width: min(2.75rem, 8.5dvh);
+    height: min(2.75rem, 8.5dvh);
+  }
 }
 
 /* Paso 2 · Cuánto dura: botones grandes; tantos cuadraditos como medias horas. */

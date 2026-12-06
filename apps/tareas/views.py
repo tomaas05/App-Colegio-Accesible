@@ -54,8 +54,6 @@ from .permisos import (
     solo_tutor,
     tutor_o_familiar,
 )
-from .models import Ambito, Asignacion, ExcepcionAsignacion, PlanB, Tarea, TipoExcepcion
-from .permisos import gestiona_tareas
 
 MAX_PASOS = 30
 SIN_PICTOGRAMA = (
@@ -84,7 +82,8 @@ def catalogo_tareas(request):
 
     tareas = (
         Tarea.objects.select_related("creador")
-        .annotate(n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True))
+        .annotate(n_pasos=Count("pasos", distinct=True),
+                  n_planes_b=Count("planes_b", distinct=True))
         .order_by("-id")
     )
     # Visita al colegio (decisión 0008): sin tildes y con varias palabras, como en todas.

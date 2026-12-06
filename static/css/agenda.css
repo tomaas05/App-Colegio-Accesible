@@ -1,10 +1,10 @@
 /*
- * Despega · Agenda del estudiante (HU-02-01 a HU-02-04).
- * Sigue el boceto docs/iteracion-1/bocetos/despega_mockup_v3.html:
- *   B06 Tareas de hoy, B07 Tarea y B08 ¿Has terminado?
- * Los botones, la barra de título, la línea de tiempo y el paginador están en base.css.
- * Solo variables de tokens.css (letra con --letra-*, decisión 0007), para que el perfil de cada estudiante
- * (tema, letra, tamaño de botones) se aplique sin tocar este archivo.
+- Despega · Agenda del estudiante (HU-02-01 a HU-02-04).
+- Sigue el boceto docs/iteracion-1/bocetos/despega_mockup_v3.html:
+-   B06 Tareas de hoy, B07 Tarea y B08 ¿Has terminado?
+- Los botones, la barra de título, la línea de tiempo y el paginador están en base.css.
+- Solo variables de tokens.css (letra con --letra-*, decisión 0007), para que el perfil de cada estudiante
+- (tema, letra, tamaño de botones) se aplique sin tocar este archivo.
  */
 
 .agenda h2,
@@ -13,8 +13,8 @@
 }
 
 /* --- Tarjetas de la agenda (B06) en la línea de tiempo (.linea, en base.css) ---
- * En vertical (móvil): imagen a la izquierda y textos a la derecha. En horizontal (desde
- * 48rem): hora arriba, junto a la línea, imagen grande, nombre y estado. */
+- En vertical (móvil): imagen a la izquierda y textos a la derecha. En horizontal (desde
+- 48rem): hora arriba, junto a la línea, imagen grande, nombre y estado. */
 .tarjeta {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -49,6 +49,39 @@ a.tarjeta:hover {
 }
 .tarjeta > :not(.tarjeta__imagen) {
   grid-column: 2;
+}
+@media (max-width: 47.99rem) {
+  .linea .tarjeta {
+    padding: 0.35rem 0.6rem;
+    row-gap: 0.1rem;
+  }
+  .linea .tarjeta__imagen {
+    width: min(3.5rem, 11dvh);
+    height: min(3.5rem, 11dvh);
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta {
+    min-height: 0;
+    padding: 0.25rem 0.45rem;
+    gap: 0.08rem 0.5rem;
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta__imagen {
+    width: min(2.5rem, 8dvh);
+    height: min(2.5rem, 8dvh);
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta__nombre {
+    line-height: 1.05;
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta__reloj {
+    line-height: 1.05;
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta__reloj .reloj-agujas__dibujo {
+    width: min(2em, 6dvh);
+    height: min(2em, 6dvh);
+  }
+  html[data-letra-grande] .agenda .linea .tarjeta .momento {
+    padding-block: 0.05rem;
+    line-height: 1.05;
+  }
 }
 @media (min-width: 48rem) {
   .linea .tarjeta {
@@ -184,9 +217,9 @@ a.tarjeta:hover {
 }
 
 /* --- Pantalla de la tarea (B07) ---
- * En el móvil, una columna: qué es, el tiempo, el paso que toca y el botón principal.
- * Desde 48rem, dos columnas: a la izquierda qué es y el tiempo; a la derecha qué hago ahora
- * (el paso y «Empezar / Terminar»), con el botón siempre abajo a la derecha. */
+- En el móvil, una columna: qué es, el tiempo, el paso que toca y el botón principal.
+- Desde 48rem, dos columnas: a la izquierda qué es y el tiempo; a la derecha qué hago ahora
+- (el paso y «Empezar / Terminar»), con el botón siempre abajo a la derecha. */
 .ejec {
   display: flex;
   flex: 1 1 auto;
@@ -356,7 +389,7 @@ a.tarjeta:hover {
     width: 1px;
     height: 1px;
     overflow: hidden;
-    clip: rect(0 0 0 0);
+    clip-path: inset(50%);
     white-space: nowrap;
   }
 }
@@ -525,12 +558,12 @@ a.tarjeta:hover {
 }
 
 /* --- Un solo paso por pantalla (revisión con la profesora) ---
- * Con JavaScript, paginar.js deja a la vista solo el paso que toca; aquí se le da el sitio:
- * imagen grande, texto y «Hecho» al lado.
- * Decisión 0009 (la profesora, 03/12): encima, la tira de pasos dice por dónde voy con los
- * pictogramas: los hechos con ✓, el de ahora con borde grueso y los que faltan atenuados.
- * Ocupa lo que queda de la fila de «Paso 2 de 4» (o una fila suya, si no queda sitio). Si
- * no cabe entera, agenda.js la acorta (.pasos__tira--corta). */
+- Con JavaScript, paginar.js deja a la vista solo el paso que toca; aquí se le da el sitio:
+- imagen grande, texto y «Hecho» al lado.
+- Decisión 0009 (la profesora, 03/12): encima, la tira de pasos dice por dónde voy con los
+- pictogramas: los hechos con ✓, el de ahora con borde grueso y los que faltan atenuados.
+- Ocupa lo que queda de la fila de «Paso 2 de 4» (o una fila suya, si no queda sitio). Si
+- no cabe entera, agenda.js la acorta (.pasos__tira--corta). */
 .pasos__tira {
   display: flex;
   flex: 1 1 0;
@@ -1081,13 +1114,13 @@ dialog.confirmar::backdrop {
 }
 
 /* --- HU-07-04 · Plan B ---
- * En la tarea (B07): «No puedo hacerla» debajo del principal, más pequeño, y la nota de
- * que es una del plan B. B11: las actividades del plan B como tarjetas que se pulsan, en
- * columna en el móvil y en fila desde 48rem (la imagen arriba, como en la agenda). */
+- En la tarea (B07): «No puedo hacerla» debajo del principal, más pequeño, y la nota de
+- que es una del plan B. B11: las actividades del plan B como tarjetas que se pulsan, en
+- columna en el móvil y en fila desde 48rem (la imagen arriba, como en la agenda). */
 /* --- Decidir: «Empezar» / «Terminar» y «No puedo hacerla» (decisión 0008) ---
- * Los dos igual de grandes y juntos (uno al lado del otro si caben, si no uno debajo de
- * otro): que no haya duda de que son las dos únicas opciones. Cada uno con su icono y su
- * palabra; «No puedo» en el rojo de la paleta (5,4:1), sin parecerse al principal. */
+- Los dos igual de grandes y juntos (uno al lado del otro si caben, si no uno debajo de
+- otro): que no haya duda de que son las dos únicas opciones. Cada uno con su icono y su
+- palabra; «No puedo» en el rojo de la paleta (5,4:1), sin parecerse al principal. */
 .zona-botones {
   display: flex;
   flex-wrap: wrap;
@@ -1198,10 +1231,10 @@ dialog.confirmar::backdrop {
 }
 
 /* --- HU-02-06 · Mi semana (boceto B30) ---
- * Dos partes: de lunes a viernes y fin de semana. En el móvil y la tableta en vertical,
- * una debajo de otra (y cada una en su pantalla si no caben); desde 48rem, una al lado de
- * la otra, con un día en cada columna. Cada día lleva su forma, su letra y su color
- * (_dia_forma.html); el de hoy, borde grueso, fondo de su color y «▶ Hoy». */
+- Dos partes: de lunes a viernes y fin de semana. En el móvil y la tableta en vertical,
+- una debajo de otra (y cada una en su pantalla si no caben); desde 48rem, una al lado de
+- la otra, con un día en cada columna. Cada día lleva su forma, su letra y su color
+- (_dia_forma.html); el de hoy, borde grueso, fondo de su color y «▶ Hoy». */
 .semana-hoy {
   display: flex;
   flex: none;
@@ -1486,14 +1519,45 @@ dialog.confirmar::backdrop {
    «Mi horario» en dos columnas iguales, debajo de «Antes / Después», sin descolocarse con la
    letra grande (el texto se parte dentro del botón). Si no caben dos de 5em, una por fila. */
 @media (max-width: 47.99rem) {
+  .agenda .con-flechas {
+    position: relative;
+    z-index: 1;
+    gap: 0.25rem;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .agenda .con-flechas > .encaja {
+    min-height: 0;
+    overflow: hidden;
+  }
+  html[data-letra-grande] .agenda .con-flechas > .flecha {
+    min-height: var(--toque);
+    padding-block: 0.1rem;
+  }
   .agenda .pie {
+    position: relative;
+    z-index: 2;
     display: grid;
+    flex-shrink: 0;
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+    background: var(--blanco);
+  }
+  html[data-letra-grande] .agenda .pie {
+    gap: 0.25rem;
+  }
+  html[data-letra-grande] .agenda .pie .boton {
+    min-height: var(--toque);
+    padding-block: 0.25rem;
   }
   .agenda .pie__acciones {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5em), 1fr));
+    gap: 0.35rem;
     margin-left: 0;
+  }
+  html[data-letra-grande] .agenda .pie__acciones {
+    gap: 0.25rem;
   }
   .agenda .pie__acciones > .boton {
     container-type: inline-size;
@@ -1535,8 +1599,8 @@ dialog.confirmar::backdrop {
 }
 
 /* --- «¡Bravo!» al terminar una tarea (retrospectiva del 19/11) ---
- * Pictograma grande con un ✓ (forma + texto, no solo color), estrellas decorativas y la
- * frase. La única animación (aparecer) solo si el sistema no pide menos movimiento. */
+- Pictograma grande con un ✓ (forma + texto, no solo color), estrellas decorativas y la
+- frase. La única animación (aparecer) solo si el sistema no pide menos movimiento. */
 .bravo {
   display: flex;
   flex-direction: column;

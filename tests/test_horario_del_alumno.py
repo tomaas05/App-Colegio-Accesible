@@ -17,6 +17,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.agenda import servicios as agenda_servicios
 from apps.horario import del_alumno
 from apps.horario import servicios as horario
 from apps.horario.models import ActividadDelDia, Asignatura, TipoAsignatura
@@ -40,6 +41,7 @@ def a_las(hora, minuto=0, dia=DIA):
 def lucia(datos, client, monkeypatch):
     """Lucía, con sesión, un día lectivo a las 10:00."""
     monkeypatch.setattr(horario, "ahora", lambda: a_las(10, 0))
+    monkeypatch.setattr(agenda_servicios, "ahora", lambda: a_las(10, 0))
     est = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(est.usuario)
     return est
@@ -355,8 +357,8 @@ def test_cambiar_por_otra_actividad_a_las_mismas_horas(client, lucia):
 def test_quitar_pregunta_con_botones_que_dicen_lo_que_hacen(client, lucia):
     a = poner(lucia, time(9, 30), 60, "Música")
     for url in (
-        reverse("horario:actividad", args=[a.pk]),
-        reverse("horario:quitar_actividad", args=[a.pk]),
+            reverse("horario:actividad", args=[a.pk]),
+            reverse("horario:quitar_actividad", args=[a.pk]),
     ):
         html = client.get(url).content.decode()
         assert "Quitar Música" in html and "Dejarla" in html
@@ -430,7 +432,7 @@ def entrar(client, usuario):
 
 
 def test_el_tutor_ve_el_horario_de_su_alumno(client, lucia):
-    poner(lucia, time(9, 30), 60, "Logopedia")
+    poner(lucia, time(9, 30), 60, "Logopedia", fecha=DIA)
     html = entrar(client, "tutor").get(reverse("horario:del_alumno", args=["A01"]))
     html = html.content.decode()
     assert "Logopedia" in html and "La ha puesto Lucía" in html

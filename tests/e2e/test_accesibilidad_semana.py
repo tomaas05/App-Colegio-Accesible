@@ -17,6 +17,7 @@ from django.utils import timezone
 from apps.agenda import servicios
 from apps.agenda import views as agenda_views
 from apps.usuarios.models import Estudiante
+from tests.e2e.ayudas import ir_a
 
 pytestmark = pytest.mark.e2e
 
@@ -31,8 +32,13 @@ HOY = timezone.localdate()
 
 
 @pytest.fixture(autouse=True)
-def semana_activa(monkeypatch):
-    monkeypatch.setattr(agenda_views, "SEMANA_ACTIVA", True)
+def semana_activa():
+    valor_anterior = agenda_views.SEMANA_ACTIVA
+    agenda_views.SEMANA_ACTIVA = True
+    try:
+        yield
+    finally:
+        agenda_views.SEMANA_ACTIVA = valor_anterior
 
 
 @pytest.fixture
@@ -60,8 +66,9 @@ def revisar(page, nombre, ancho, alto):
 
 def otro_dia():
     """Un día de esta semana que no es hoy."""
-    lunes = HOY - timedelta(days=HOY.weekday())
-    return lunes if HOY != lunes else lunes + timedelta(days=1)
+    hoy = timezone.localdate()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    return lunes if hoy != lunes else lunes + timedelta(days=1)
 
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
@@ -82,8 +89,11 @@ def test_con_teclado_se_abre_un_dia(live_server, page, lucia):
     page.goto(live_server.url + reverse("agenda:semana"))  # ya no hay enlace (decisión 0008)
     page.get_by_role("heading", name="Mi semana").wait_for()
     dia = otro_dia()
-    enlace = page.locator(f'a[href="{reverse("agenda:otro_dia", args=[dia.isoformat()])}"]')
+    selector = f'a[href="{reverse("agenda:otro_dia", args=[dia.isoformat()])}"]'
+    ir_a(page, selector)
+    enlace = page.locator(selector).filter(visible=True).first
     enlace.focus()
     page.keyboard.press("Enter")
+    page.wait_for_url(lambda url: dia.isoformat() in url)
     page.get_by_role("link", name="Volver a mi semana").wait_for()
     assert dia.isoformat() in page.url

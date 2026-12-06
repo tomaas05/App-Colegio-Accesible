@@ -585,7 +585,12 @@ def test_en_tareas_de_hoy_el_reloj_no_se_amplia_y_en_la_tarea_si(client, datos):
     assert 'data-reloj-ampliable data-reloj-titulo="Lavarse las manos"' in html
 
 
-def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos):
+def test_mi_horario_respeta_el_maximo_de_tarjetas(client, horario_de_clase, monkeypatch):
+    from datetime import date
+
+    from apps.horario import servicios as horario
+
+    monkeypatch.setattr(horario, "ahora", lambda: a_las(date(2026, 11, 16), 10))  # lunes
     assert 'data-max="3"' in horario_de(client)  # Hugo: el perfil por defecto (3)
     assert 'data-max="1"' in horario_de(client, max_tarjetas=1)
 

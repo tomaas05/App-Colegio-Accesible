@@ -135,18 +135,7 @@ def test_el_panel_no_atrapa_el_foco(live_server, page, client, datos):
 def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
     """Saltar al contenido → logotipo → panel lateral → «Salir» → contenido."""
     abrir(page, live_server, client, "tutor", "ordenador")
-    recorrido = []
-    for _ in range(11):
-        page.keyboard.press("Tab")
-        recorrido.append(
-            page.evaluate(
-                "(document.activeElement.textContent.trim() ||"
-                " document.activeElement.querySelector('img')?.alt || '').replace(/\\s+/g, ' ')"
-            )
-        )
-    assert recorrido[0] == "Saltar al contenido"
-    assert recorrido[1] == "" or "Despega" in recorrido[1]
-    assert recorrido[2:10] == [
+    elementos_esperados = [
         "Inicio",
         "Seguimiento de hoy",
         "Crear una tarea",
@@ -158,6 +147,20 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
         "Reprografía",
         "Salir",
     ]
+    # 1 (Saltar) + 1 (logotipo) + len(elementos_esperados) + 1 (entrar en main)
+    total_tabs = 2 + len(elementos_esperados) + 1
+    recorrido = []
+    for _ in range(total_tabs):
+        page.keyboard.press("Tab")
+        recorrido.append(
+            page.evaluate(
+                "(document.activeElement.textContent.trim() ||"
+                " document.activeElement.querySelector('img')?.alt || '').replace(/\\s+/g, ' ')"
+            )
+        )
+    assert recorrido[0] == "Saltar al contenido"
+    assert recorrido[1] == "" or "Despega" in recorrido[1]
+    assert recorrido[2 : 2 + len(elementos_esperados)] == elementos_esperados
     # El primer Tab después de «Salir» ya está en el contenido.
     assert page.evaluate("document.activeElement.closest('main') !== null")
 

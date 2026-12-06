@@ -409,11 +409,30 @@
   margin-left: 0;
 }
 @media (max-width: 30rem) {
+  .catalogo {
+    gap: 0.5rem;
+  }
   .catalogo__tarea {
     flex-wrap: wrap;
+    gap: 0.35rem 0.6rem;
+    padding: 0.45rem 0.6rem;
+    border-radius: 1rem;
+  }
+  .catalogo__imagen {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .catalogo__desc {
+    display: none;
   }
   .catalogo__botones {
     flex: 1 1 100%;
+    gap: 0.35rem;
+  }
+  .catalogo__botones .boton {
+    min-height: var(--toque);
+    padding: 0.3rem 0.6rem;
+    font-size: var(--letra-xs);
   }
 }
 
@@ -644,10 +663,10 @@
 }
 
 /* --- Corrección estricta de desbordamiento horizontal y pasos en pantallas móviles (≤ 30rem / 480px) ---
- * Auditoría de la rama (21/11): faltaba la «}» del bloque de arriba, así que todo lo que venía
- * detrás (este bloque y el resto del archivo) estaba dentro de «min-width: 30.01rem» y en el
- * móvil no se aplicaba nunca. Se cierra el bloque y se quita .encaja de aquí: con
- * overflow hidden recortaría el foco de 4 px y engañaría a paginar.js al medir. */
+- Auditoría de la rama (21/11): faltaba la «}» del bloque de arriba, así que todo lo que venía
+- detrás (este bloque y el resto del archivo) estaba dentro de «min-width: 30.01rem» y en el
+- móvil no se aplicaba nunca. Se cierra el bloque y se quita .encaja de aquí: con
+- overflow hidden recortaría el foco de 4 px y engañaría a paginar.js al medir. */
 @media (max-width: 30rem) {
   .formulario,
   #contenedor-pasos,
@@ -685,9 +704,9 @@
 }
 
 /* --- Plan B de una tarea (B42), retrospectiva del 19/11: opción A ---
- * Arriba el buscador; luego «así lo verá el alumno» (las alternativas numeradas) y las
- * tarjetas de la biblioteca: tocar = añadir o quitar. En el plan: borde grueso, fondo menta
- * y su número en un círculo relleno (no solo color); fuera: un «+» en un círculo vacío. */
+- Arriba el buscador; luego «así lo verá el alumno» (las alternativas numeradas) y las
+- tarjetas de la biblioteca: tocar = añadir o quitar. En el plan: borde grueso, fondo menta
+- y su número en un círculo relleno (no solo color); fuera: un «+» en un círculo vacío. */
 .plan-b__buscar {
   margin-bottom: var(--separacion);
 }
