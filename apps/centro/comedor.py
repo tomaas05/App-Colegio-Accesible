@@ -43,7 +43,11 @@ def encargo_de_hoy(estudiante):
     )
 
 
-def _companeros(clase):
+# Lo que comparten el comedor y el reparto del menú (HU-05-06, menu.py): las clases del
+# centro, sus estudiantes activos y cómo se enseña cada nombre.
+
+
+def companeros_de(clase):
     """Los estudiantes activos de la clase, por nombre (como en «¿Quién eres?»)."""
     return list(
         Estudiante.objects.filter(clase=clase, usuario__is_active=True)
@@ -104,7 +108,7 @@ class ClaseDelDia:
 
 def clase_del_dia(clase, fecha):
     """Una clase ese día: cada compañero con su marca y si ya está terminada."""
-    companeros = _companeros(clase)
+    companeros = companeros_de(clase)
     marcas = {
         m.estudiante_id: m
         for m in AsistenciaComedor.objects.filter(fecha=fecha, estudiante__in=companeros)
@@ -112,12 +116,12 @@ def clase_del_dia(clase, fecha):
     terminada = ClaseComedorTerminada.objects.filter(fecha=fecha, clase=clase).exists()
     return ClaseDelDia(
         clase,
-        [Companero(e, marcas.get(e.pk), nombre) for e, nombre in _con_nombres(companeros)],
+        [Companero(e, marcas.get(e.pk), nombre) for e, nombre in con_nombres(companeros)],
         terminada,
     )
 
 
-def _con_nombres(companeros):
+def con_nombres(companeros):
     """Cada compañero con el nombre que se enseña: «Ana» o, si hay dos, «Ana M.» y «Ana R.»."""
     veces = {}
     for e in companeros:
@@ -170,24 +174,33 @@ def resumen(fecha):
     terminadas = set(
         ClaseComedorTerminada.objects.filter(fecha=fecha).values_list("clase_id", flat=True)
     )
+    dias = []
+    for clase, estudiantes, tutor in por_clase(clases):
+        companeros = [Companero(e, marcas.get(e.pk)) for e in estudiantes]
+        dias.append(ClaseDelDia(clase, companeros, clase.pk in terminadas, tutor))
+    return Resumen(dias)
+
+
+def por_clase(clases):
+    """Cada clase con sus estudiantes activos (por nombre) y su tutor corto («A. Martín», o
+    "" si tiene más de uno), en dos consultas para todo el centro (B60 y B62)."""
     todos = (
         Estudiante.objects.filter(clase__in=clases, usuario__is_active=True)
-        .select_related("usuario")
+        .select_related("usuario", "tutor")
         .order_by("usuario__first_name", "usuario__last_name")
     )
-    por_clase = {c.pk: ClaseDelDia(c, terminada=c.pk in terminadas) for c in clases}
+    estudiantes = {c.pk: [] for c in clases}
     tutores = {}
-    for e in todos.select_related("tutor"):
-        por_clase[e.clase_id].companeros.append(Companero(e, marcas.get(e.pk)))
+    for e in todos:
+        estudiantes[e.clase_id].append(e)
         if e.tutor:
-            tutores.setdefault(e.clase_id, set()).add(_tutor_corto(e.tutor))
-    for dia in por_clase.values():
-        de_la_clase = tutores.get(dia.clase.pk, set())
-        dia.tutor = next(iter(de_la_clase)) if len(de_la_clase) == 1 else ""
-    return Resumen(list(por_clase.values()))
+            tutores.setdefault(e.clase_id, set()).add(tutor_corto(e.tutor))
+    for clase in clases:
+        de_la_clase = tutores.get(clase.pk, set())
+        yield clase, estudiantes[clase.pk], next(iter(de_la_clase)) if len(de_la_clase) == 1 else ""
 
 
-def _tutor_corto(tutor):
+def tutor_corto(tutor):
     """«Ana», «Martín Ruiz» → «A. Martín». Si la clase tiene más de un tutor, ninguno."""
     apellido = (tutor.last_name or "").split()
     return f"{tutor.first_name[:1]}. {apellido[0]}" if tutor.first_name and apellido else ""

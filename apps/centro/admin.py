@@ -6,6 +6,7 @@ from .models import (
     ClaseComedorTerminada,
     ComedorDelDia,
     EmbajadorVisita,
+    EntregaMenu,
     RepartoMenu,
     TareaDelCentro,
     TrabajoReprografia,
@@ -40,6 +41,12 @@ class AsistenciaComedorAdmin(admin.ModelAdmin):
 class ClaseComedorTerminadaAdmin(admin.ModelAdmin):
     list_display = ("fecha", "clase", "terminada_por", "terminada_en")
     date_hierarchy = "fecha"
+
+
+@admin.register(EntregaMenu)
+class EntregaMenuAdmin(admin.ModelAdmin):
+    list_display = ("reparto", "estudiante", "entregada_por", "entregada_en")
+    list_filter = ("reparto__mes", "estudiante__clase")
 
 
 @admin.register(TrabajoReprografia)

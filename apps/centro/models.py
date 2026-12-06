@@ -4,6 +4,8 @@ HU-05-03 (AGENDA-270): el administrador asigna a un estudiante el comedor de un 
 reparto del menú de un mes.
 HU-05-04 (AGENDA-276): el estudiante encargado del comedor anota quién come cada día
 (AsistenciaComedor) y da por terminada cada clase (ClaseComedorTerminada).
+HU-05-06 (AGENDA-287): el estudiante que reparte el menú del mes anota a quién se lo ha
+dado (EntregaMenu).
 HU-05-01 (AGENDA-260): el tutor o el administrador crea en la agenda de un estudiante una
 tarea de reprografía con sus datos (TrabajoReprografia).
 HU-05-07 (AGENDA-291): el administrador crea las aulas que se enseñan en las visitas
@@ -172,6 +174,40 @@ class ClaseComedorTerminada(models.Model):
 
     def __str__(self):
         return f"{self.clase} · {self.fecha:%d/%m/%Y} · terminada"
+
+
+class EntregaMenu(models.Model):
+    """A quién se ha entregado el menú de un mes (HU-05-06, RF5.3.4 y RF5.3.5). La anota el
+    estudiante que reparte el menú ese mes.
+
+    Va con el RepartoMenu del mes, no con su asignación: si el administrador sustituye al
+    encargado a mitad de mes (HU-05-03, PA4), el nuevo ve lo que ya ha entregado el
+    anterior y no lo vuelve a dar. Una por estudiante y mes (PA3), también en la base de
+    datos; no se deshace (la HU no lo pide).
+    """
+
+    reparto = models.ForeignKey(RepartoMenu, on_delete=models.CASCADE, related_name="entregas")
+    estudiante = models.ForeignKey(
+        Estudiante, on_delete=models.CASCADE, related_name="entregas_menu"
+    )
+    # Quién la anotó. Si se borra su cuenta, la entrega se queda.
+    entregada_por = models.ForeignKey(
+        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    entregada_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "entrega del menú"
+        verbose_name_plural = "entregas del menú"
+        ordering = ["-reparto__mes", "estudiante"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["reparto", "estudiante"], name="entrega_menu_una_por_mes"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.estudiante} · menú de {self.reparto.mes:%m/%Y} · entregado"
 
 
 COPIAS_MAXIMO = 99

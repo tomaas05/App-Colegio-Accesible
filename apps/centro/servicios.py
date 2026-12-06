@@ -457,8 +457,10 @@ def quitar_reparto(mes):
     mes = primer_dia(mes)
     desde, _ = _desde_y_hasta(mes)
     with transaction.atomic():
+        # «of»: PostgreSQL no bloquea el lado que puede faltar de un LEFT JOIN (un mes sin
+        # estudiante) y daba error; se bloquea solo el reparto.
         reparto = (
-            RepartoMenu.objects.select_for_update()
+            RepartoMenu.objects.select_for_update(of=("self",))
             .select_related("asignacion__estudiante__usuario")
             .filter(mes=mes)
             .first()
