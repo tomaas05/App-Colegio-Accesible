@@ -1,3 +1,10 @@
+{# Lo que añaden las tareas del centro (Javi) a la pantalla de la tarea del estudiante  #}
+{# (agenda/tarea.html, de Tomás), dentro de «Hacerla».                                   #}
+{# HU-05-02 · En la tarea «Reprografía»: copias, trabajo, color y aula (B64), antes de     #}
+{# empezar y con la tarea en marcha. Si la ha cambiado por una del plan B, ya no.          #}
+{% if not t.es_plan_b %}{% with trabajo=t.asignacion.reprografia %}{% if trabajo %}
+{% include "centro/_reprografia_datos.html" with trabajo=trabajo only %}
+{% endif %}{% endwith %}{% endif %}
 {# HU-05-04 · En la tarea «Comedor» del encargado de hoy, ya empezada: ir a anotar quién come. #}
 {% if t.en_curso and t.asignacion.comedor_del_dia %}
 <a class="boton boton--mediano comedor__ir" href="{% url 'centro:comedor_hoy' %}"><span aria-hidden="true">🍽️</span> Anotar quién come</a>

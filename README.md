@@ -27,6 +27,7 @@ Aplicación web para que el alumnado del Colegio de Educación Especial Purísim
 | `/centro/comedor/` | El administrador asigna, mes a mes, el comedor de cada día y el reparto del menú a un estudiante, y sube el menú del mes. Salen en su agenda como una tarea más; lo que no tiene estudiante, «Pendiente de asignar» (B67) | HU-05-03 | Javi |
 | `/centro/comedor/hoy/` | El estudiante encargado del comedor de hoy entra desde su tarea «Comedor» ya empezada: ve las clases (B60) y, en cada una, marca a cada compañero con «Come» o «No come» (B61, dos botones desde la decisión 0008); al acabar, «Clase terminada». Al pie, cuántos comen hoy en el centro | HU-05-04 | Javi |
 | `/centro/reprografia/` | El tutor (con los alumnos de su clase) o el administrador pone a un estudiante, un día y a una hora, la tarea «Reprografía» con sus copias, tipo de trabajo, color y aula; sale en su agenda con tres fases (recoger, hacer el trabajo, repartir). Se cambia o se quita mientras el estudiante no la ha empezado (B66) | HU-05-01 | Javi |
+| `/agenda/tarea/<id>/` (la tarea «Reprografía») | El estudiante ve en su tarea, antes de empezar y con ella en marcha, las copias, qué hay que hacer (imprimir, fotocopiar o plastificar; en color o en blanco y negro) y el aula donde recoger y devolver el material (B64). Lo pone `centro/_en_la_tarea.html` dentro de la pantalla de la tarea de Tomás. Con «No puedo hacerla» se avisa a su tutor, y el tutor ve en su lista si está empezada, hecha o sin hacer | HU-05-02 | Javi |
 
 Cuando se fusione tu historia, añade aquí sus pantallas.
 

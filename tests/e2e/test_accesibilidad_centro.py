@@ -4,6 +4,8 @@ HU-05-03 · Comedor y menú (administrador): la lista del mes con días asignado
 pendientes, y cada formulario, también con errores. Misma comprobación que
 test_accesibilidad.py (axe WCAG 2.2 AA y sin scroll horizontal) y, además, sin
 desplazamiento vertical (decisión 0005).
+HU-05-02 · Hacer un trabajo de reprografía (el estudiante): con las ayudas de ayudas.py, en
+los 6 tamaños y con el peor perfil.
 Se lanzan con:  pytest -m e2e
 """
 
@@ -14,8 +16,11 @@ from axe_playwright_python.sync_playwright import Axe
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.centro import servicios
+from apps.agenda import servicios as agenda
+from apps.centro import reprografia, servicios
 from apps.usuarios.models import Estudiante, Usuario
+
+from . import ayudas
 
 pytestmark = pytest.mark.e2e
 
@@ -239,3 +244,68 @@ def test_reprografia_con_errores(live_server, page, con_trabajos, nombre):
         )
     assert page.locator("[role=alert]").first.is_visible()
     revisar(page, nombre)
+
+
+# --- HU-05-02 · Hacer un trabajo de reprografía (el estudiante, B64) -------------------
+
+# En un móvil, la parte «Hacerla» de la reprografía (la tira de pasos, el paso de ahora, los
+# datos del trabajo y los botones de decidir) no cabe en una pantalla:
+#  - con la tarea en marcha, con cualquier perfil (sin los datos ya se desplazaba con letra
+#    32, ver PENDIENTES en test_encuadre.py, y en el móvil de 360 también con el perfil por
+#    defecto);
+#  - antes de empezar, con letra 32 (sin los datos ya se desplazaba en 360 y en el iPhone).
+# Se desplaza <main>, el último recurso de la decisión 0005; el texto no se corta. Para
+# quitarlo, «Hacerla» tiene que partirse en más pantallas (agenda/tarea.html, de Tomás).
+REPRO_PENDIENTES = {
+    *(("en_curso", perfil, tamano) for perfil in ("A03", "A04") for tamano in ayudas.MOVILES),
+    *(("antes", ayudas.PEOR_PERFIL, tamano) for tamano in ayudas.MOVILES),
+}
+LISTA_REPRO = "[aria-label='Tu trabajo de reprografía']"
+
+
+@pytest.fixture
+def haciendo_reprografia(request, datos, page, live_server, client, monkeypatch):
+    """El estudiante pedido (Sofía, el peor perfil, o Hugo, el de por defecto) tiene hoy (un
+    día lectivo), de 13:00 a 13:30, un trabajo de reprografía; son las 13:10."""
+    hoy = timezone.localdate()
+    dia = next(hoy + timedelta(days=n) for n in range(7) if (hoy + timedelta(days=n)).weekday() < 5)
+    monkeypatch.setattr(servicios, "hoy", lambda: dia)
+    monkeypatch.setattr(
+        agenda, "ahora", lambda: timezone.make_aware(datetime.combine(dia, time(13, 10)))
+    )
+    estudiante = Estudiante.objects.select_related("usuario").get(codigo_estudiante=request.param)
+    datos_ = reprografia.Datos(
+        estudiante, dia, time(13), time(13, 30), 20, ["imprimir", "plastificar"], True, "Aula 3"
+    )
+    trabajo = reprografia.crear(datos_, Usuario.objects.get(username="tutor"))
+    ayudas.con_sesion(page, live_server, client, estudiante.usuario)
+    return trabajo
+
+
+@pytest.mark.parametrize("estado", ["antes", "en_curso"])
+@pytest.mark.parametrize("tamano", ayudas.RESOLUCIONES)
+@pytest.mark.parametrize("haciendo_reprografia", ["A03", "A04"], indirect=True)
+def test_hacer_reprografia(request, live_server, page, haciendo_reprografia, tamano, estado):
+    """Los datos del trabajo en la tarea, antes de empezar y con la tarea en marcha: axe, sin
+    desplazamiento, nada fuera de su sitio y, con Sofía, la letra de su perfil."""
+    trabajo = haciendo_reprografia
+    estudiante = trabajo.asignacion.estudiante
+    if (estado, estudiante.codigo_estudiante, tamano) in REPRO_PENDIENTES:
+        request.applymarker(pytest.mark.xfail(strict=True, reason="«Hacerla» no cabe"))
+    if estado == "en_curso":
+        agenda.empezar(estudiante, trabajo.asignacion_id)
+    ancho, alto = ayudas.RESOLUCIONES[tamano]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    page.goto(f"{live_server.url}{reverse('agenda:detalle', args=[trabajo.asignacion_id])}")
+    letra = estudiante.codigo_estudiante == ayudas.PEOR_PERFIL
+    ayudas.revisar(page, letra)
+    # Antes de empezar, en el móvil, los datos están en la parte «Hacerla»: se va hasta ella.
+    ayudas.ir_a(page, LISTA_REPRO)
+    lista = page.get_by_role("list", name="Tu trabajo de reprografía")
+    textos = [" ".join(t.split()) for t in lista.get_by_role("listitem").all_inner_texts()]
+    assert textos == [
+        "20 copias",
+        "Imprimir y plastificar, en color",
+        "Recoge y devuelve el material en: Aula 3",  # el principio, solo para el lector
+    ]
+    ayudas.revisar(page, letra)
