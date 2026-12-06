@@ -39,6 +39,9 @@ PANTALLAS_ESTUDIANTE = [
     "mi-pantalla",
     "mi-pantalla-letra",
     "mi-pantalla-colores",
+    # HU-04-05: el temporizador, en tres categorías (la de dos preguntas es la más alta).
+    "mi-pantalla-temporizador",
+    "mi-pantalla-mostrar-temporizador",
 ]
 # Pendiente de decidir con el dueño de la pantalla (Tomás): con letra 32 y botones de 88, la
 # parte «Hacerla» de una tarea en marcha (pasos, el paso con «Hecho», el aviso y «No puedo
@@ -82,6 +85,8 @@ def url_estudiante(est, pantalla):
         "mi-pantalla": mi_pantalla,
         "mi-pantalla-letra": mi_pantalla + "?categoria=tamano_letra",
         "mi-pantalla-colores": mi_pantalla + "?categoria=paleta",
+        "mi-pantalla-temporizador": mi_pantalla + "?categoria=tipo_temporizador",
+        "mi-pantalla-mostrar-temporizador": mi_pantalla + "?categoria=mostrar_temporizador",
     }[pantalla]
 
 

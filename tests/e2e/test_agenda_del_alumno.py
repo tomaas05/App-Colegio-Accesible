@@ -173,7 +173,7 @@ def test_a_los_ajustes_del_tutor_caben(live_server, page, client, datos, tamano)
     """«Mi horario» y el aviso de 5 minutos antes, en el perfil visual del tutor."""
     con_sesion(page, live_server, client, Usuario.objects.get(username="tutor"))
     page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[tamano], strict=True)))
-    for clave in ["horario", "temporizador"]:
+    for clave in ["horario", "avisos"]:
         ir(page, live_server, "perfil:editar", "A01")
         ir_a(page, f"button[data-abrir='{clave}']")
         page.locator(f"button[data-abrir='{clave}']").click()
