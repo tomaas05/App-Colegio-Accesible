@@ -43,12 +43,17 @@ def url(codigo=None, **extra):
 
 
 def enviar(client, codigo, accion, *, tutor, familiar, nuevo_familiar=None):
-    """Pulsa «Guardar vínculos», «Añadir» o «Quitar» en el formulario del estudiante."""
+    """Pulsa «Guardar vínculos», «Añadir» o «Quitar» en el formulario del estudiante.
+
+    Desde HU-01-05, cambiar un tutor que ya tenía pregunta antes: aquí se responde ya «Sí,
+    cambiar» (confirmado). La pregunta se prueba en test_usuarios_cambiar_tutor.py.
+    """
     datos = {
         "accion": accion,
         "tutor": tutor.pk if tutor else "",
         "familiar": familiar.pk if familiar else "",
         "nuevo_familiar": nuevo_familiar.pk if nuevo_familiar else "",
+        "confirmado": "1",
     }
     return client.post(url(codigo), datos)
 
