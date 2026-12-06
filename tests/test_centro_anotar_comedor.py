@@ -156,7 +156,7 @@ def test_pa2_cada_companero_lleva_come_y_no_come_con_su_pictograma(entra):
 def test_pa2_sin_come_ni_no_come_no_se_marca(entra):
     assert tocar(entra, "A01", data={}).status_code == 400
     assert tocar(entra, "A01", data={"come": "2"}).status_code == 400
-    assert not AsistenciaComedor.objects.exists()
+    assert not AsistenciaComedor.objects.filter(fecha=HOY).exists()
 
 
 def test_pa2_con_htmx_solo_cambia_la_marca_y_el_recuento(entra):
@@ -276,7 +276,7 @@ def test_pa5_no_termino_con_companeros_sin_marcar(entra, hugo):
     respuesta = terminar(entra, ptval(2))
     assert respuesta.status_code == 302 and respuesta.url == url_clase(ptval(2))
     assert "Te faltan 2 compañeros por marcar." in html(entra.get(respuesta.url))
-    assert not ClaseComedorTerminada.objects.exists()
+    assert not ClaseComedorTerminada.objects.filter(fecha=HOY).exists()
 
 
 def test_pa5_el_boton_se_ve_apagado_mientras_falta_alguien(entra, hugo):
@@ -315,7 +315,7 @@ def test_otro_estudiante_no_entra(client, hugo, codigo):
 
     assert client.get(URL).status_code == 403
     assert tocar(client, "A02").status_code == 403
-    assert not AsistenciaComedor.objects.exists()
+    assert not AsistenciaComedor.objects.filter(fecha=HOY).exists()
 
 
 def test_el_encargado_de_otro_dia_no_entra(client, datos):
@@ -342,7 +342,7 @@ def test_si_el_admin_cambia_el_encargado_el_anterior_ya_no_puede(entra, hugo):
 
     assert tocar(entra, "A02").status_code == 403
     assert terminar(entra, ptval(2)).status_code == 403
-    assert not AsistenciaComedor.objects.exists()
+    assert not AsistenciaComedor.objects.filter(fecha=HOY).exists()
 
 
 def test_terminar_solo_con_post(entra):
@@ -365,7 +365,7 @@ def test_sin_csrf_no_se_marca(hugo):
     cliente = Client(enforce_csrf_checks=True)
     cliente.force_login(hugo.usuario)
     assert tocar(cliente, "A01").status_code == 403
-    assert not AsistenciaComedor.objects.exists()
+    assert not AsistenciaComedor.objects.filter(fecha=HOY).exists()
 
 
 def test_un_toque_hace_las_mismas_consultas_aunque_el_centro_crezca(
@@ -380,7 +380,7 @@ def test_un_toque_hace_las_mismas_consultas_aunque_el_centro_crezca(
 
 def test_el_codigo_tiene_que_ser_de_esa_clase(entra):
     assert tocar(entra, "B01", clase=ptval(1)).status_code == 404
-    assert not AsistenciaComedor.objects.exists()
+    assert not AsistenciaComedor.objects.filter(fecha=HOY).exists()
 
 
 def test_marcar_solo_con_post(entra):

@@ -22,6 +22,7 @@ from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from apps.agenda.models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
+from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada
 from apps.comun import pictos_interfaz
 from apps.comun.fuentes import fuente_titulos
 from apps.horario.catalogo import crear_actividades
@@ -404,6 +405,47 @@ class Command(BaseCommand):
             estado=EstadoEjecucion.HECHA,
         )
 
+        # --- HU-05-05 · Comedor anotado dos días, para el listado en PDF ------
+        self.comedor_de_ejemplo(hoy, estudiantes_a, estudiantes_b, hugo)
+
+    def comedor_de_ejemplo(self, hoy, clase_a, clase_b, encargado):
+        """Dos días lectivos antes del último (hoy, si es lectivo): uno completo y otro con
+        PTVAL 2 sin terminar. Ni el último día lectivo ni el de hace una semana, que son los
+        que anotan las pruebas del familiar (HU-06-03); las del encargado (HU-05-04) usan el
+        miércoles que viene."""
+
+        def lectivo_antes(dia):
+            dia -= timedelta(days=1)
+            while dia.isoweekday() > 5:
+                dia -= timedelta(days=1)
+            return dia
+
+        ultimo = hoy if hoy.isoweekday() <= 5 else lectivo_antes(hoy)
+        incompleto = lectivo_antes(ultimo)
+        completo = lectivo_antes(incompleto)
+        por = encargado.usuario
+
+        def marcar(dia, estudiante, come):
+            AsistenciaComedor.objects.create(
+                fecha=dia, estudiante=estudiante, come=come, anotada_por=por
+            )
+
+        # Completo: todos marcados (no comen Leo y Vega) y las dos clases terminadas.
+        for e in clase_a + clase_b:
+            marcar(completo, e, e.codigo_estudiante not in ("A06", "B03"))
+        for e in (clase_a[0], clase_b[0]):
+            ClaseComedorTerminada.objects.create(fecha=completo, clase=e.clase, terminada_por=por)
+        # Incompleto: PTVAL 1 terminada (no come Martina); en PTVAL 2, Daniela come, Pablo no
+        # y Vega está sin marcar, así que la clase no se ha podido terminar.
+        for e in clase_a:
+            marcar(incompleto, e, e.codigo_estudiante != "A05")
+        ClaseComedorTerminada.objects.create(
+            fecha=incompleto, clase=clase_a[0].clase, terminada_por=por
+        )
+        marcar(incompleto, clase_b[0], True)
+        marcar(incompleto, clase_b[1], False)
+        self.dias_comedor = (completo, incompleto)
+
     # ------------------------------------------------------------- auxiliares
     def adulto(self, username, nombre, apellidos, rol):
         usuario = Usuario(username=username, first_name=nombre, last_name=apellidos, rol=rol)
@@ -564,3 +606,9 @@ class Command(BaseCommand):
             f"{HorarioClase.objects.count()} casillas de horario, "
             f"{Ejecucion.objects.count()} ejecuciones de ayer (Lucía).\n"
         )
+        completo, incompleto = getattr(self, "dias_comedor", (None, None))
+        if completo:
+            self.stdout.write(
+                "  Listado del comedor (admin): completo el "
+                f"{completo:%d/%m/%Y}; incompleto el {incompleto:%d/%m/%Y} (falta PTVAL 2).\n"
+            )
