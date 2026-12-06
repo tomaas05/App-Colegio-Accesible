@@ -2,7 +2,7 @@
 
 HU-01-07: entrar como tutor, profesional o familiar (B12) y su pantalla principal (B13).
 HU-01-06: entrar como estudiante: portada con las clases (B01 + B02), avatar (B03) y
-3 imágenes o contraseña.
+2 imágenes o contraseña.
 HU-01-08 (Javi): el profesional elige los estudiantes que atiende (B26).
 HU-01-09 (Javi): el profesional consulta la agenda de los estudiantes que atiende (B27).
 HU-01-01: usuarios (B20), crear cuenta (B21) y cargar una lista de estudiantes (solo admin).
@@ -62,9 +62,13 @@ BACKEND_ESTUDIANTE = "django.contrib.auth.backends.ModelBackend"
 
 
 def destino_tras_entrar(usuario):
-    """A dónde va cada usuario al entrar: el estudiante a su agenda, el adulto a su panel."""
+    """A dónde va cada usuario al entrar: el estudiante a su semana, el adulto a su panel.
+
+    Visita al colegio (decisión 0008): el estudiante empieza viendo los días de la semana con
+    hoy destacado; al tocar uno ve su horario de ese día y, desde el de hoy, sus tareas.
+    """
     if usuario.es_estudiante:
-        return reverse("agenda:dia")
+        return reverse("horario:inicio")
     return reverse("usuarios:panel")
 
 
@@ -94,7 +98,7 @@ def panel(request):
     opción así, aquí mismo. Así el panel cabe sin desplazarse (decisión 0005).
     """
     if request.user.es_estudiante:
-        return redirect("agenda:dia")
+        return redirect(destino_tras_entrar(request.user))
     estudiantes = None
     if lista_estudiantes_en_el_panel(request.user.rol):
         estudiantes = estudiantes_de(request.user)
@@ -194,7 +198,7 @@ def avatares(request, pk):
 
 @require_http_methods(["GET", "POST"])
 def entrar_estudiante(request, codigo):
-    """Tras pulsar su avatar: 3 imágenes o contraseña, según su perfil (PA3, PA4, PA5).
+    """Tras pulsar su avatar: 2 imágenes o contraseña, según su perfil (PA3, PA4, PA5).
 
     Sin bloqueo tras varios fallos: un niño no puede quedarse fuera de su agenda
     (ver docs/decisiones/0002-entrada-y-sesion.md).
@@ -213,7 +217,7 @@ def entrar_estudiante(request, codigo):
         if form.is_valid():
             login(request, estudiante.usuario, backend=BACKEND_ESTUDIANTE)
             # PA7: entra en su propia agenda; la agenda solo enseña la del usuario con sesión.
-            return redirect(_siguiente(request) or "agenda:dia")
+            return redirect(_siguiente(request) or destino_tras_entrar(estudiante.usuario))
     else:
         form = Formulario(usuario=estudiante.usuario)
 
@@ -300,7 +304,7 @@ def crear_cuenta(request):
         if usuario.es_estudiante:
             estudiante = usuario.estudiante
             como = (
-                "con sus 3 imágenes"
+                "con sus 2 imágenes"
                 if estudiante.perfil.metodo_acceso == MetodoAcceso.IMAGENES
                 else "con su contraseña"
             )
@@ -332,6 +336,9 @@ TEXTO_CAMBIOS = {
     "nombre": "el nombre",
     "clase": "la clase",
     "avatar": "el avatar",
+    "metodo_acceso": "cómo entra",
+    "imagenes": "sus imágenes para entrar",
+    "contrasena": "su contraseña",
     "usuario": "el usuario",
     "correo": "el correo",
     "estado": "el estado",
@@ -666,17 +673,19 @@ def _fecha_pedida(request):
 def agenda_estudiante(request, codigo):
     """B27 · Agenda de un estudiante, solo consulta (PA1, PA2 y PA3).
 
-    Solo para el profesional que lo atiende: si no lo atiende, 404 (no se dice si el
-    estudiante existe). Se pasa de un día a otro con ?dia=AAAA-MM-DD.
+    Para el profesional que lo atiende y, desde HU-06-02 («Ver su día» en el seguimiento),
+    para su tutor. Si no es suyo, 404 (no se dice si el estudiante existe). Se pasa de un
+    día a otro con ?dia=AAAA-MM-DD.
     """
-    _solo_profesional(request)
+    if request.user.rol not in (Rol.PROFESIONAL, Rol.TUTOR):
+        raise PermissionDenied("Solo el profesional y el tutor consultan la agenda.")
     estudiante = get_object_or_404(
         Estudiante.objects.select_related("usuario", "clase"),
         codigo_estudiante=codigo.upper(),
         usuario__is_active=True,
     )
-    if not atencion.atiende(request.user, estudiante):
-        raise Http404("No atiendes a este estudiante.")
+    if not estudiantes_de(request.user).filter(pk=estudiante.pk).exists():
+        raise Http404("No es uno de tus estudiantes.")
     fecha, hoy = _fecha_pedida(request)
     return render(
         request,
@@ -690,5 +699,7 @@ def agenda_estudiante(request, codigo):
             "siguiente": fecha + timedelta(days=1),
             "tareas": consulta.tareas_del_dia(estudiante, fecha, request.user),
             "horario": consulta.horario_del_dia(estudiante, fecha),
+            # «Volver»: el profesional, a Mis estudiantes; el tutor, al seguimiento.
+            "es_tutor": request.user.rol == Rol.TUTOR,
         },
     )

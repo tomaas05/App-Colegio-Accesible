@@ -52,3 +52,15 @@ def sin_internet(request, monkeypatch):
         raise AssertionError(f"Esta prueba ha intentado salir a Internet: {url}")
 
     monkeypatch.setattr(pictogramas.requests, "get", prohibido)
+
+
+@pytest.fixture
+def horario_de_clase(datos):
+    """Todos los alumnos ven en «Mi horario» el horario de su clase.
+
+    Desde la sesión con la profesora del 03/12 (decisión 0009), por defecto cada alumno
+    rellena su horario del día. Las pruebas del horario de la clase (HU-03-11) lo cambian.
+    """
+    from apps.perfil.models import HorarioDelDia, Perfil
+
+    Perfil.objects.update(horario_del_dia=HorarioDelDia.CLASE)

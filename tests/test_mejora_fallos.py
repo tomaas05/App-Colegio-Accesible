@@ -103,7 +103,9 @@ def tinta(texto):
     """Los píxeles blancos (las letras) de un marcador de imagen de los datos de prueba."""
     from apps.comun.management.commands.cargar_datos_prueba import imagen
 
-    pixeles = Image.open(imagen(texto, "#0b3c49", "prueba.png")).convert("RGBA").getdata()
+    pixeles = (
+        Image.open(imagen(texto, "#0b3c49", "prueba.png")).convert("RGBA").get_flattened_data()
+    )
     return [p[:3] == (255, 255, 255) for p in pixeles]
 
 
@@ -135,7 +137,7 @@ def test_el_404_tiene_pagina_con_enlace_al_inicio(client, datos):
     html = respuesta.content.decode()
     assert respuesta.status_code == 404
     assert "No encontramos esta página" in html
-    assert f'href="{reverse("agenda:dia")}">Ir al inicio</a>' in html
+    assert f'href="{reverse("horario:inicio")}">Ir al inicio</a>' in html
 
 
 def test_el_500_se_pinta_sin_contexto():

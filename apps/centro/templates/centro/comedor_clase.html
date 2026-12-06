@@ -1,0 +1,83 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}Comedor · {{ dia.clase.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# Boceto B61 · HU-05-04. Los compañeros de la clase con su avatar y su nombre (PA1).        #}
+{# Visita al colegio (decisión 0008): antes, cada toque en el compañero cambiaba la marca en #}
+{# ciclo y con letra grande se rompía. Ahora cada compañero lleva dos botones grandes con su #}
+{# pictograma: «Come» y «No come» (PA2). Un toque deja la marca; para corregirla se toca el  #}
+{# otro (PA3). El marcado se ve con borde grueso, fondo y ✓ (no solo color) y se lee con     #}
+{# aria-pressed. Con la clase terminada ya no se puede cambiar: queda la marca en texto.     #}
+{# Con HTMX los botones no se sustituyen (hx-swap="none"): el foco y el barrido se quedan    #}
+{# donde estaban; cambian el estado (#marca-…), el recuento, el pie y los mensajes, y        #}
+{# centro.js pone aria-pressed. Sin JavaScript, cada toque recarga la pantalla.             #}
+{% block volver %}{% url 'centro:comedor_hoy' as atras %}{% include "_volver_picto.html" with url=atras texto="Clases" picto="comedor" etiqueta="Clases, volver a las clases" only %}{% endblock %}
+{% block h1 %}{{ dia.clase.nombre }}{% endblock %}
+{% block sub %}<span class="barra__sub">¿Quién come hoy?</span>{% endblock %}
+
+{% block contenido %}
+{% include "centro/_mensajes.html" %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="companeros" sentido="antes" nombre="Compañeros de antes" only %}
+  <div class="encaja encaja--centro">
+    <ul class="comedor__companeros" id="companeros" aria-labelledby="titulo" data-paginar data-estado="Compañeros {desde} a {hasta} de {de}">
+      {% for c in dia.companeros %}
+      {% url 'centro:comedor_marcar' dia.clase.pk c.estudiante.codigo_estudiante as url_marcar %}
+      {% with id="marca-"|add:c.estudiante.codigo_estudiante %}
+      <li class="comedor__companero"{% if ultimo == c.estudiante.codigo_estudiante %} data-pag-inicio{% endif %}>
+        <span class="comedor__quien">
+          <img class="comedor__avatar" src="{{ c.estudiante.avatar.url }}" alt="" width="96" height="96">
+          <span class="comedor__nombre">{{ c.nombre }}</span>
+        </span>
+        {% if dia.terminada %}
+        {% include "centro/_marca.html" %}
+        {% else %}
+        <form class="comedor__botones" method="post" action="{{ url_marcar }}"
+              hx-post="{{ url_marcar }}" hx-swap="none"
+              hx-select-oob="#comedor-cuenta:innerHTML,#comedor-acciones,#mensajes,#{{ id }}" hx-sync="this:drop" data-marcar>
+          {% csrf_token %}
+          {# Lo que está marcado ahora: centro.js lo pasa a aria-pressed tras cada toque. #}
+          <span id="{{ id }}" data-come="{% if c.come %}1{% elif c.no_come %}0{% endif %}" hidden></span>
+          <button type="submit" name="come" value="1" class="comedor__boton comedor__boton--come" aria-pressed="{% if c.come %}true{% else %}false{% endif %}">
+            <img class="comedor__picto" src="{% static 'img/pictogramas/comer.png' %}" alt="" width="64" height="64">
+            <span class="comedor__boton-texto">Come<span class="visualmente-oculto"> {{ c.nombre }}</span></span>
+            <span class="comedor__check"></span>
+          </button>
+          <button type="submit" name="come" value="0" class="comedor__boton comedor__boton--no-come" aria-pressed="{% if c.no_come %}true{% else %}false{% endif %}">
+            <img class="comedor__picto" src="{% static 'img/pictogramas/no-comer.png' %}" alt="" width="64" height="64">
+            <span class="comedor__boton-texto">No come<span class="visualmente-oculto"> {{ c.nombre }}</span></span>
+            <span class="comedor__check"></span>
+          </button>
+        </form>
+        {% endif %}
+      </li>
+      {% endwith %}
+      {% empty %}
+      <li><p class="aviso-vacio">En esta clase no hay nadie.</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_flecha.html" with de="companeros" sentido="despues" nombre="Compañeros de después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="companeros"></p>
+<div class="pie comedor__pie">
+  {# Lo que acaba de cambiar y el recuento, para el lector de pantalla y para todos. #}
+  <p class="comedor__cuenta" id="comedor-cuenta" role="status">{% if anuncio %}<span class="visualmente-oculto">{{ anuncio }} </span>{% endif %}Marcados {{ dia.marcados }} de {{ dia.total }}<span class="comedor__solo-ancho"> · Comen hoy: {{ comen_hoy }}</span></p>
+  <p class="pie__acciones" id="comedor-acciones">
+    {% if dia.terminada %}
+    <span class="comedor__estado comedor__estado--terminada"><span aria-hidden="true">✓</span> Clase terminada</span>
+    {% else %}
+    {# PA5: mientras falte alguien, el botón se ve apagado; si se pulsa, dice cuántos faltan. #}
+    <button type="submit" form="terminar" class="boton boton--principal"{% if dia.sin_marcar %} aria-disabled="true" aria-describedby="comedor-faltan"{% endif %}>Clase terminada</button>
+    {% if dia.sin_marcar %}<span class="visualmente-oculto" id="comedor-faltan">{% if dia.sin_marcar == 1 %}Falta 1 compañero por marcar.{% else %}Faltan {{ dia.sin_marcar }} compañeros por marcar.{% endif %}</span>{% endif %}
+    {% endif %}
+  </p>
+</div>
+{% if not dia.terminada %}
+<form id="terminar" method="post" action="{% url 'centro:comedor_terminar' dia.clase.pk %}" hidden>{% csrf_token %}</form>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/centro.js' %}" defer></script>{% endblock %}

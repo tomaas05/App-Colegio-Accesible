@@ -1,0 +1,14 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}Quitar {{ actividad.asignatura.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
+
+{# Quitar una actividad sin JavaScript (con él, la misma pregunta sale en una ventana). #}
+{% block pantalla %}pantalla--estrecha agenda{% endblock %}
+{% block volver %}{% url 'horario:actividad' actividad.pk as atras %}{% include "_volver_picto.html" with url=atras texto=actividad.asignatura.nombre picto="horario" etiqueta=actividad.asignatura.nombre|add:", volver sin quitarla" only %}{% endblock %}
+{% block h1 %}¿La quitas?{% endblock %}
+
+{% block contenido %}
+{% include "horario/_quitar.html" with actividad=actividad id="quitar" ventana=False csrf_token=csrf_token only %}
+{% endblock %}

@@ -148,12 +148,14 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
     assert recorrido[1] == "" or "Despega" in recorrido[1]
     assert recorrido[2:10] == [
         "Inicio",
+        "Seguimiento de hoy",
         "Crear una tarea",
-        "Tareas creadas",
+        "Biblioteca de tareas",
         "Tareas planificadas",
         "Permisos de ocio",
         "Tareas de ocio por aprobar",
         "Alumnos",
+        "Reprografía",
         "Salir",
     ]
     # El primer Tab después de «Salir» ya está en el contenido.
@@ -194,9 +196,9 @@ def test_sin_javascript_el_panel_se_ve_siempre(live_server, browser, client, dat
 def test_el_estudiante_tiene_salir_y_no_tiene_panel(
     live_server, page, client, datos, nombre, letra_32
 ):
-    ancho = abrir(
-        page, live_server, client, "est-a01", nombre, ruta=reverse("agenda:dia"), letra_32=letra_32
-    )
+    # «Salir» está en su inicio, la única pantalla con la barra completa (decisión 0008).
+    ruta = reverse("horario:inicio")
+    ancho = abrir(page, live_server, client, "est-a01", nombre, ruta=ruta, letra_32=letra_32)
     assert page.locator("#lateral").count() == 0
     # Sin la barra del adulto, pero con su barra de título (revisión con la profesora).
     assert page.locator("header.cabecera").count() == 0

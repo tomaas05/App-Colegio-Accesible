@@ -19,6 +19,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
 from apps.comun import pictogramas
+from apps.comun.buscar import filtrar
 from apps.comun.models import TipoAviso, avisar
 from apps.horario.servicios import choca_con_horario_escolar
 from apps.usuarios.models import Rol
@@ -53,6 +54,8 @@ from .permisos import (
     solo_tutor,
     tutor_o_familiar,
 )
+from .models import Ambito, Asignacion, ExcepcionAsignacion, PlanB, Tarea, TipoExcepcion
+from .permisos import gestiona_tareas
 
 MAX_PASOS = 30
 SIN_PICTOGRAMA = (
@@ -66,23 +69,40 @@ HORARIO_ESCOLAR_OCIO = (
     "Esas horas son de horario escolar. Las tareas de ocio se ponen fuera de las horas de clase."
 )
 
-
 @gestiona_tareas
 @require_GET
 def catalogo_tareas(request):
-    ambito = request.GET.get("ambito", "")
+    """Biblioteca de tareas (HU-03-01), con buscador por nombre y filtro por ámbito.
+
+    Retrospectiva del 19/11: el tutor busca una tarea en lugar de pasar páginas. Los filtros
+    van por GET y se aplican al pulsar «Buscar» (nada cambia solo al escribir, WCAG 3.2.2).
+    """
+    texto = (request.GET.get("q") or "").strip()[:80]
+    ambito = request.GET.get("ambito") or ""
+    if ambito not in Ambito.values:
+        ambito = ""
+
     tareas = (
         Tarea.objects.select_related("creador")
-        .annotate(n_pasos=Count("pasos", distinct=True),
-                  n_planes_b=Count("planes_b", distinct=True))
+        .annotate(n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True))
         .order_by("-id")
     )
-    if ambito in Ambito.values:
+    # Visita al colegio (decisión 0008): sin tildes y con varias palabras, como en todas.
+    tareas = filtrar(tareas, texto, ["nombre", "descripcion"])
+    if ambito:
         tareas = tareas.filter(ambito=ambito)
+
     return render(
         request,
         "tareas/catalogo.html",
-        {"tareas": tareas, "ambito_actual": ambito, "ambitos": Ambito.choices},
+        {
+            "tareas": tareas,
+            "texto": texto,
+            "ambito": ambito,
+            "ambito_actual": ambito,
+            "ambitos": Ambito.choices,
+            "con_filtros": bool(texto or ambito),
+        },
     )
 
 
@@ -120,6 +140,13 @@ def crear_tarea(request):
     """B40 y B41 · Crear tarea con su imagen y sus pasos."""
     if request.method == "POST":
         form = TareaForm(request.POST, request.FILES)
+        # RESTRICCIÓN PROFESIONAL (HU-03-08): solo tareas de ámbito escolar
+        if form.is_valid() and request.user.rol == Rol.PROFESIONAL:
+            ambito = form.cleaned_data.get("ambito")
+            if ambito != Ambito.ESCOLAR:
+                form.add_error(
+                    "ambito", "Los profesionales solo pueden crear tareas de ámbito escolar."
+                )
         formset = PasoFormSet(request.POST, request.FILES, prefix="pasos")
         if form.is_valid() and formset.is_valid():
             try:
@@ -132,6 +159,8 @@ def crear_tarea(request):
                 return redirect("tareas:catalogo")
     else:
         form = TareaForm()
+        if request.user.rol == Rol.PROFESIONAL:
+            form.initial["ambito"] = Ambito.ESCOLAR
         formset = PasoFormSet(prefix="pasos")
     return render(request, "tareas/crear_tarea.html", {"form": form, "formset": formset})
 
@@ -155,7 +184,7 @@ def anadir_paso(request):
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def asignar_tarea(request, tarea_id=None):
-    """B43 · Asignar una tarea a uno o varios de mis estudiantes, sin solapes de horario."""
+    """B43 · Asignar una tarea a uno o varios de mis estudiantes, con solapes y restricciones."""
     tarea_inicial = get_object_or_404(Tarea, id=tarea_id) if tarea_id else None
 
     if request.method == "POST":
@@ -170,6 +199,28 @@ def asignar_tarea(request, tarea_id=None):
             form.cleaned_data["hora_fin"],
         )
         ):
+            form.add_error(
+                None,
+                "Esas horas son de horario escolar. Las tareas para casa se ponen fuera "
+                "de las horas de clase.",
+            )
+
+        # Restricción de profesional (HU-03-08): estrictamente dentro del horario escolar
+        if (
+            form.is_valid()
+            and request.user.rol == Rol.PROFESIONAL
+            and not choca_con_horario_escolar(
+                form.cleaned_data["dias_semana"],
+                form.cleaned_data["hora_inicio"],
+                form.cleaned_data["hora_fin"],
+            )
+        ):
+            form.add_error(
+                None,
+                "Las actividades de los profesionales "
+                "deben programarse estrictamente dentro del horario escolar.",
+            )
+
             form.add_error(None, HORARIO_ESCOLAR_FAMILIAR)
         if form.is_valid():
             datos = form.cleaned_data
@@ -188,7 +239,10 @@ def asignar_tarea(request, tarea_id=None):
             messages.success(request, f"La tarea «{datos['tarea'].nombre}» se ha asignado.")
             return redirect("tareas:catalogo")
     else:
-        inicial = {"tarea": tarea_inicial} if tarea_inicial else {}
+        # Retrospectiva del 19/11: «Desde» sale con la fecha de hoy (se puede cambiar).
+        inicial = {"vigencia_desde": timezone.localdate()}
+        if tarea_inicial:
+            inicial["tarea"] = tarea_inicial
         form = AsignacionForm(initial=inicial, usuario=request.user)
 
     return render(request, "tareas/asignar_tarea.html", {"form": form, "tarea": tarea_inicial})
@@ -198,7 +252,6 @@ def asignar_tarea(request, tarea_id=None):
 
 
 def _fecha_de(request):
-    """La fecha de «Solo este día» (?fecha=AAAA-MM-DD), o None si no hay o no es válida."""
     try:
         return date.fromisoformat(request.GET.get("fecha") or request.POST.get("fecha") or "")
     except ValueError:
@@ -211,34 +264,32 @@ def _alcance_de(request):
 
 
 def _filtros_de(request):
-    """Los filtros con los que se salió de la lista (f_estudiante y f_fecha): se guardan en
-    campos ocultos para volver a ella igual después de guardar o cancelar."""
     return {
         clave: request.GET.get(clave) or request.POST.get(clave) or ""
-        for clave in ("f_estudiante", "f_fecha")
+        for clave in ("f_q", "f_estudiante", "f_fecha")
     }
 
 
 def _volver_a_planificadas(request):
-    """La lista con los mismos filtros con los que se salió de ella."""
     filtros = {clave[2:]: valor for clave, valor in _filtros_de(request).items() if valor}
     url = reverse("tareas:tareas_planificadas")
     return f"{url}?{urlencode(filtros)}" if filtros else url
 
 
 def _asignacion_que_puede_cambiar(request, asignacion_id):
-    """La asignación, si quien entra la puede cambiar. Si no, 404: ni se dice que existe."""
     asignacion = get_object_or_404(
         Asignacion.objects.select_related("tarea", "estudiante__usuario", "asignado_por"),
         id=asignacion_id,
     )
+    # RESTRICCIÓN PROFESIONAL (HU-03-08): No puede modificar/cancelar tareas creadas por otros
+    if request.user.rol == Rol.PROFESIONAL and asignacion.asignado_por != request.user:
+        raise Http404
     if not planificacion.puede_cambiar(request.user, asignacion):
         raise Http404
     return asignacion
 
 
 def _empezada(asignacion, fecha):
-    """Si el estudiante ya ha empezado (o hecho) la tarea ese día: entonces no se toca."""
     from apps.agenda.models import Ejecucion
 
     return Ejecucion.objects.filter(
@@ -247,8 +298,6 @@ def _empezada(asignacion, fecha):
 
 
 def _dia_valido(asignacion, fecha, hoy):
-    """«Solo este día»: una fecha de hoy en adelante en la que la tarea toca y no está
-    cancelada."""
     if fecha is None or fecha < hoy or not asignacion.aplica_el(fecha):
         return False
     excepcion = asignacion.excepciones.filter(fecha=fecha).first()
@@ -268,11 +317,12 @@ def tareas_planificadas(request):
     hoy = timezone.localdate()
     filtro = FiltroPlanificadasForm(request.GET or None, usuario=request.user, hoy=hoy)
     estudiante = fecha = None
+    texto = ""
     if filtro.is_valid():
         estudiante = filtro.cleaned_data["estudiante"]
         fecha = filtro.cleaned_data["fecha"]
+        texto = filtro.cleaned_data["q"][:80]
 
-    # Una serie cancelada ya no se planifica (sigue tachada en la agenda unos días).
     asignaciones = (
         planificacion.que_puede_ver(request.user)
         .select_related("tarea", "estudiante__usuario", "asignado_por")
@@ -280,8 +330,17 @@ def tareas_planificadas(request):
         .filter(Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=fecha or hoy))
         .order_by("estudiante__usuario__first_name", "hora_inicio", "pk")
     )
+    # RESTRICCIÓN PROFESIONAL: filtrar solo las suyas en la lista de planificadas si procede
+    if request.user.rol == Rol.PROFESIONAL:
+        asignaciones = asignaciones.filter(asignado_por=request.user)
+
     if estudiante:
         asignaciones = asignaciones.filter(estudiante=estudiante)
+    asignaciones = filtrar(
+        asignaciones,
+        texto,
+        ["tarea__nombre", "estudiante__usuario__first_name", "estudiante__usuario__last_name"],
+    )
 
     filas = []
     if fecha:
@@ -321,6 +380,7 @@ def tareas_planificadas(request):
             "fecha": fecha,
             "fecha_texto": planificacion.fecha_en_texto(fecha) if fecha else "",
             "estudiante": estudiante,
+            "texto": texto,
             "filtros_url": request.GET.urlencode(),
             "editables": editables,
             "marcables": marcables,
@@ -329,7 +389,6 @@ def tareas_planificadas(request):
 
 
 def _hoy(asignacion):
-    """Cómo está hoy la tarea en la agenda del estudiante, o None si hoy no toca."""
     from apps.agenda import servicios
 
     try:
@@ -339,7 +398,6 @@ def _hoy(asignacion):
 
 
 def _hoy_se_puede_marcar(asignacion):
-    """HU-07-04: la tarea de hoy es del horario escolar y está pendiente o en marcha."""
     t = _hoy(asignacion)
     return bool(t and t.puede_decir_no_puedo)
 
@@ -347,11 +405,6 @@ def _hoy_se_puede_marcar(asignacion):
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def no_se_puede(request, asignacion_id):
-    """HU-07-04 (RF2.15.1) · Un adulto marca que hoy no se puede hacer una tarea del
-    horario escolar y dice por qué. El estudiante recibe un aviso y, si la tarea tiene
-    plan B, elige otra cosa. Solo hoy: es lo que pasa en el momento (llueve, falta el
-    material…); para otro día se cancela ese día (HU-03-05).
-    """
     from apps.agenda import servicios
 
     asignacion = _asignacion_que_puede_cambiar(request, asignacion_id)
@@ -364,7 +417,6 @@ def no_se_puede(request, asignacion_id):
     form = NoSePuedeForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         motivo = form.cleaned_data["motivo"].strip().rstrip(".")
-        # La que estaba haciendo: la del plan B, si ya la había cambiado.
         la_de_hoy = hoy.tarea
         t = servicios.no_puedo(estudiante, asignacion.pk, por=request.user, motivo=motivo)
         texto = f"Hoy no se puede hacer «{la_de_hoy.nombre}»: {motivo}."
@@ -393,7 +445,6 @@ def no_se_puede(request, asignacion_id):
             "tarea": tarea,
             "estudiante": estudiante,
             "asignacion": asignacion,
-            # Si ya la había cambiado por una del plan B, no se le ofrece otra.
             "hoy": hoy,
             "tiene_plan_b": bool(hoy.alternativas) and not hoy.es_plan_b,
             "volver": volver,
@@ -405,11 +456,7 @@ def no_se_puede(request, asignacion_id):
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def editar_asignacion(request, asignacion_id):
-    """HU-03-04 · Cambiar las horas de un solo día, o las horas y los días de toda la serie.
-
-    Un cambio que se solapa con otra tarea no se guarda y se dice con cuál (PA3). El
-    estudiante recibe un aviso con una frase y el pictograma de la tarea (PA4).
-    """
+    """HU-03-04 · Cambiar las horas de un solo día, o las horas y los días de toda la serie."""
     asignacion = _asignacion_que_puede_cambiar(request, asignacion_id)
     hoy = timezone.localdate()
     alcance, fecha = _alcance_de(request), _fecha_de(request)
@@ -422,8 +469,6 @@ def editar_asignacion(request, asignacion_id):
     if alcance == "dia" and not _dia_valido(asignacion, fecha, hoy):
         messages.error(request, "Ese día no se puede cambiar. Elige otro día en la lista.")
         return redirect(volver)
-    # Lo que el estudiante ya ha empezado no se cambia: ese día, si es solo un día; hoy,
-    # si es la serie y la está haciendo ahora (si ya la ha terminado, sí se puede).
     if (alcance == "dia" and _empezada(asignacion, fecha)) or (
         alcance == "serie" and _en_marcha(asignacion, hoy)
     ):
@@ -449,9 +494,20 @@ def editar_asignacion(request, asignacion_id):
         datos = form.cleaned_data
         inicio, fin = datos["hora_inicio"], datos["hora_fin"]
         dias = [fecha.isoweekday()] if alcance == "dia" else datos["dias_semana"]
+
         choque = None
         if request.user.rol == Rol.FAMILIAR and choca_con_horario_escolar(dias, inicio, fin):
             form.add_error(None, HORARIO_ESCOLAR_FAMILIAR)
+        # RESTRICCIÓN PROFESIONAL (HU-03-08):
+        # las actividades modificadas deben estar en horario escolar
+        elif request.user.rol == Rol.PROFESIONAL and not choca_con_horario_escolar(
+            dias, inicio, fin
+        ):
+            form.add_error(
+                None,
+                "Las actividades de los profesionales "
+                "deben programarse estrictamente dentro del horario escolar.",
+            )
         elif alcance == "dia":
             choque = planificacion.choque_en_fecha(
                 estudiante, fecha, inicio, fin, excluir=asignacion
@@ -467,6 +523,7 @@ def editar_asignacion(request, asignacion_id):
                 excluir=asignacion,
                 hoy=hoy,
             )
+
         if not form.errors and choque:
             form.add_error(None, f"Se solapa con {choque.texto}. Elige otras horas.")
         if not form.errors:
@@ -515,7 +572,6 @@ def editar_asignacion(request, asignacion_id):
 
 
 def _en_marcha(asignacion, fecha):
-    """La está haciendo ahora: empezada y sin terminar."""
     from apps.agenda.models import Ejecucion, EstadoEjecucion
 
     return Ejecucion.objects.filter(
@@ -524,8 +580,6 @@ def _en_marcha(asignacion, fecha):
 
 
 def _guardar_dia(asignacion, fecha, inicio, fin, usuario):
-    """Otras horas solo ese día. Si vuelven a ser las de siempre, se quita la excepción.
-    Devuelve si algo ha cambiado."""
     actual = asignacion.excepciones.filter(fecha=fecha).first()
     antes = (
         (actual.hora_inicio, actual.hora_fin)
@@ -556,11 +610,7 @@ def _guardar_dia(asignacion, fecha, inicio, fin, usuario):
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def cancelar_asignacion(request, asignacion_id):
-    """HU-03-05 · Cancelar un solo día o toda la serie, después de confirmar (PA3).
-
-    No se cancela lo que el estudiante ya ha empezado (PA2). La tarea sale como
-    «Cancelada» en su agenda (PA1) y recibe un aviso (PA4).
-    """
+    """HU-03-05 · Cancelar un solo día o toda la serie."""
     asignacion = _asignacion_que_puede_cambiar(request, asignacion_id)
     hoy = timezone.localdate()
     alcance, fecha = _alcance_de(request), _fecha_de(request)
@@ -599,7 +649,6 @@ def cancelar_asignacion(request, asignacion_id):
                     f"«{tarea.nombre}» del {planificacion.fecha_en_texto(fecha)} se ha cancelado."
                 )
             else:
-                # Si hoy ya la ha empezado, lo de hoy sigue: se cancela desde mañana.
                 desde = hoy + timedelta(days=1) if _empezada(asignacion, hoy) else hoy
                 asignacion.cancelada = True
                 asignacion.cancelada_el = desde
@@ -664,6 +713,42 @@ def plan_b(request, tarea_id):
     accion = request.POST.get("accion")
     foco = ""
 
+    # Retrospectiva del 19/11 (opción A elegida por el equipo): se toca una tarjeta de la
+    # biblioteca para añadirla al plan B o quitarla («alternar»), y «Primera» pone una
+    # alternativa la primera. Las acciones de antes (subir, bajar, quitar, añadir) se
+    # mantienen para quien no tenga la pantalla nueva y para las pruebas.
+    texto_buscar = (request.GET.get("q") or request.POST.get("q") or "").strip()[:80]
+    volver = reverse("tareas:plan_b", args=[tarea.pk])
+    if texto_buscar:
+        volver += "?" + urlencode({"q": texto_buscar})
+
+    if request.method == "POST" and accion in ("alternar", "primera"):
+        alternativa = get_object_or_404(
+            Tarea.objects.exclude(pk=tarea.pk), pk=_numero_o_nada(request.POST.get("alternativa"))
+        )
+        with transaction.atomic():
+            lista = list(tarea.planes_b.select_for_update().order_by("orden", "pk"))
+            plan = next((p for p in lista if p.alternativa_id == alternativa.pk), None)
+            if accion == "alternar" and plan:
+                lista.remove(plan)
+                plan.delete()
+                texto = f"«{alternativa.nombre}» ya no está en el plan B."
+            elif accion == "alternar":
+                plan = PlanB.objects.create(
+                    tarea=tarea, alternativa=alternativa, orden=len(lista) + 1
+                )
+                lista.append(plan)
+                texto = f"«{alternativa.nombre}» se ha añadido al plan B (número {len(lista)})."
+            elif plan:
+                lista.remove(plan)
+                lista.insert(0, plan)
+                texto = f"«{alternativa.nombre}» es ahora la primera."
+            else:
+                raise Http404
+            _renumerar(lista)
+        messages.success(request, texto)
+        return redirect(f"{volver}{'&' if '?' in volver else '?'}foco=t-{alternativa.pk}")
+
     if request.method == "POST" and accion in ("subir", "bajar", "quitar"):
         plan = get_object_or_404(PlanB, tarea=tarea, alternativa_id=request.POST.get("alternativa"))
         nombre = plan.alternativa.nombre
@@ -718,22 +803,38 @@ def plan_b(request, tarea_id):
                 messages.success(request, f"«{nombre}» se ha creado y se ha añadido al plan B.")
                 return redirect("tareas:plan_b", tarea_id=tarea.pk)
 
+    planes = list(tarea.planes_b.select_related("alternativa").order_by("orden", "pk"))
+    numero_de = {p.alternativa_id: i for i, p in enumerate(planes, start=1)}
+    biblioteca = Tarea.objects.exclude(pk=tarea.pk).order_by("nombre")
+    biblioteca = filtrar(biblioteca, texto_buscar, ["nombre", "descripcion"])
+    tarjetas = [(t, numero_de.get(t.pk)) for t in biblioteca]
+    foco = request.GET.get("foco", "")
     return render(
         request,
         "tareas/plan_b.html",
         {
             "tarea": tarea,
-            "planes": tarea.planes_b.select_related("alternativa").order_by("orden", "pk"),
+            "planes": planes,
+            "tarjetas": tarjetas,
+            "texto_buscar": texto_buscar,
+            "nueva": accion == "crear" or request.GET.get("nueva") == "1",
+            "foco_tarjeta": int(foco[2:]) if foco.startswith("t-") and foco[2:].isdigit() else None,
             "anadir": anadir,
             "crear": crear,
             "accion": accion,
-            **_foco(request.GET.get("foco", "")),
+            **_foco(foco),
         },
     )
 
 
+def _numero_o_nada(valor):
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return None
+
+
 def _foco(valor):
-    """«subir-12» → el botón que tenía el foco antes de recargar (para devolvérselo)."""
     accion, _, numero = valor.partition("-")
     if accion in ("subir", "bajar") and numero.isdigit():
         return {"foco_accion": accion, "foco_id": int(numero)}
@@ -741,7 +842,6 @@ def _foco(valor):
 
 
 def _renumerar(lista):
-    """Prioridades 1, 2, 3… en el orden de la lista."""
     for orden, plan in enumerate(lista, start=1):
         if plan.orden != orden:
             plan.orden = orden
@@ -749,7 +849,6 @@ def _renumerar(lista):
 
 
 def _anadir_al_plan_b(tarea, alternativa):
-    """La alternativa nueva va la última (la menos preferida); se sube si hace falta."""
     ultimo = tarea.planes_b.order_by("-orden").values_list("orden", flat=True).first() or 0
     PlanB.objects.get_or_create(
         tarea=tarea, alternativa=alternativa, defaults={"orden": ultimo + 1}
@@ -771,6 +870,10 @@ def editar_pasos_tarea(request, tarea_id):
     tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
     if not _puede_editar_tarea(request.user, tarea):
         raise PermissionDenied("No puedes modificar los pasos de esta tarea.")
+
+    # RESTRICCIÓN PROFESIONAL (HU-03-08): El profesional solo puede editar los pasos de sus tareas
+    if request.user.rol == Rol.PROFESIONAL and tarea.creador != request.user:
+        raise PermissionDenied("No puedes modificar tareas creadas por otros usuarios.")
 
     if request.method == "POST":
         formset = PasoFormSet(request.POST, request.FILES, prefix="pasos", instance=tarea)

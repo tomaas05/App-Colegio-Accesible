@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Asignatura, Franja, HorarioClase
+from .models import ActividadDelDia, Asignatura, Franja, HorarioClase
 
 
 @admin.register(Franja)
@@ -19,3 +19,9 @@ class AsignaturaAdmin(admin.ModelAdmin):
 class HorarioClaseAdmin(admin.ModelAdmin):
     list_display = ("clase", "dia_semana", "franja", "asignatura")
     list_filter = ("clase", "dia_semana")
+
+
+@admin.register(ActividadDelDia)
+class ActividadDelDiaAdmin(admin.ModelAdmin):
+    list_display = ("estudiante", "fecha", "hora_inicio", "hora_fin", "asignatura")
+    list_filter = ("fecha",)

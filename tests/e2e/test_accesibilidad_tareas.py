@@ -6,7 +6,8 @@ con los datos de prueba. También el aviso que ve el estudiante cuando le cambia
 una tarea.
 """
 
-from datetime import timedelta
+import re
+from datetime import date, time, timedelta
 
 import pytest
 from axe_playwright_python.sync_playwright import Axe
@@ -16,6 +17,8 @@ from django.utils import timezone
 from apps.comun.models import TipoAviso, avisar
 from apps.tareas.models import Asignacion, PermisoOcio, Tarea
 from apps.usuarios.models import Estudiante, Usuario
+from apps.tareas.models import Ambito, Asignacion, DiaSemana, Tarea
+from apps.usuarios.models import Atencion, Estudiante, Usuario
 from tests.e2e.ayudas import ir_a
 
 pytestmark = pytest.mark.e2e
@@ -75,6 +78,15 @@ PANTALLAS_ESTUDIANTE_OCIO = [
     "/tareas/ocio/crear/",
 ]
 
+# Pantallas de prueba para el rol profesional (HU-03-08)
+PANTALLAS_PROFESIONAL = [
+    "/tareas/crear/",
+    "/tareas/asignar/",
+    "/tareas/asignaciones/2/editar/",
+    "/tareas/asignaciones/2/cancelar/",
+    "/tareas/2/pasos/",
+]
+
 
 def entrar(page, live_server, client, usuario):
     client.force_login(usuario)
@@ -86,7 +98,6 @@ def entrar(page, live_server, client, usuario):
 @pytest.fixture
 def tutor_logueado(live_server, page, client, datos):
     tutor = Usuario.objects.get(username="tutor")
-    # Los datos de prueba traen el plan B de «Regar las plantas»: Escuchar música y cuento.
     entrar(page, live_server, client, tutor)
     return tutor
 
@@ -106,6 +117,50 @@ def estudiante_ocio_logueado(live_server, page, client, datos):
     PermisoOcio.objects.update_or_create(estudiante=lucia, defaults={"permitido": True})
     entrar(page, live_server, client, lucia.usuario)
     return lucia
+
+
+@pytest.fixture
+def profesional_logueado(live_server, page, client, datos):
+    """Fixture para realizar pruebas E2E con el rol Profesional (HU-03-08)."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    profesional, _ = Usuario.objects.get_or_create(
+        username="profesional",
+        defaults={"first_name": "Luis", "last_name": "Navarro", "rol": "profesional"},
+    )
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    Atencion.objects.get_or_create(profesional=profesional, estudiante=lucia)
+
+    # Creamos una imagen simulada para evitar el error de archivo no asociado
+    imagen_falsa = SimpleUploadedFile(
+        "profesional.png", b"contenido_falso", content_type="image/png"
+    )
+
+    tarea, _ = Tarea.objects.get_or_create(
+        id=2,
+        defaults={
+            "nombre": "Tarea Profesional E2E",
+            "descripcion_imagen": "Icono profesional",
+            "imagen": imagen_falsa,
+            "creador": profesional,
+            "ambito": Ambito.ESCOLAR,
+        },
+    )
+    Asignacion.objects.get_or_create(
+        id=2,
+        defaults={
+            "tarea": tarea,
+            "estudiante": lucia,
+            "asignado_por": profesional,
+            "hora_inicio": time(11, 0),
+            "hora_fin": time(11, 15),
+            "dias_semana": [DiaSemana.MIERCOLES],
+            "vigencia_desde": date(2026, 1, 1),
+        },
+    )
+
+    entrar(page, live_server, client, profesional)
+    return profesional
 
 
 def sin_errores_axe(page):
@@ -130,9 +185,24 @@ def test_gestion_tareas_sin_errores_axe_ni_scroll(
     page.set_viewport_size({"width": ancho, "height": alto})
     respuesta = page.goto(live_server.url + PANTALLAS[pantalla]())
     assert respuesta.status == 200
-    page.wait_for_timeout(200)  # la paginación (paginar.js) se reparte en el primer fotograma
+    page.wait_for_timeout(200)
     sin_errores_axe(page)
     sin_scroll(page, f"{pantalla} a {nombre}", ancho, alto)
+
+
+@pytest.mark.parametrize("ruta", PANTALLAS_PROFESIONAL)
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_gestion_tareas_profesional_sin_errores_axe_ni_scroll(
+    live_server, page, profesional_logueado, ruta, nombre
+):
+    """Valida WCAG y ausencia de scroll para las pantallas del rol profesional (HU-03-08)."""
+    ancho, alto = RESOLUCIONES[nombre]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    respuesta = page.goto(live_server.url + ruta)
+    assert respuesta.status == 200
+    page.wait_for_timeout(200)
+    sin_errores_axe(page)
+    sin_scroll(page, f"profesional {ruta} a {nombre}", ancho, alto)
 
 
 @pytest.mark.parametrize("ruta", PANTALLAS_FAMILIAR)
@@ -191,19 +261,28 @@ def test_el_aviso_de_un_cambio_al_estudiante(live_server, page, client, datos, n
     page.get_by_role("heading", name="Tareas de hoy").wait_for()
 
 
-def test_plan_b_ordenar_con_teclado_y_el_foco_vuelve_al_boton(live_server, page, tutor_logueado):
-    """B42: «Subir» recarga la página y el foco vuelve al mismo botón (no se pierde)."""
+def test_plan_b_ordenar_con_teclado_y_el_foco_vuelve_a_la_tarjeta(
+    live_server, page, tutor_logueado
+):
+    """B42 (retrospectiva del 19/11, opción A): «Primera» pone una alternativa la primera y,
+    al tocar una tarjeta de la biblioteca, el foco vuelve a esa misma tarjeta."""
     page.set_viewport_size({"width": 1280, "height": 800})
     page.goto(live_server.url + PANTALLAS["plan-b"]())
-    page.get_by_role("button", name="Subir «Leer un cuento»").click()
-    page.get_by_text("«Leer un cuento» es ahora la número 1.").wait_for()
-    # Ya es la primera: el foco sigue en su «Subir», que ahora dice que no hace nada.
-    enfocado = page.evaluate(
-        "[document.activeElement.textContent, document.activeElement.getAttribute('aria-disabled')]"
-    )
-    assert enfocado == ["Subir «Leer un cuento»", "true"]
+    page.get_by_role("button", name=re.compile(r"^Primera.*«Leer un cuento» la primera")).click()
+    page.get_by_text("«Leer un cuento» es ahora la primera.").wait_for()
     regar = Tarea.objects.get(nombre="Regar las plantas")
     assert [a.nombre for a in regar.alternativas] == ["Leer un cuento", "Escuchar música"]
+    biblioteca = page.locator("#biblioteca-plan-b")
+    musica = biblioteca.get_by_role("button", name=re.compile(r"^Escuchar música"))
+    musica.focus()
+    with page.expect_navigation():
+        page.keyboard.press("Enter")
+    page.wait_for_load_state()
+    enfocado = page.evaluate(
+        "[document.activeElement.innerText, document.activeElement.getAttribute('aria-pressed')]"
+    )
+    assert "Escuchar música" in enfocado[0] and enfocado[1] == "false"
+    assert [a.nombre for a in regar.alternativas] == ["Leer un cuento"]
 
 
 # --- Buscador de pictogramas (decisión 0004) ---------------------------------------
@@ -223,9 +302,7 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
     page.set_viewport_size({"width": ancho, "height": alto})
     page.goto(live_server.url + "/tareas/crear/")
 
-    # El formulario va por pantallas (decisión 0005): «Siguiente» hasta llegar al buscador.
     ir_a(page, "#q-arasaac_id_tarea")
-    # Con teclado: escribir, Intro busca (no envía el formulario) y el foco no se pierde.
     page.focus("#q-arasaac_id_tarea")
     page.keyboard.type("perro")
     page.keyboard.press("Enter")
@@ -235,11 +312,8 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
     assert page.evaluate("document.activeElement.id") == "q-arasaac_id_tarea"
     assert page.url.endswith("/tareas/crear/")
 
-    # Cada pictograma es un botón de opción con su palabra como nombre accesible.
     opcion = page.get_by_role("radio", name="perro guía")
     if not opcion.is_visible():
-        # Si el pictograma queda en la siguiente página
-        # del buscador interno, avanzamos en el paginador
         page.locator(".pictos .siguiente, .pictos .paginador button").last.click()
 
     opcion.check(force=True)
@@ -264,5 +338,32 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
     )
     assert resultado.violations_count == 0, resultado.generate_report()
     assert page.evaluate("document.documentElement.scrollWidth") <= ancho
-    # RNF1.1.2: el navegador solo ha hablado con nuestro servidor.
     assert [u for u in pedidas if not u.startswith((live_server.url, "data:", "blob:"))] == []
+
+
+@pytest.mark.parametrize("nombre", RESOLUCIONES)
+def test_catalogo_el_nombre_no_sale_letra_a_letra(live_server, page, tutor_logueado, nombre):
+    """Con tres botones al lado del texto, la columna del nombre se quedaba sin ancho y
+    salía una letra por línea. Ahora los botones van debajo y todo cabe en la tarjeta."""
+    ancho, alto = RESOLUCIONES[nombre]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    page.goto(live_server.url + PANTALLAS["catalogo"]())
+    page.wait_for_timeout(200)
+    medidas = page.evaluate(
+        """[...document.querySelectorAll('.catalogo__tarea')]
+             .filter((t) => t.offsetParent)
+             .map((t) => {
+               const caja = t.getBoundingClientRect();
+               const nombre = t.querySelector('h2').getBoundingClientRect();
+               const botones = [...t.querySelectorAll('.catalogo__botones .boton')]
+                 .map((b) => b.getBoundingClientRect());
+               return {
+                 nombre: nombre.width,
+                 dentro: botones.every((b) => b.left >= caja.left && b.right <= caja.right),
+               };
+             })"""
+    )
+    assert medidas, "No se ve ninguna tarea"
+    for m in medidas:
+        assert m["nombre"] >= 120, f"Nombre de {m['nombre']}px de ancho a {nombre}"
+        assert m["dentro"], f"Un botón se sale de la tarjeta a {nombre}"

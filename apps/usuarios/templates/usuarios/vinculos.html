@@ -59,6 +59,7 @@
 
       <section class="parte parte--caja" aria-labelledby="vinculos-tutor-t">
         <h2 id="vinculos-tutor-t">Tutor</h2>
+        {% include "_filtrar.html" with para=form.tutor.id_for_label etiqueta="Buscar tutor" ayuda="Nombre o apellidos" only %}
         <div class="campo">{{ form.tutor.as_field_group }}</div>
         {# RF1.2.4: al cambiar de tutor se avisa antes de guardar (lo escribe usuarios.js). #}
         <p class="aviso-pendiente" role="status" data-aviso-tutor hidden></p>
@@ -72,13 +73,14 @@
           {% if familiar %}
           <li class="vinculos__persona">
             <span><b>{{ familiar.get_full_name }}</b><span class="admin__nota">Usuario: {{ familiar.username }}</span></span>
-            <button class="boton--aux" type="submit" name="accion" value="quitar">Quitar<span class="visualmente-oculto"> el vínculo con {{ familiar.get_full_name }}</span></button>
+            <button class="boton--aux boton--papelera" type="submit" name="accion" value="quitar"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="papelera" only %}</span><span class="visualmente-oculto">Quitar el vínculo con {{ familiar.get_full_name }}</span></button>
           </li>
           {% else %}
           <li class="vinculos__persona vinculos__persona--vacio">Sin familiar vinculado.</li>
           {% endif %}
           {% endwith %}
         </ul>
+        {% include "_filtrar.html" with para=form.nuevo_familiar.id_for_label etiqueta="Buscar familiar" ayuda="Nombre o apellidos" only %}
         <div class="campo">
           <label for="{{ form.nuevo_familiar.id_for_label }}">{{ form.nuevo_familiar.label }}</label>
           <p class="admin__nota">Cada estudiante tiene como mucho un familiar.</p>

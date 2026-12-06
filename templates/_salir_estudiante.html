@@ -1,5 +1,9 @@
-{# «Salir» del estudiante: siempre a la vista en su agenda y su horario. Con POST (decisión 0002). #}
+{% load static %}
+{# «Salir» del estudiante, en su pantalla de inicio (decisión 0008). Con POST (decisión 0002).  #}
+{# Lleva el pictograma de ARASAAC de salir, como los demás botones de volver: lo reconocen sin  #}
+{# leer. El nombre accesible es el texto «Salir»; con el perfil «solo imagen» se oculta a la    #}
+{# vista y queda el dibujo.                                                                     #}
 <form class="salir-est" method="post" action="{% url 'usuarios:salir' %}">
   {% csrf_token %}
-  <button class="boton--aux" type="submit">Salir</button>
+  <button class="boton--aux volver-picto" type="submit"><span class="icono-boton" aria-hidden="true"><img class="volver-picto__img" src="{% static 'img/pictogramas/salir.png' %}" alt="" width="64" height="64"></span> Salir</button>
 </form>

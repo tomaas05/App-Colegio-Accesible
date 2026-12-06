@@ -2,8 +2,8 @@
 
 Una prueba por cada prueba de aceptación de Jira (PA1 a PA7) y algunas más de seguridad.
 Datos de prueba: PTVAL 1 (Lucía A01, Mateo A02, Sofía, Hugo, Martina, Leo) y PTVAL 2
-(Daniela, Pablo, Vega). Todos entran con las imágenes perro, sol y flor, salvo Mateo,
-que usa la contraseña «mateo2026».
+(Daniela, Pablo, Vega). Todos entran con las imágenes perro y sol (2 de 6, visita al
+colegio), salvo Mateo, que usa la contraseña «mateo2026».
 """
 
 import pytest
@@ -98,23 +98,21 @@ def test_pa2_un_estudiante_dado_de_baja_no_aparece_ni_puede_entrar(client, datos
     assert client.get(url_entrar("A01")).status_code == 404
 
 
-# --- PA3: con acceso con imágenes, veo la rejilla y entro con mis 3 imágenes en cualquier orden ---
+# --- PA3: con acceso con imágenes, veo la rejilla y entro con mis 2 imágenes en cualquier orden ---
 
 
 def test_pa3_con_imagenes_veo_la_rejilla(client, datos):
     contenido = client.get(url_entrar("A01")).content.decode()
-    assert "Elige tus 3 imágenes" in contenido
-    assert contenido.count('type="checkbox" name="imagenes"') == ImagenAcceso.objects.count()
+    assert "Elige tus 2 imágenes" in contenido
+    assert contenido.count('type="checkbox" name="imagenes"') == ImagenAcceso.objects.count() == 6
     assert 'type="password"' not in contenido
 
 
-@pytest.mark.parametrize(
-    "orden", [("perro", "sol", "flor"), ("flor", "perro", "sol"), ("sol", "flor", "perro")]
-)
-def test_pa3_entro_con_mis_3_imagenes_en_cualquier_orden(client, datos, orden):
+@pytest.mark.parametrize("orden", [("perro", "sol"), ("sol", "perro")])
+def test_pa3_entro_con_mis_2_imagenes_en_cualquier_orden(client, datos, orden):
     respuesta = client.post(url_entrar("A01"), {"imagenes": ids(*orden)})
     assert respuesta.status_code == 302
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")  # su semana (decisión 0008)
     assert sesion_de(client) == str(lucia().pk)
 
 
@@ -137,7 +135,7 @@ def test_pa4_con_contrasena_veo_el_campo_y_no_la_rejilla(client, datos):
 def test_pa4_entro_con_mi_contrasena(client, datos):
     respuesta = client.post(url_entrar("A02"), {"password": "mateo2026"})
     assert respuesta.status_code == 302
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")  # su semana (decisión 0008)
     assert sesion_de(client) == str(Estudiante.objects.get(codigo_estudiante="A02").usuario.pk)
 
 
@@ -145,7 +143,7 @@ def test_pa4_entro_con_mi_contrasena(client, datos):
 
 
 def test_pa5_imagenes_equivocadas_no_entro(client, datos):
-    respuesta = client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "gato")})
+    respuesta = client.post(url_entrar("A01"), {"imagenes": ids("perro", "gato")})
     assert respuesta.status_code == 200
     assert sesion_de(client) is None
     contenido = respuesta.content.decode()
@@ -163,14 +161,12 @@ def test_pa5_contrasena_equivocada_no_entro(client, datos):
     assert NO_ES_CORRECTO in respuesta.content.decode()
 
 
-@pytest.mark.parametrize(
-    "palabras", [(), ("perro",), ("perro", "sol"), ("perro", "sol", "flor", "gato")]
-)
-def test_pa5_hay_que_elegir_justo_3_imagenes(client, datos, palabras):
+@pytest.mark.parametrize("palabras", [(), ("perro",), ("perro", "sol", "gato")])
+def test_pa5_hay_que_elegir_justo_2_imagenes(client, datos, palabras):
     respuesta = client.post(url_entrar("A01"), {"imagenes": ids(*palabras)})
     assert respuesta.status_code == 200
     assert sesion_de(client) is None
-    assert "Elige 3 imágenes." in respuesta.content.decode()
+    assert "Elige 2 imágenes." in respuesta.content.decode()
 
 
 def test_pa5_una_imagen_que_no_existe_no_rompe_nada(client, datos):
@@ -183,8 +179,8 @@ def test_pa5_sin_bloqueo_tras_varios_fallos(client, datos, settings):
     """Decisión 0002: un niño no se queda fuera de su agenda por equivocarse."""
     settings.AXES_ENABLED = True
     for _ in range(10):
-        client.post(url_entrar("A01"), {"imagenes": ids("gato", "luna", "pez")})
-    respuesta = client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor")})
+        client.post(url_entrar("A01"), {"imagenes": ids("gato", "luna")})
+    respuesta = client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol")})
     assert respuesta.status_code == 302
     assert sesion_de(client) == str(lucia().pk)
 
@@ -192,7 +188,7 @@ def test_pa5_sin_bloqueo_tras_varios_fallos(client, datos, settings):
 def test_pa5_cada_uno_entra_solo_de_su_forma(client, datos):
     """Mateo usa contraseña: sus imágenes no sirven. Lucía usa imágenes: una contraseña no sirve."""
     mateo = Estudiante.objects.get(codigo_estudiante="A02").usuario
-    con_imagenes = client.post(url_entrar("A02"), {"imagenes": ids("perro", "sol", "flor")})
+    con_imagenes = client.post(url_entrar("A02"), {"imagenes": ids("perro", "sol")})
     assert con_imagenes.status_code == 200
     assert client.post(url_entrar("A01"), {"password": "despega2026"}).status_code == 200
     assert sesion_de(client) is None
@@ -223,16 +219,17 @@ def test_pa6_cada_imagen_de_la_rejilla_se_lee_con_su_descripcion(client, datos):
 
 
 def test_pa7_entrando_como_estudiante_veo_mi_agenda(client, datos):
-    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor")})
-    contenido = client.get(reverse("agenda:dia")).content.decode()
-    assert "Lucía" in contenido
-    assert "Mateo" not in contenido
+    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol")})
+    # Su nombre está en la barra, que solo lleva el inicio (decisión 0008).
+    contenido = client.get(reverse("horario:inicio")).content.decode()
+    assert "Lucía" in contenido and "Mateo" not in contenido
+    assert "Mateo" not in client.get(reverse("agenda:dia")).content.decode()
 
 
 def test_pa7_un_estudiante_no_entra_en_el_panel_de_los_adultos(client, datos):
-    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor")})
+    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol")})
     respuesta = client.get(reverse("usuarios:panel"))
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")  # su semana (decisión 0008)
 
 
 # --- Recorrido y seguridad ---
@@ -240,18 +237,16 @@ def test_pa7_un_estudiante_no_entra_en_el_panel_de_los_adultos(client, datos):
 
 def test_vuelve_a_la_pantalla_que_pedia(client, datos):
     destino = reverse("agenda:dia") + "?vista=manana"
-    respuesta = client.post(
-        url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor"), "next": destino}
-    )
+    respuesta = client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol"), "next": destino})
     assert respuesta["Location"] == destino
 
 
 def test_no_redirige_a_otra_web(client, datos):
     respuesta = client.post(
         url_entrar("A01"),
-        {"imagenes": ids("perro", "sol", "flor"), "next": "https://otra-web.example/"},
+        {"imagenes": ids("perro", "sol"), "next": "https://otra-web.example/"},
     )
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")  # su semana (decisión 0008)
 
 
 def test_un_codigo_que_no_existe_da_404(client, datos):
@@ -266,12 +261,12 @@ def test_entrar_cambia_la_sesion(client, datos):
     """Al entrar se crea una sesión nueva (evita la fijación de sesión)."""
     client.get(url_entrar("A01"))
     antes = client.session.session_key
-    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor")})
+    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol")})
     assert client.session.session_key != antes
 
 
 def test_salir_devuelve_a_la_portada(client, datos):
-    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol", "flor")})
+    client.post(url_entrar("A01"), {"imagenes": ids("perro", "sol")})
     respuesta = client.post(reverse("usuarios:salir"))
     assert respuesta["Location"] == reverse("inicio")
     assert sesion_de(client) is None

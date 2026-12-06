@@ -17,25 +17,42 @@ document.querySelectorAll("[data-ver-clave]").forEach((boton) => {
 });
 
 /*
- * HU-01-06 · Rejilla de la contraseña de imágenes: cuenta las elegidas y, con 3,
- * desactiva el resto para que no se pueda marcar una cuarta. Quitando una se
- * puede elegir otra. El servidor comprueba igualmente que sean 3.
+ * HU-01-06 · Rejilla de la contraseña de imágenes (decisión 0008: 6 imágenes y se eligen 2,
+ * lo dice data-maximo). Cuenta las elegidas. Ya no se desactivan las demás (se veían
+ * apagadas y parecía que no se podían tocar): si se toca una más cuando ya están todas, no
+ * se marca y el contador (aria-live) dice que hay que quitar una para cambiarla. El
+ * servidor comprueba igualmente cuántas son.
  */
-const MAXIMO_IMAGENES = 3;
 document.querySelectorAll("[data-rejilla-acceso]").forEach((rejilla) => {
+  const maximo = Number(rejilla.dataset.maximo) || 2;
   const casillas = [...rejilla.querySelectorAll('input[type="checkbox"]')];
   const contador = document.querySelector("[data-contador]");
   const numero = document.querySelector("[data-contador-n]");
-  const actualizar = () => {
-    const elegidas = casillas.filter((c) => c.checked).length;
-    casillas.forEach((c) => {
-      c.disabled = !c.checked && elegidas >= MAXIMO_IMAGENES;
-    });
-    if (numero) numero.textContent = String(elegidas);
+  const aviso = document.querySelector("[data-contador-aviso]");
+  const elegidas = () => casillas.filter((c) => c.checked).length;
+  const actualizar = (demasiadas) => {
+    if (numero) numero.textContent = String(elegidas());
+    if (!aviso) return;
+    aviso.hidden = !demasiadas;
+    // El aviso por su cuenta (entrar del estudiante): se escribe al aparecer, para que el
+    // lector de pantalla lo anuncie.
+    if (aviso.dataset.texto) {
+      aviso.textContent = "";
+      if (demasiadas) window.setTimeout(() => (aviso.textContent = aviso.dataset.texto), 50);
+    }
   };
   if (contador) contador.hidden = false;
-  casillas.forEach((c) => c.addEventListener("change", actualizar));
-  actualizar();
+  casillas.forEach((c) =>
+    c.addEventListener("change", () => {
+      if (c.checked && elegidas() > maximo) {
+        c.checked = false;
+        actualizar(true);
+        return;
+      }
+      actualizar(false);
+    })
+  );
+  actualizar(false);
 });
 
 /*
@@ -60,6 +77,26 @@ document.querySelectorAll("[data-crear-cuenta]").forEach((form) => {
     window.Despega?.paginar?.reajustar();
   };
   rol.addEventListener("change", actualizar);
+  metodos.forEach((m) => m.addEventListener("change", actualizar));
+  actualizar();
+});
+
+/*
+ * HU-01-02 · Editar cuenta de un estudiante: la rejilla o la contraseña según «Cómo entra»
+ * (revisión del 01/12). Sin JavaScript se ve todo y el servidor comprueba lo que hace falta.
+ */
+document.querySelectorAll("[data-editar-acceso]").forEach((form) => {
+  const metodos = [...form.querySelectorAll('input[name="metodo_acceso"]')];
+  if (!metodos.length) return;
+  const actualizar = () => {
+    const metodo = (metodos.find((m) => m.checked) || {}).value || "imagenes";
+    form.querySelectorAll("[data-solo-metodo]").forEach((parte) => {
+      const fuera = parte.dataset.soloMetodo !== metodo;
+      parte.toggleAttribute("data-pag-fuera", fuera);
+      parte.hidden = fuera;
+    });
+    window.Despega?.paginar?.reajustar();
+  };
   metodos.forEach((m) => m.addEventListener("change", actualizar));
   actualizar();
 });

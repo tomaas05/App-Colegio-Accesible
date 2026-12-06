@@ -27,10 +27,15 @@
 
       {# Sin JavaScript se ven todos los bloques; con él, solo los del rol elegido. #}
       <fieldset class="parte parte--caja" data-solo="estudiante">
-        <legend><span class="sin-js">Si es estudiante: </span>Clase y avatar</legend>
+        <legend><span class="sin-js">Si es estudiante: </span>Clase</legend>
         <div class="campo">{{ form.clase.as_field_group }}</div>
-        <div class="campo">{{ form.avatar.as_field_group }}</div>
         <p class="admin__nota">El código de estudiante (A01, A02…) se asigna solo.</p>
+      </fieldset>
+
+      <fieldset class="parte parte--caja" data-solo="estudiante">
+        <legend><span class="sin-js">Si es estudiante: </span>{{ form.avatar_galeria.label }}</legend>
+        {% include "usuarios/_galeria_avatares.html" with campo=form.avatar_galeria only %}
+        <div class="campo">{{ form.avatar.as_field_group }}</div>
       </fieldset>
 
       <fieldset class="parte parte--caja" data-solo="estudiante">
@@ -40,8 +45,8 @@
         <div class="campo campo--casilla">{{ form.usa_lector_pantalla }} {{ form.usa_lector_pantalla.label_tag }}</div>
       </fieldset>
 
-      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso data-solo="estudiante" data-solo-metodo="imagenes"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
-        <legend>Sus 3 imágenes *</legend>
+      <fieldset class="parte parte--caja rejilla-acceso" data-rejilla-acceso data-maximo="2" data-solo="estudiante" data-solo-metodo="imagenes"{% if form.imagenes.errors %} aria-describedby="id_imagenes_error"{% endif %}>
+        <legend>Sus 2 imágenes *</legend>
         {% if form.imagenes.errors %}<p class="campo__error" id="id_imagenes_error">{{ form.imagenes.errors.0 }}</p>{% endif %}
         <ul class="losetas losetas--acceso" id="id_imagenes">
           {% for imagen in form.fields.imagenes.queryset %}
@@ -54,7 +59,7 @@
           </li>
           {% endfor %}
         </ul>
-        <p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 3.</p>
+        <p class="contador" data-contador aria-live="polite" hidden>Has elegido <b data-contador-n>0</b> de 2.<span data-contador-aviso hidden> Ya están las 2: quita una para cambiarla.</span></p>
       </fieldset>
 
       <fieldset class="parte parte--caja" data-solo="adulto">

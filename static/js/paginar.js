@@ -27,6 +27,10 @@
  * un antecesor) para que no cuente (un paso quitado, la sección de otro rol).
  * Fuera de la lista: data-solo-ultima="lista" (solo en la última página, p. ej. «Guardar»)
  * y data-solo-primera="lista".
+ * Flechas a los lados (decisión 0008, pantallas del estudiante): botones sueltos con
+ * data-pag-de="lista" y data-pag="-1" o "1" (templates/_flecha.html), uno antes de la lista y
+ * otro después en el DOM, que es el orden en que se ven y se recorren. Se ocultan con el
+ * paginador. El texto «2 de 4» puede ir aparte, en [data-pag-estado-de="lista"].
  * Listas que el servidor ya trae por páginas (Usuarios): data-url-anterior y data-url-siguiente
  * en el paginador hacen que, al llegar al principio o al final, los botones pidan la página
  * anterior o siguiente al servidor; data-total y data-desde permiten «{desde} a {hasta} de {de}».
@@ -74,12 +78,14 @@
     if (!lista.id || buscar(lista)) return;
     // El paginador es opcional: sin él solo se enseña la página inicial (el paso que toca).
     var nav = document.querySelector('[data-paginador="' + lista.id + '"]') || document.createElement("nav");
+    var flechas = Array.prototype.slice.call(document.querySelectorAll('[data-pag-de="' + lista.id + '"]'));
     var e = {
       lista: lista,
       nav: nav,
+      flechas: flechas,
       zona: lista.closest(".encaja") || lista.parentElement,
-      estado: nav.querySelector("[data-pag-estado]"),
-      botones: nav.querySelectorAll("[data-pag]"),
+      estado: nav.querySelector("[data-pag-estado]") || document.querySelector('[data-pag-estado-de="' + lista.id + '"]'),
+      botones: Array.prototype.slice.call(nav.querySelectorAll("[data-pag]")).concat(flechas),
       fijo: parseInt(lista.dataset.porPagina, 10) || 0,
       variable: lista.hasAttribute("data-pag-variable"),
       cortes: null,
@@ -88,15 +94,20 @@
       por: 1,
       pagina: 0,
       primero: -1, // índice del primer elemento visible: se conserva al cambiar de tamaño
+      sinEncaje: false, // ni un elemento cabe: la zona crece y se desplaza <main>
       ancho: 0,
       alto: 0,
     };
     listas.push(e);
 
-    nav.addEventListener("click", function (evento) {
+    function alPulsar(evento) {
       var boton = evento.target.closest("[data-pag]");
       if (!boton || boton.disabled) return;
       ir(e, e.pagina + parseInt(boton.dataset.pag, 10), boton);
+    }
+    nav.addEventListener("click", alPulsar);
+    flechas.forEach(function (flecha) {
+      flecha.addEventListener("click", alPulsar);
     });
 
     // Al añadir o quitar elementos (un paso nuevo, resultados de una búsqueda) se vuelve a medir.
@@ -127,6 +138,14 @@
     });
   }
 
+  // El paginador y las flechas de los lados se enseñan y se esconden juntos.
+  function ocultarNav(e, oculto) {
+    e.nav.hidden = oculto;
+    e.flechas.forEach(function (flecha) {
+      flecha.hidden = oculto;
+    });
+  }
+
   // Si los dos botones y el texto no caben en una fila (letra de 32 px en un móvil), el texto
   // sube a su propia fila: los botones nunca se salen de la pantalla.
   function colocarNav(e) {
@@ -139,7 +158,10 @@
     var items = hijos(e.lista);
     var total = items.length;
     var zona = e.zona;
+    // Se mide sin la marca (con el alto de verdad); al final se vuelve a poner si esta lista u
+    // otra de la misma zona la necesita (una tarea tiene sus partes y, dentro, sus pasos).
     zona.classList.remove("sin-encaje");
+    e.sinEncaje = false;
 
     if (inicial || e.primero < 0) {
       e.primero = 0;
@@ -164,19 +186,19 @@
         it.hidden = false;
       });
       por = Math.max(1, total);
-      zona.classList.add("sin-encaje");
+      e.sinEncaje = true;
     } else if (e.fijo) {
       por = e.fijo;
-      e.nav.hidden = total <= por;
+      ocultarNav(e, total <= por);
     } else if (e.variable) {
       // Tamaños distintos: primero se prueba con todo; si no cabe, se llena página a página.
       items.forEach(function (it) {
         it.hidden = false;
       });
-      e.nav.hidden = true;
+      ocultarNav(e, true);
       var cortes = [0, total];
       if (total > 1 && !caben(zona)) {
-        e.nav.hidden = false;
+        ocultarNav(e, false);
         if (e.estado && !e.estado.textContent) e.estado.textContent = e.plantilla.replace("{n}", 1).replace("{total}", total);
         colocarNav(e);
         cortes = [0];
@@ -199,9 +221,9 @@
           cortes.push(j);
           k = j;
         }
-        if (estrecho) zona.classList.add("sin-encaje"); // un bloque no cabe solo: se desplaza <main>
+        if (estrecho) e.sinEncaje = true; // un bloque no cabe solo: se desplaza <main>
       } else if (!caben(zona)) {
-        zona.classList.add("sin-encaje");
+        e.sinEncaje = true;
       }
       e.cortes = cortes;
       por = 1;
@@ -210,16 +232,16 @@
       items.forEach(function (it, i) {
         it.hidden = i >= n;
       });
-      e.nav.hidden = true;
+      ocultarNav(e, true);
       if (n < total || !caben(zona)) {
-        e.nav.hidden = total <= 1;
+        ocultarNav(e, total <= 1);
         if (e.estado && !e.estado.textContent) e.estado.textContent = e.plantilla.replace("{n}", 1).replace("{total}", total);
         colocarNav(e);
         while (n > 1 && !caben(zona)) {
           n--;
           items[n].hidden = true;
         }
-        if (!caben(zona)) zona.classList.add("sin-encaje"); // ni uno cabe: se desplaza <main>
+        if (!caben(zona)) e.sinEncaje = true; // ni uno cabe: se desplaza <main>
       }
       por = Math.max(1, n);
     }
@@ -238,9 +260,18 @@
     e.total = total;
     e.paginas = e.cortes ? e.cortes.length - 1 : Math.max(1, Math.ceil(total / por));
     e.pagina = Math.min(e.paginas - 1, paginaDe(e, e.primero));
+    marcarZona(zona);
     e.ancho = zona.clientWidth;
     e.alto = zona.clientHeight;
     pintar(e, items);
+  }
+
+  // La zona lleva «sin-encaje» si alguna de sus listas no cabe ni con un elemento.
+  function marcarZona(zona) {
+    var alguna = listas.some(function (otra) {
+      return otra.zona === zona && otra.sinEncaje;
+    });
+    zona.classList.toggle("sin-encaje", alguna);
   }
 
   function pintar(e, items) {
@@ -253,7 +284,7 @@
     });
     e.primero = desde;
     var hayMasEnElServidor = Boolean(e.nav.dataset.urlAnterior || e.nav.dataset.urlSiguiente);
-    e.nav.hidden = e.paginas <= 1 && !hayMasEnElServidor;
+    ocultarNav(e, e.paginas <= 1 && !hayMasEnElServidor);
     e.botones.forEach(function (b) {
       var d = parseInt(b.dataset.pag, 10);
       var url = d < 0 ? e.nav.dataset.urlAnterior : e.nav.dataset.urlSiguiente;
@@ -329,7 +360,9 @@
       }
     } else if (boton && boton.disabled) {
       // El botón pulsado ya no sirve (primera o última página): el foco pasa al otro.
-      var otro = e.nav.querySelector("[data-pag]:not(:disabled)");
+      var otro = e.botones.filter(function (b) {
+        return !b.disabled && !b.hidden;
+      })[0];
       if (otro) otro.focus();
     }
   }

@@ -1,7 +1,7 @@
 """Formularios de usuarios y acceso (Manu).
 
 HU-01-07: entrada de tutor, profesional, familiar y administrador (boceto B12).
-HU-01-06: entrada del estudiante con 3 imágenes o con contraseña.
+HU-01-06: entrada del estudiante con 2 imágenes o con contraseña.
 HU-01-01: crear una cuenta (B21) y cargar una lista de estudiantes.
 HU-01-04: vínculos de un estudiante con su tutor y su familiar (B25).
 HU-01-02: editar una cuenta (B23) y cambiar la contraseña temporal (B15).
@@ -13,9 +13,14 @@ from django.contrib.auth.password_validation import validate_password
 from django.db import transaction
 from django.db.models import Q
 
-from apps.perfil.models import MetodoAcceso
+from apps.perfil.models import MetodoAcceso, Perfil
 
-from .acceso import IMAGENES_POR_CONTRASENA, comprobar_contrasena_imagenes
+from . import avatares
+from .acceso import (
+    IMAGENES_POR_CONTRASENA,
+    comprobar_contrasena_imagenes,
+    establecer_contrasena_imagenes,
+)
 from .altas import PREFIJO_ESTUDIANTE, crear_adulto, crear_estudiante
 from .edicion import motivo_para_no_desactivar
 from .models import Clase, ImagenAcceso, Rol, Usuario
@@ -68,7 +73,7 @@ class EntrarAdultoForm(AuthenticationForm):
 
 
 class EntrarConImagenesForm(forms.Form):
-    """HU-01-06. El estudiante elige sus 3 imágenes de la rejilla común, en cualquier orden."""
+    """HU-01-06. El estudiante elige sus 2 imágenes de la rejilla común, en cualquier orden."""
 
     imagenes = forms.ModelMultipleChoiceField(
         queryset=ImagenAcceso.objects.filter(activa=True),
@@ -133,7 +138,7 @@ TAMANO_MAXIMO_AVATAR = 2 * 1024 * 1024  # 2 MB
 class CrearCuentaForm(forms.Form):
     """B21 · Crear cuenta. Los campos obligatorios dependen del rol.
 
-    Un estudiante necesita clase y forma de entrar (3 imágenes o contraseña);
+    Un estudiante necesita clase y forma de entrar (2 imágenes o contraseña);
     un adulto, usuario y contraseña inicial. Todo se comprueba aquí, en el
     servidor, aunque el navegador esconda las secciones que no tocan.
     """
@@ -155,10 +160,17 @@ class CrearCuentaForm(forms.Form):
         required=False,
         empty_label="Elige una clase",
     )
-    avatar = forms.ImageField(
-        label="Avatar (opcional)",
+    avatar_galeria = forms.ChoiceField(
+        label="Elige su avatar",
         required=False,
-        help_text="Un dibujo, nunca una foto. Si no subes ninguno, se dibuja uno con su inicial.",
+        choices=avatares.opciones,
+        widget=forms.RadioSelect,
+        help_text="Si no eliges ninguno, se le pone uno de la galería.",
+    )
+    avatar = forms.ImageField(
+        label="O sube un dibujo (opcional)",
+        required=False,
+        help_text="Un dibujo, nunca una foto. Si lo subes, se usa este.",
     )
     metodo_acceso = forms.ChoiceField(
         label="Cómo entra",
@@ -168,7 +180,7 @@ class CrearCuentaForm(forms.Form):
         widget=forms.RadioSelect,
     )
     imagenes = forms.ModelMultipleChoiceField(
-        label="Sus 3 imágenes",
+        label="Sus 2 imágenes",
         queryset=ImagenAcceso.objects.filter(activa=True),
         required=False,
         widget=forms.CheckboxSelectMultiple,
@@ -286,6 +298,7 @@ class CrearCuentaForm(forms.Form):
                 contrasena=datos.get("contrasena_estudiante", ""),
                 usa_lector_pantalla=datos.get("usa_lector_pantalla", False),
                 avatar=datos.get("avatar"),
+                avatar_galeria=datos.get("avatar_galeria") or None,
             ).usuario
         return crear_adulto(
             rol=datos["rol"],
@@ -336,11 +349,50 @@ class EditarCuentaForm(forms.Form):
                 initial=cuenta.estudiante.clase_id,
                 error_messages={"required": "Elige la clase."},
             )
-            self.fields["avatar"] = forms.ImageField(
-                label="Cambiar el avatar (opcional)",
+            self.fields["avatar_galeria"] = forms.ChoiceField(
+                label="Cambiar su avatar",
                 label_suffix="",
                 required=False,
-                help_text="Un dibujo, nunca una foto. Si no eliges ninguno, se queda el que tiene.",
+                choices=avatares.opciones,
+                widget=forms.RadioSelect,
+                initial=avatares.clave_de(cuenta.estudiante),
+                help_text="Si no eliges otro, se queda el que tiene.",
+            )
+            # Cómo entra y sus imágenes o su contraseña nuevas (revisión del 01/12). Antes solo se
+            # podía al crear la cuenta: a quien olvidaba su contraseña no se le podía poner otra,
+            # ni cambiar de imágenes a contraseña. Vacías, se quedan las que tiene. Las de 3
+            # imágenes dejaron de valer en la visita al colegio (decisión 0008).
+            perfil = getattr(cuenta.estudiante, "perfil", None)
+            self.metodo_actual = perfil.metodo_acceso if perfil else MetodoAcceso.IMAGENES
+            self.fields["metodo_acceso"] = forms.ChoiceField(
+                label="Cómo entra",
+                label_suffix="",
+                choices=MetodoAcceso.choices,
+                initial=self.metodo_actual,
+                widget=forms.RadioSelect,
+                required=False,
+            )
+            self.fields["imagenes"] = forms.ModelMultipleChoiceField(
+                label="Sus 2 imágenes nuevas",
+                queryset=ImagenAcceso.objects.filter(activa=True),
+                widget=forms.CheckboxSelectMultiple,
+                required=False,
+            )
+            self.fields["contrasena_estudiante"] = forms.CharField(
+                label="Su contraseña nueva",
+                label_suffix="",
+                required=False,
+                strip=False,
+                min_length=4,
+                widget=forms.TextInput(attrs={"autocomplete": "off", "spellcheck": "false"}),
+                help_text="Si la dejas vacía y ya entraba con contraseña, se queda la que tiene.",
+                error_messages={"min_length": "La contraseña debe tener al menos 4 caracteres."},
+            )
+            self.fields["avatar"] = forms.ImageField(
+                label="O sube un dibujo (opcional)",
+                label_suffix="",
+                required=False,
+                help_text="Un dibujo, nunca una foto. Si lo subes, se usa este.",
             )
         else:
             self.fields["usuario"] = forms.CharField(
@@ -363,6 +415,31 @@ class EditarCuentaForm(forms.Form):
             )
         # El estado va el último, como en el boceto.
         self.order_fields([n for n in self.fields if n != "estado"] + ["estado"])
+
+    def clean_imagenes(self):
+        imagenes = self.cleaned_data.get("imagenes")
+        if imagenes and len(imagenes) != IMAGENES_POR_CONTRASENA:
+            raise forms.ValidationError(f"Elige {IMAGENES_POR_CONTRASENA} imágenes.")
+        return imagenes
+
+    def clean(self):
+        datos = super().clean()
+        if not self.cuenta.es_estudiante:
+            return datos
+        # Si cambia cómo entra, hace falta lo nuevo: si no, no podría entrar.
+        metodo = datos.get("metodo_acceso") or self.metodo_actual
+        datos["metodo_acceso"] = metodo
+        cambia = metodo != self.metodo_actual
+        if metodo == MetodoAcceso.IMAGENES:
+            if cambia and not datos.get("imagenes") and "imagenes" not in self.errors:
+                self.add_error("imagenes", f"Elige {IMAGENES_POR_CONTRASENA} imágenes.")
+        elif (
+            cambia
+            and not datos.get("contrasena_estudiante")
+            and "contrasena_estudiante" not in self.errors
+        ):
+            self.add_error("contrasena_estudiante", "Escribe su contraseña.")
+        return datos
 
     def clean_nombre(self):
         # Solo espacios no es un nombre (PA4).
@@ -419,12 +496,32 @@ class EditarCuentaForm(forms.Form):
             if estudiante.clase_id != datos["clase"].pk:
                 cambios.append("clase")
                 estudiante.clase = datos["clase"]
+            codigo = estudiante.codigo_estudiante.lower()
+            galeria = datos.get("avatar_galeria")
             if datos.get("avatar"):
                 cambios.append("avatar")
-                codigo = estudiante.codigo_estudiante.lower()
                 estudiante.avatar.save(
                     f"{codigo}-{datos['avatar'].name}", datos["avatar"], save=False
                 )
+            elif galeria and galeria != avatares.clave_de(estudiante):
+                cambios.append("avatar")
+                archivo = avatares.archivo(galeria, codigo)
+                estudiante.avatar.save(archivo.name, archivo, save=False)
+            metodo = datos.get("metodo_acceso") or self.metodo_actual
+            perfil, _ = Perfil.objects.get_or_create(estudiante=estudiante)
+            if perfil.metodo_acceso != metodo:
+                cambios.append("metodo_acceso")
+                perfil.metodo_acceso = metodo
+                perfil.save(update_fields=["metodo_acceso"])
+            # Solo lo de su forma de entrar: lo de la otra no se guarda.
+            if metodo == MetodoAcceso.IMAGENES and datos.get("imagenes"):
+                cambios.append("imagenes")
+                establecer_contrasena_imagenes(
+                    cuenta, [i.pk for i in datos["imagenes"]], guardar=False
+                )
+            elif metodo == MetodoAcceso.CONTRASENA and datos.get("contrasena_estudiante"):
+                cambios.append("contrasena")
+                cuenta.set_password(datos["contrasena_estudiante"])
             estudiante.save()
         else:
             if cuenta.username != datos["usuario"]:

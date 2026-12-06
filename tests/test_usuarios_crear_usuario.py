@@ -41,7 +41,7 @@ def estudiante_nuevo(**cambios):
         "apellidos": "Ruiz Gil",
         "clase": ptval1().pk,
         "metodo_acceso": MetodoAcceso.IMAGENES,
-        "imagenes": ("luna", "pez", "casa"),
+        "imagenes": ("luna", "casa"),
     }
     datos.update(cambios)
     # Las imágenes se escriben con palabras y aquí se pasan a ids (ya hay base de datos).
@@ -95,9 +95,9 @@ def test_pa1_el_estudiante_nuevo_entra_con_sus_imagenes(admin, client):
     admin.post(reverse("usuarios:salir"))
     respuesta = client.post(
         reverse("usuarios:entrar_estudiante", args=[codigo]),
-        {"imagenes": ids("casa", "luna", "pez")},
+        {"imagenes": ids("casa", "luna")},
     )
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")
 
 
 def test_pa1_el_estudiante_nuevo_puede_entrar_con_contrasena(admin, client):
@@ -114,7 +114,7 @@ def test_pa1_el_estudiante_nuevo_puede_entrar_con_contrasena(admin, client):
         reverse("usuarios:entrar_estudiante", args=[estudiante.codigo_estudiante]),
         {"password": "noa1"},
     )
-    assert respuesta["Location"] == reverse("agenda:dia")
+    assert respuesta["Location"] == reverse("horario:inicio")
 
 
 def test_pa1_se_puede_subir_un_avatar_dibujado(admin):
@@ -210,7 +210,7 @@ def test_pa3_sin_nombre_ni_rol_no_se_guarda(admin):
     "cambios, mensaje",
     [
         ({"clase": ""}, "Elige la clase."),
-        ({"imagenes": ("luna", "pez")}, "Elige 3 imágenes."),
+        ({"imagenes": ("luna",)}, "Elige 2 imágenes."),
         (
             {"metodo_acceso": MetodoAcceso.CONTRASENA, "imagenes": []},
             "Escribe su contraseña.",
@@ -237,7 +237,7 @@ def test_pa3_el_resumen_lleva_tambien_a_la_rejilla_de_imagenes(admin):
     """Las casillas no tienen id_for_label: el enlace va a la lista, no a «#»."""
     respuesta = admin.post(reverse("usuarios:crear"), estudiante_nuevo(imagenes=("luna",)))
     contenido = respuesta.content.decode()
-    assert '<a href="#id_imagenes">Sus 3 imágenes</a>' in contenido
+    assert '<a href="#id_imagenes">Sus 2 imágenes</a>' in contenido
     assert 'aria-describedby="id_imagenes_error"' in contenido
     assert 'href="#"' not in contenido
 
@@ -276,8 +276,8 @@ def test_pa3_un_avatar_que_no_es_imagen_no_se_acepta(admin):
 
 def test_pa4_cargo_25_estudiantes_y_la_fila_mala_se_indica(admin):
     filas = ["nombre;apellidos;imagenes;contrasena"]
-    filas += [f"Alumno{n};Prueba;perro sol flor;" for n in range(1, 26)]
-    filas.insert(13, "Malo;Prueba;perro sol dragón;")  # fila 14 del archivo
+    filas += [f"Alumno{n};Prueba;perro sol;" for n in range(1, 26)]
+    filas.insert(13, "Malo;Prueba;perro dragón;")  # fila 14 del archivo
     antes = Estudiante.objects.count()
 
     respuesta = admin.post(
@@ -294,13 +294,13 @@ def test_pa4_cargo_25_estudiantes_y_la_fila_mala_se_indica(admin):
 
 
 def test_pa4_los_estudiantes_cargados_pueden_entrar(admin, client):
-    texto = "nombre;apellidos;imagenes;contrasena\nIris;Sol;gato luna pez;\nOmar;Paz;;omar2026\n"
+    texto = "nombre;apellidos;imagenes;contrasena\nIris;Sol;gato luna;\nOmar;Paz;;omar2026\n"
     admin.post(reverse("usuarios:cargar"), {"clase": ptval1().pk, "archivo": csv(texto)})
     iris = Estudiante.objects.get(usuario__first_name="Iris")
     omar = Estudiante.objects.get(usuario__first_name="Omar")
     assert omar.perfil.metodo_acceso == MetodoAcceso.CONTRASENA
     url = reverse("usuarios:entrar_estudiante", args=[iris.codigo_estudiante])
-    assert client.post(url, {"imagenes": ids("pez", "gato", "luna")}).status_code == 302
+    assert client.post(url, {"imagenes": ids("luna", "gato")}).status_code == 302
     client.post(reverse("usuarios:salir"))
     url = reverse("usuarios:entrar_estudiante", args=[omar.codigo_estudiante])
     assert client.post(url, {"password": "omar2026"}).status_code == 302
@@ -309,9 +309,9 @@ def test_pa4_los_estudiantes_cargados_pueden_entrar(admin, client):
 @pytest.mark.parametrize(
     "texto, codificacion",
     [
-        ("nombre,apellidos,imagenes,contrasena\nÍñigo,Peña,perro sol flor,\n", "utf-8"),
-        ("﻿Nombre;Apellidos;Imágenes;Contraseña\nÍñigo;Peña;Perro Sol Flor;\n", "utf-8"),
-        ("nombre;apellidos;imagenes;contrasena\r\nÍñigo;Peña;perro sol flor;\r\n", "cp1252"),
+        ("nombre,apellidos,imagenes,contrasena\nÍñigo,Peña,perro sol,\n", "utf-8"),
+        ("﻿Nombre;Apellidos;Imágenes;Contraseña\nÍñigo;Peña;Perro Sol;\n", "utf-8"),
+        ("nombre;apellidos;imagenes;contrasena\r\nÍñigo;Peña;perro sol;\r\n", "cp1252"),
     ],
     ids=["comas", "excel-con-bom-y-tildes", "excel-windows-cp1252"],
 )
@@ -326,10 +326,10 @@ def test_pa4_acepta_los_csv_de_excel(admin, texto, codificacion):
 @pytest.mark.parametrize(
     "fila, motivo",
     [
-        (";Sin Nombre;perro sol flor;", "Escribe el nombre."),
-        ("Ana;López;perro sol;", "Elige 3 imágenes."),
-        ("Ana;López;perro sol flor;ana2026", "no las dos"),
-        ("Ana;López;;", "Pon sus 3 imágenes o su contraseña."),
+        (";Sin Nombre;perro sol;", "Escribe el nombre."),
+        ("Ana;López;perro;", "Elige 2 imágenes."),
+        ("Ana;López;perro sol;ana2026", "no las dos"),
+        ("Ana;López;;", "Pon sus 2 imágenes o su contraseña."),
     ],
 )
 def test_pa4_cada_fila_mala_dice_por_que(admin, fila, motivo):
@@ -344,7 +344,7 @@ def test_pa4_cada_fila_mala_dice_por_que(admin, fila, motivo):
 
 def test_pa4_un_archivo_con_caracteres_raros_no_rompe_la_pagina(admin):
     """Bytes que no son ni UTF-8 ni cp1252: se lee igual y se crea la fila, sin error 500."""
-    datos = b"nombre;apellidos;imagenes;contrasena\nRa\x81l;P\x8dna;perro sol flor;\n"
+    datos = b"nombre;apellidos;imagenes;contrasena\nRa\x81l;P\x8dna;perro sol;\n"
     archivo = SimpleUploadedFile("lista.csv", datos, content_type="text/csv")
     respuesta = admin.post(reverse("usuarios:cargar"), {"clase": ptval1().pk, "archivo": archivo})
     assert respuesta.status_code == 200
@@ -355,7 +355,7 @@ def test_pa4_un_archivo_sin_cabecera_se_rechaza_entero(admin):
     antes = Usuario.objects.count()
     respuesta = admin.post(
         reverse("usuarios:cargar"),
-        {"clase": ptval1().pk, "archivo": csv("Ana;López;perro sol flor;\n")},
+        {"clase": ptval1().pk, "archivo": csv("Ana;López;perro sol;\n")},
     )
     assert Usuario.objects.count() == antes
     assert "La primera fila tiene que tener los nombres de las columnas" in (
@@ -364,7 +364,7 @@ def test_pa4_un_archivo_sin_cabecera_se_rechaza_entero(admin):
 
 
 def test_pa4_las_filas_vacias_del_final_se_ignoran(admin):
-    texto = "nombre;apellidos;imagenes;contrasena\nAna;López;perro sol flor;\n;;;\n\n"
+    texto = "nombre;apellidos;imagenes;contrasena\nAna;López;perro sol;\n;;;\n\n"
     respuesta = admin.post(
         reverse("usuarios:cargar"), {"clase": ptval1().pk, "archivo": csv(texto)}
     )

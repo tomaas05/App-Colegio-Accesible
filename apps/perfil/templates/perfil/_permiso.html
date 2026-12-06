@@ -1,0 +1,9 @@
+{# Visita al colegio (decisión 0008, HU-04-05): ¿puede el propio estudiante cambiar esta #}
+{# categoría? Una casilla al final de la lista de opciones. Recibe: clave (de CATEGORIAS_PERFIL);  #}
+{# usa permitidas y estudiante de la página.                                              #}
+{# Es para el tutor, no parte de la vista previa: con la letra y los botones del adulto     #}
+{# (data-letra y data-botones de tokens.css), aunque esté dentro de la tarjeta del alumno.  #}
+<label class="opcion-check perfil-permiso" data-letra="20" data-botones="56">
+  <input type="checkbox" name="puede_cambiar" value="{{ clave }}"{% if clave in permitidas %} checked{% endif %}>
+  <span>{{ estudiante.usuario.first_name }} puede cambiarlo</span>
+</label>

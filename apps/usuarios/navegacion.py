@@ -30,10 +30,30 @@ OPCIONES_POR_ROL = {
             "horario:cargar",
         ),
         ("Vínculos", "Tutor y familiar de cada estudiante.", "usuarios:vinculos"),
+        (
+            "Comedor y menú",
+            "Quién se encarga del comedor cada día y del reparto del menú cada mes.",
+            "centro:comedor",
+        ),
+        (
+            "Reprografía",
+            "Poner a un estudiante a imprimir, fotocopiar o plastificar un trabajo.",
+            "centro:reprografia",
+        ),
+        (
+            "Visitas guiadas",
+            "Las aulas que se enseñan y quién guía cada visita.",
+            "centro:visitas",
+        ),
     ],
     Rol.TUTOR: [
+        (
+            "Seguimiento de hoy",
+            "Cómo van hoy tus estudiantes y quién no ha podido hacer una tarea.",
+            "seguimiento:hoy",
+        ),
         ("Crear una tarea", "Con su imagen y sus pasos.", "tareas:crear_tarea"),
-        ("Tareas creadas", "Las tareas que ya existen.", "tareas:catalogo"),
+        ("Biblioteca de tareas", "Busca y asigna las tareas que ya existen.", "tareas:catalogo"),
         (
             "Tareas planificadas",
             "Modificar o cancelar una tarea, en un día o en toda la serie.",
@@ -54,6 +74,11 @@ OPCIONES_POR_ROL = {
             "Cómo ve la agenda cada uno: colores, letra, botones y temporizador.",
             "perfil:lista",
         ),
+        (
+            "Reprografía",
+            "Poner a un alumno a imprimir, fotocopiar o plastificar un trabajo.",
+            "centro:reprografia",
+        ),
     ],
     Rol.PROFESIONAL: [
         (
@@ -61,12 +86,27 @@ OPCIONES_POR_ROL = {
             "Elige a qué estudiantes atiendes y consulta su agenda.",
             "usuarios:mis_estudiantes",
         ),
+        (
+            "Seguimiento de hoy",
+            "Cómo van hoy los estudiantes que atiendes.",
+            "seguimiento:hoy",
+        ),
+        (
+            "Tareas planificadas",
+            "Modificar o cancelar una tarea, en un día o en toda la serie.",
+            "tareas:tareas_planificadas",
+        ),
         ("Crear una tarea", "Con su imagen y sus pasos.", "tareas:crear_tarea"),
-        ("Tareas creadas", "Las tareas que ya existen.", "tareas:catalogo"),
+        ("Biblioteca de tareas", "Busca y asigna las tareas que ya existen.", "tareas:catalogo"),
     ],
     Rol.FAMILIAR: [
+        (
+            "Día en el colegio",
+            "Sus tareas, si ha ido al comedor y el menú del mes.",
+            "seguimiento:familiar",
+        ),
         ("Crear una tarea", "Con su imagen y sus pasos.", "tareas:crear_tarea"),
-        ("Tareas creadas", "Las tareas que ya existen.", "tareas:catalogo"),
+        ("Biblioteca de tareas", "Las tareas que ya existen.", "tareas:catalogo"),
         (
             "Tareas planificadas",
             "Modificar o cancelar las tareas que has programado.",
@@ -88,6 +128,9 @@ ICONOS = {
     "admin:usuarios_clase_changelist": "escuela",
     "horario:cargar": "reloj",
     "usuarios:vinculos": "enlace",
+    "centro:comedor": "calendario",
+    "centro:reprografia": "impresora",
+    "centro:visitas": "escuela",
     "tareas:crear_tarea": "mas",
     "tareas:catalogo": "archivo",
     "tareas:tareas_planificadas": "reloj",
@@ -134,12 +177,13 @@ def lista_estudiantes_en_el_panel(rol):
 def inicio_de(usuario):
     """La pantalla principal de cada uno: es a donde lleva el logotipo.
 
-    El estudiante a su agenda, el adulto a su panel y quien no ha entrado a la portada.
+    El estudiante a su semana (decisión 0008), el adulto a su panel y
+    quien no ha entrado a la portada.
     """
     if not getattr(usuario, "is_authenticated", False):
         return reverse("inicio")
     if usuario.es_estudiante:
-        return reverse("agenda:dia")
+        return reverse("horario:inicio")
     return reverse("usuarios:panel")
 
 

@@ -31,6 +31,7 @@ class UsuarioAdmin(UserAdmin):
 class ClaseAdmin(admin.ModelAdmin):
     list_display = ("nombre", "curso_escolar")
     list_filter = ("curso_escolar",)
+    search_fields = ("nombre",)  # visita al colegio (decisión 0008): buscador en todas las listas
 
 
 class AtencionInline(admin.TabularInline):

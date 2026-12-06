@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static %}
 
 {% block titulo %}Tareas de hoy · Despega{% endblock %}
@@ -6,29 +6,37 @@
 
 {# Boceto B06 · Tareas de hoy. Revisión con la profesora: una sola línea de tiempo, en      #}
 {# horizontal (tableta y ordenador) o en vertical (móvil), nunca partida en filas. Las que  #}
-{# no caben pasan a otra pantalla con «Antes / Después»; se abre por la tarea de ahora.     #}
+{# no caben pasan a otra pantalla; se abre por la tarea de ahora.                           #}
+{# Visita al colegio (decisión 0008): sin la barra de fecha y nombre (solo en el inicio);   #}
+{# se vuelve a «Mi horario» con su pictograma; las flechas para pasar van a los lados de    #}
+{# las tareas, no al pie; «Mi semana» se ha retirado.                                       #}
 {% block pantalla %}pantalla--ancha agenda{% endblock %}
-{% block volver %}{% include "_salir_estudiante.html" %}{% endblock %}
+{% block volver %}{% url 'horario:mi_horario' as atras %}{% include "_volver_picto.html" with url=atras texto="Mi horario" picto="horario" only %}{% endblock %}
 {% block h1 %}Tareas de hoy{% endblock %}
 
 {% block contenido %}
-{% if not agenda.tareas %}
+{% if not agenda.en_alcance %}
 <div class="encaja encaja--centro">
   <p class="vacio">{% include "agenda/_imagen_vacia.html" %} <span>Hoy no tienes tareas.</span></p>
 </div>
 {% else %}
-<div class="encaja encaja--centro">
-  <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-max="{{ perfil_activo.max_tarjetas|default:6 }}">
-    {% for t in agenda.tareas %}
-    {% url 'agenda:detalle' t.asignacion.pk as enlace %}
-    {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}
-    {% include "agenda/_tarjeta.html" with inicio=True %}
-    {% else %}
-    {% include "agenda/_tarjeta.html" %}
-    {% endif %}
-    {% endfor %}
-  </ol>
+<div class="con-flechas">
+  {% include "_flecha.html" with de="tareas" sentido="antes" nombre="Tareas de antes" only %}
+  <div class="encaja encaja--centro">
+    <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-estado="Tareas {desde} a {hasta} de {de}" data-max="{% if agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas|default:6 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
+      {% for t in agenda.en_alcance %}
+      {% url 'agenda:detalle' t.asignacion.pk as enlace %}
+      {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}
+      {% include "agenda/_tarjeta.html" with inicio=True %}
+      {% else %}
+      {% include "agenda/_tarjeta.html" %}
+      {% endif %}
+      {% endfor %}
+    </ol>
+  </div>
+  {% include "_flecha.html" with de="tareas" sentido="despues" nombre="Tareas de después" only %}
 </div>
+<p class="visualmente-oculto" data-pag-estado-de="tareas"></p>
 {% endif %}
 
 <div class="pie">

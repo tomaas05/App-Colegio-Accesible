@@ -12,3 +12,6 @@ Se escribe una cuando la decisión afecta a más de un objetivo o es difícil de
 | 0004 | [Pictogramas de ARASAAC](0004-pictogramas-arasaac.md) | Propuesta (sin probar contra ARASAAC real) |
 | 0005 | [Pantallas sin desplazamiento y revisión de la profesora](0005-sin-desplazamiento-y-revision-profesora.md) | Propuesta |
 | 0006 | [Cambiar o cancelar un solo día, avisos y plan B ordenado](0006-planificacion-por-dias-y-plan-b.md) | Propuesta |
+| 0007 | [La letra sale del perfil y las pantallas se encuadran](0007-letra-del-perfil-y-encuadre.md) | Propuesta |
+| 0008 | [Pantallas del estudiante más visuales (visita al colegio)](0008-pantallas-del-estudiante-mas-visuales.md) | Propuesta |
+| 0009 | [El alumno rellena su horario, ve los pasos hechos y se le avisa antes de una tarea](0009-horario-del-alumno-pasos-hechos-y-aviso-previo.md) | Propuesta |

@@ -1,0 +1,11 @@
+{# Buscar dentro de un desplegable o de una lista de casillas de un formulario (decisión 0008). #}
+{# Con muchas opciones (todos los estudiantes del centro) se escribe y se quedan las que        #}
+{# coinciden, sin tildes ni mayúsculas (static/js/buscar.js). No se envía nada ni se cambia     #}
+{# de página (WCAG 3.2.2) y no se pierde lo escrito en el formulario. Sin JavaScript no se ve:  #}
+{# la lista está entera. Recibe: para (id del desplegable o de la lista), etiqueta («Buscar    #}
+{# estudiante») y, si hace falta, ayuda (qué se puede escribir).                               #}
+<div class="campo campo--filtrar" data-filtrar-hueco hidden>
+  <label for="filtrar-{{ para }}">{{ etiqueta }}</label>
+  <input type="search" id="filtrar-{{ para }}" data-filtrar="{{ para }}" maxlength="80" autocomplete="off"{% if ayuda %} placeholder="{{ ayuda }}"{% endif %}>
+  <p class="visualmente-oculto" role="status" data-filtrar-estado="{{ para }}"></p>
+</div>

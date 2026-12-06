@@ -1,0 +1,705 @@
+/*
+ * Despega · Tareas del centro (Javi). HU-05-03: «Comedor y menú» del administrador.
+ * Boceto: docs/iteracion-1/bocetos/despega_mockup_v3.html (B67).
+ * Solo variables de tokens.css; la letra con --letra-* (decisión 0007).
+ */
+
+/* --- Cambiar de mes --- */
+.centro__meses {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.centro__mes {
+  margin: 0;
+  font-size: var(--letra-m);
+  text-align: center;
+}
+
+/* --- Reparto del menú y menú del mes: dos tarjetas, lado a lado --- */
+.centro__tarjetas {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.centro__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  height: 100%;
+  min-height: var(--toque);
+  padding: 0.4rem 0.75rem;
+  color: var(--texto);
+  text-decoration: none;
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 1rem;
+}
+a.centro__tarjeta[href]:hover {
+  background: var(--menta);
+}
+.centro__tarjeta-titulo {
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
+}
+.centro__hecho {
+  font-weight: 700;
+}
+.centro__quien {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.centro__quien img {
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+/* «Pendiente de asignar»: símbolo y texto, nunca solo color (RNF4.1.3). En una sola línea
+   (acta del 19/11, b): en el móvil ya se acorta a «Pendiente» (.centro__largo). El borde es
+   petróleo: el naranja es solo adorno (tokens.css) y no llega a 3:1 sobre el fondo de aviso. */
+.centro__pendiente {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: fit-content;
+  max-width: 100%;
+  padding: 0 0.6rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--texto);
+  background: var(--aviso-fondo);
+  border: 2px dashed var(--petroleo);
+  border-radius: var(--radio-boton);
+}
+.centro__en-linea {
+  display: inline;
+  margin: 0;
+}
+.centro__enlace {
+  font-weight: 700;
+  color: var(--petroleo);
+}
+
+/* --- Formularios («Asignar», «Cambiar», «Subir») --- */
+.centro__form > .encaja {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.centro__form .campo select,
+.centro__form .campo input:not([type="checkbox"], [type="radio"]) {
+  width: 100%;
+  max-width: 28rem;
+}
+/* Hora de inicio y hora de fin, una al lado de la otra. */
+.centro__horas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 14rem));
+  align-content: start;
+  gap: 0.75rem;
+}
+
+/* --- Comedor de cada día --- */
+.centro__titulo {
+  flex: none;
+  margin: 0;
+  font-size: var(--letra-m);
+}
+.centro__caja {
+  overflow: hidden;
+  border: 2px solid var(--menta);
+  border-radius: 1rem;
+}
+.centro__dias {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.centro__dia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border-top: 1px solid var(--menta);
+}
+.centro__dia:first-child {
+  border-top: 0;
+}
+.centro__dia--pasado {
+  color: var(--gris);
+}
+.centro__fecha {
+  display: inline-flex;
+  flex: 0 0 13rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+.centro__dia .centro__quien {
+  flex: 1 1 12rem;
+}
+/* Los días que ya han pasado sin estudiante: solo texto, sin recuadro. */
+.centro__sin {
+  color: var(--gris);
+}
+/* Si la tarjeta es estrecha para su letra (letra del navegador muy grande), la píldora dice
+   solo «Pendiente», como en el móvil: no se parte ni se sale (container query en em). */
+.centro__tarjeta {
+  container-type: inline-size;
+}
+@container (max-width: 15em) {
+  .centro__pendiente .centro__largo {
+    display: none;
+  }
+}
+.centro__dia .centro__pendiente {
+  flex-grow: 0;
+  white-space: nowrap;
+}
+.centro__hoy {
+  font-weight: 400;
+}
+.centro__acciones {
+  display: inline-flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+/* Los bloques del formulario, arriba: el hueco que sobra queda debajo. */
+.js .centro__form .partes {
+  align-content: start;
+}
+.centro__tarjeta .centro__pendiente,
+.centro__tarjeta .centro__hecho {
+  align-self: flex-start;
+}
+
+/* En el móvil: «Mes anterior / siguiente» solo con la flecha; «○ Pendiente» y su botón en
+   la misma línea; la clase, los días y la foto se ven al pulsar «Cambiar». */
+@media (max-width: 30rem) {
+  .centro__mes-corto,
+  .centro__largo,
+  .centro__detalle,
+  .centro__tarjeta .centro__quien img {
+    display: none;
+  }
+  .centro__fecha {
+    flex-basis: 100%;
+  }
+}
+
+/* --- HU-05-04 · Anotar quién come (B60 y B61, el estudiante encargado) --- */
+/* Lo que lleva de cada clase y la marca de cada compañero: símbolo y texto, nunca solo color
+   (RNF4.1.3). Come: borde continuo verde oscuro; no come: borde discontinuo y fondo de error. */
+.comedor__estado,
+.comedor__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.6rem;
+  font-weight: 700;
+  color: var(--texto);
+  background: var(--blanco);
+  border: 2px dotted var(--gris);
+  border-radius: var(--radio-boton);
+}
+.comedor__estado--terminada,
+.comedor__marca--come {
+  color: var(--blanco);
+  background: var(--verde-oscuro);
+  border: 2px solid var(--verde-oscuro);
+}
+.comedor__marca--no-come {
+  color: var(--error);
+  background: var(--error-fondo);
+  border: 2px dashed var(--error);
+}
+.loseta--terminada {
+  background: var(--blanco);
+}
+
+/* B61 (visita al colegio, decisión 0008): cada compañero es una tarjeta con su avatar, su
+   nombre y dos botones grandes con pictograma, «Come» y «No come». Los anchos van en em:
+   crecen con la letra del perfil, así que con letra grande caben menos por página
+   (paginar.js) y nada se sale de la tarjeta. */
+.comedor__companeros {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+  gap: var(--separacion);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.comedor__companero {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 0;
+  padding: 0.5em;
+  background: var(--menta);
+  border: 3px solid var(--petroleo);
+  border-radius: 1.25rem;
+}
+.comedor__companero > .comedor__marca {
+  align-self: flex-start;
+}
+.comedor__quien {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+}
+.comedor__avatar {
+  flex: none;
+  width: 2.25em;
+  height: 2.25em;
+  object-fit: contain;
+  background: #ffffff; /* los avatares están hechos para fondo blanco */
+  border: 2px solid var(--petroleo);
+  border-radius: 50%;
+}
+/* El nombre no se parte por la mitad: si no cabe, pasa entero a la línea de abajo. */
+.comedor__nombre {
+  min-width: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--petroleo);
+  overflow-wrap: normal;
+  hyphens: manual;
+}
+.comedor__botones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--separacion);
+  margin: 0;
+}
+.comedor__boton {
+  display: flex;
+  flex: 1 1 5.5em;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25em 0.4em;
+  min-height: var(--toque);
+  padding: 0.3em 0.5em;
+  font: inherit;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--petroleo);
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-boton);
+  cursor: pointer;
+}
+.comedor__boton:hover {
+  background: var(--menta-hover);
+}
+.comedor__picto {
+  flex: none;
+  width: calc(var(--toque) * 0.6);
+  height: calc(var(--toque) * 0.6);
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 0.4rem;
+}
+/* Perfil «solo texto» (HU-04-02): sin el pictograma. */
+html[data-contenido-botones="texto"] .comedor__picto {
+  display: none;
+}
+/* El marcado: borde grueso, fondo y ✓ (no solo el color). «Come», en verde oscuro con letra
+   blanca; «No come», con el borde discontinuo y el fondo de error, como la marca de siempre. */
+.comedor__boton[aria-pressed="true"] {
+  border-width: 0.3rem;
+}
+.comedor__boton--come[aria-pressed="true"] {
+  color: var(--blanco);
+  background: var(--verde-oscuro);
+  border-color: var(--verde-oscuro);
+}
+.comedor__boton--no-come[aria-pressed="true"] {
+  color: var(--error);
+  background: var(--error-fondo);
+  border-style: dashed;
+  border-color: var(--error);
+}
+/* El ✓ es un SVG (máscara), no un glifo: en Android un glifo puede salir como un cuadro. No
+   es un ::before del botón, que el perfil «solo texto» quita (tokens.css). */
+.comedor__check {
+  display: none;
+}
+.comedor__boton[aria-pressed="true"] .comedor__check {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: max(1.75rem, 1em);
+  height: max(1.75rem, 1em);
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 50%;
+}
+.comedor__boton[aria-pressed="true"] .comedor__check::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--petroleo);
+  -webkit-mask: center / 70% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  mask: center / 70% no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+}
+
+/* Pie: el recuento a la izquierda y «Clase terminada» a la derecha. */
+.comedor__cuenta,
+.comedor__total {
+  margin: 0;
+  font-weight: 700;
+}
+.comedor__total {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+/* «Volver a la tarea» (B60): con la flecha y el texto, nunca solo un icono. */
+.comedor__volver {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  text-decoration: none;
+}
+.comedor__faltan {
+  font-weight: 400;
+}
+
+/* En el móvil: «○» sin el texto «Sin marcar» a la vista y el total del centro solo en la
+   pantalla de las clases (B60). */
+@media (max-width: 30rem) {
+  /* El recuento y «Clase terminada» en la misma fila, debajo del paginador. */
+  .comedor__pie {
+    column-gap: 0.5rem;
+  }
+  .comedor__pie .boton--principal {
+    min-height: var(--toque);
+    padding: 0.4rem 0.75rem;
+    font-size: var(--letra-s);
+  }
+  .comedor__marca:not(.comedor__marca--come, .comedor__marca--no-come) .comedor__texto-marca {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .comedor__solo-ancho {
+    display: none;
+  }
+  /* «✓ Terminada» cabe en la loseta de 2 columnas. */
+  .comedor__estado {
+    gap: 0.15rem;
+    padding: 0 0.3rem;
+  }
+  /* B60 con todas las clases terminadas: «Volver a la tarea» ocupa todo el ancho. */
+  .pie__acciones:has(> .comedor__volver.boton--principal) {
+    flex: 1 1 100%;
+  }
+  .comedor__volver.boton--principal {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* «Clase terminada» mientras falta alguien: se sigue pudiendo pulsar (dice cuántos faltan),
+   así que no se apaga con transparencia (contraste 1.4.3): blanco con borde discontinuo. */
+.comedor__pie .boton[aria-disabled="true"] {
+  color: var(--petroleo);
+  background: var(--blanco);
+  border-style: dashed;
+  border-color: var(--petroleo);
+  opacity: 1;
+}
+
+/* Letra grande en una pantalla estrecha (decisión 0008): «Come» y «No come» se quedan con su
+   pictograma (la palabra se sigue leyendo; con el perfil «solo texto», se ve) para que los
+   dos quepan en una fila, y cada clase es una fila con su dibujo pequeño al lado. */
+@media (max-width: 30rem) {
+  html[data-letra-grande]:not([data-contenido-botones="texto"]) .comedor__boton-texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-letra-grande]:not([data-contenido-botones="texto"]) .comedor__boton {
+    flex-basis: calc(var(--toque) * 1.2);
+  }
+  html[data-letra-grande] .comedor__clases {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-letra-grande] .comedor__clases .loseta {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    text-align: left;
+  }
+  html[data-letra-grande] .comedor__clases :is(.loseta__imagen, .loseta__dibujo) {
+    flex: none;
+    width: 2.25em;
+    font-size: 1em;
+  }
+}
+
+/* --- HU-05-01 · Reprografía (tutor y administrador, B66) --- */
+.repro__fila .centro__fecha {
+  flex-basis: 19rem;
+}
+.repro__fila .centro__quien {
+  flex: 1 1 10rem;
+}
+.repro__datos {
+  flex: 1 1 14rem;
+}
+/* Estado del trabajo: símbolo y texto, nunca solo color (RNF4.1.3). */
+.repro__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.6rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 2px solid var(--petroleo);
+  border-radius: var(--radio-boton);
+}
+.repro__estado--pendiente {
+  background: var(--aviso-fondo);
+  border: 2px dashed var(--petroleo); /* como «Pendiente» del comedor: el naranja es solo adorno */
+}
+.repro__copias input {
+  max-width: 8rem;
+}
+.repro__aviso {
+  flex: none;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  font-weight: 700;
+  background: var(--aviso-fondo);
+  border: 2px dashed var(--naranja);
+  border-radius: 1rem;
+}
+.repro__ficha {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+}
+.repro__ficha > div {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.repro__ficha dt {
+  font-weight: 800;
+  color: var(--petroleo);
+}
+.repro__ficha dd {
+  margin: 0;
+}
+.repro__fases {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.repro__fase {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid var(--menta);
+  border-radius: 1rem;
+}
+.repro__fase img {
+  flex: none;
+  width: 4rem;
+  height: 4rem;
+}
+
+@media (max-width: 30rem) {
+  .repro__hora {
+    display: block;
+    font-weight: 400;
+  }
+  .repro__coma {
+    display: none;
+  }
+  .repro__ficha > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+}
+
+/* --- HU-05-07 · Visitas guiadas y aulas de visita (administrador, B67) --- */
+.visita__fila .centro__fecha {
+  flex-basis: 19rem;
+}
+.visita__aulas {
+  flex: 1 1 10rem;
+}
+.visita__rotulo {
+  font-weight: 700;
+}
+/* Los embajadores, uno por línea, cada uno con su estado (símbolo y texto, RNF4.1.3). */
+.visita__embajadores {
+  display: flex;
+  flex: 3 1 18rem;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* Cada embajador: su foto y su nombre juntos y, al lado (o debajo si no cabe), su estado. */
+.visita__embajador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  max-width: 100%;
+}
+.visita__embajador .centro__quien {
+  flex: 0 1 auto; /* sin el «flex: 1 1 12rem» de .centro__dia .centro__quien */
+}
+.visita__leyenda {
+  margin-bottom: 0.5rem;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
+}
+.visita__nota {
+  margin: 0 0 0.5rem;
+}
+/* Las casillas crecen con la letra (em): con letra grande caben menos por fila. */
+.visita__casillas {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+}
+.centro__form .campo textarea {
+  width: 100%;
+  max-width: 40rem;
+}
+.aula__texto {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  min-width: 0;
+}
+.aula__descripcion {
+  color: var(--texto);
+}
+
+/* En el móvil cada visita tiene que caber en una pantalla: los embajadores van seguidos, sin
+   su foto, cada uno con su estado (el nombre y el estado nunca se parten). */
+@media (max-width: 30rem) {
+  .visita__embajadores {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.75rem;
+  }
+  .visita__embajador .centro__quien img {
+    display: none;
+  }
+  /* «Aulas» y «Nueva visita» en una fila: «de visita» se lee pero no se ve. El estado de
+     cada embajador, solo con su símbolo (○ ▶ ✓ ✕) y el texto para el lector, como la marca
+     «Sin marcar» del comedor: así cada visita cabe entera en una pantalla. */
+  .visita__texto-estado,
+  .visita__solo-ancho {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* --- HU-05-06 · Anotar las entregas del menú (B62 y B63, el estudiante que reparte) --- */
+/* Las mismas piezas que el comedor (B60 y B61). Cada compañero lleva un solo botón, «Dar el
+   menú», a todo el ancho de su tarjeta; una vez dado, «✓ Entregado» (la marca de «Come»: borde
+   continuo, fondo verde oscuro y ✓, nunca solo color). Con letra grande en el móvil la palabra
+   se queda a la vista: con un botón por compañero sí cabe. */
+.menu__sitio {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.menu__boton {
+  flex: 1 1 auto;
+}
+.menu__entregado {
+  align-self: flex-start;
+}
+
+@media (max-width: 30rem) {
+  /* «Entregados» de cada clase y «en el centro» del pie: en el móvil la loseta dice «3 de 6»
+     y el pie «Entregados: 3 de 9»; la palabra de la loseta se sigue leyendo. */
+  .menu__palabra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .menu__solo-ancho {
+    display: none;
+  }
+}
+
+/* B62: «Entregados 3 de 6» solo si la clase es bastante ancha para su letra (container query
+   en em); si no, «3 de 6», como el comedor, y «Entregados» se sigue leyendo. */
+.menu__clases .loseta {
+  container-type: inline-size;
+}
+@container (max-width: 10em) {
+  .menu__clases .menu__palabra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Con letra grande, en cualquier pantalla, cada clase es una fila ancha con su dibujo pequeño
+   al lado (como B60 en el móvil): en una loseta de 12rem «✓ Terminada» se partía por la mitad. */
+html[data-letra-grande] .menu__clases {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  width: 100%;
+}
+html[data-letra-grande] .menu__clases .loseta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
+}
+/* El margen de la imagen, en em: el 6 % de usuarios.css se mide con el ancho de la fila y la
+   dejaba diminuta. */
+html[data-letra-grande] .menu__clases :is(.loseta__imagen, .loseta__dibujo) {
+  flex: none;
+  width: 2.25em;
+  padding: 0.15em;
+  font-size: 1em;
+}

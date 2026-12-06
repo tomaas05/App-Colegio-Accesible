@@ -145,8 +145,13 @@ class AsignacionForm(forms.ModelForm):
             "tarea": forms.Select(attrs={"class": "form-select"}),
             "hora_inicio": forms.TimeInput(attrs={"class": "form-control", "type": "time"}),
             "hora_fin": forms.TimeInput(attrs={"class": "form-control", "type": "time"}),
-            "vigencia_desde": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
-            "vigencia_hasta": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
+            # format ISO: <input type="date"> no entiende «21/11/2026».
+            "vigencia_desde": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"
+            ),
+            "vigencia_hasta": forms.DateInput(
+                attrs={"class": "form-control", "type": "date"}, format="%Y-%m-%d"
+            ),
         }
 
     def __init__(self, *args, usuario=None, **kwargs):
@@ -230,6 +235,19 @@ class FiltroPlanificadasForm(forms.Form):
     más (RF3.5.2). Sin día se ven las series y solo se puede cambiar la serie entera.
     """
 
+    # Visita al colegio (decisión 0008): un buscador en todas las listas de los adultos.
+    q = forms.CharField(
+        label="Buscar",
+        required=False,
+        widget=forms.TextInput(
+            attrs={
+                "type": "search",
+                "maxlength": 80,
+                "autocomplete": "off",
+                "placeholder": "Tarea o estudiante",
+            }
+        ),
+    )
     estudiante = forms.ModelChoiceField(
         queryset=Estudiante.objects.none(), required=False, empty_label="Todos los estudiantes"
     )

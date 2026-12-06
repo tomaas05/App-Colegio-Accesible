@@ -17,6 +17,7 @@ pasos), y guarda cuál eligió (`Ejecucion.plan_b`). `TareaDelDia.tarea` es siem
 toca hacer; `tarea_original`, la que estaba planificada.
 """
 
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from functools import cached_property
@@ -25,6 +26,7 @@ from typing import NamedTuple
 from django.db import transaction
 from django.utils import timezone
 
+from apps.comun.models import Notificacion, TipoAviso, avisar
 from apps.tareas import planificacion
 from apps.tareas.models import Ambito, Asignacion, Tarea
 
@@ -33,10 +35,15 @@ from .models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
 # La siguiente tarea se anuncia al pie 10 minutos antes (RF2.10.1, boceto B06).
 AVISO_MINUTOS = 10
 
-# Cuánto antes de su hora se puede empezar una tarea: 15 minutos (decisión del equipo, que
-# cambia RF2.3.2). Solo cuando no hay otra tarea en curso ni otra a la que le toque ahora
-# (una cosa cada vez). Con timedelta(0) vuelve a ser como decía RF2.3.2.
-MARGEN_EMPEZAR_ANTES = timedelta(minutes=15)
+# Decisión 0009 (C): «En 5 minutos: <tarea>», una ventana tranquila antes de que empiece una
+# tarea, esté donde esté el alumno (también dentro de otra tarea).
+AVISO_PREVIO = timedelta(minutes=5)
+
+# Cuánto antes de su hora se puede empezar una tarea. Retrospectiva del 19/11 (la profesora):
+# no hay que ser tan estrictos con la hora; si quiere empezar ya una tarea que tiene dentro de
+# un rato, puede, en cualquier momento del día. Solo hace falta que no tenga otra en marcha
+# (una cosa cada vez). Antes eran 15 minutos; con timedelta(0) sería como decía RF2.3.2.
+MARGEN_EMPEZAR_ANTES = None  # None = desde el principio del día
 
 # (símbolo, texto), los mismos del boceto v3. El color nunca es la única señal (RNF4.1.3).
 ETIQUETAS_ESTADO = {
@@ -151,6 +158,29 @@ class TareaDelDia:
         return _momento(self.fecha, hora)
 
     @cached_property
+    def inicio_tarea(self):
+        """Cuándo empezó de verdad si la empezó antes de su hora; si no, su hora de inicio."""
+        ejecucion = self.ejecucion
+        if ejecucion and ejecucion.inicio_real and ejecucion.inicio_real < self.inicio:
+            return ejecucion.inicio_real
+        return self.inicio
+
+    @cached_property
+    def fin_tarea(self):
+        """Hasta cuándo tiene para hacerla (temporizador y «se acabó el tiempo»).
+
+        Retrospectiva del 19/11: se puede empezar en cualquier momento. Si la empieza antes de
+        su hora, tiene lo que dura la tarea desde que empieza (una de 30 minutos empezada a las
+        12:22 acaba a las 12:52), no hasta su hora de fin prevista. Si la empieza a su hora o
+        más tarde, el final no se mueve (RF2.7.2).
+        """
+        return self.inicio_tarea + (self.fin - self.inicio)
+
+    @property
+    def empezada_antes(self):
+        return self.inicio_tarea < self.inicio
+
+    @cached_property
     def estado(self):
         guardado = self.ejecucion.estado if self.ejecucion else EstadoEjecucion.PENDIENTE
         # Cancelada (HU-03-05): solo si no la había empezado (no se cancela lo empezado).
@@ -158,7 +188,7 @@ class TareaDelDia:
             return EstadoEjecucion.CANCELADA
         if guardado == EstadoEjecucion.PENDIENTE and self.ahora >= self.fin:
             return EstadoEjecucion.VENCIDA
-        if guardado == EstadoEjecucion.EN_CURSO and self.ahora >= self.fin:
+        if guardado == EstadoEjecucion.EN_CURSO and self.ahora >= self.fin_tarea:
             return EstadoEjecucion.TIEMPO_AGOTADO
         return guardado
 
@@ -168,6 +198,8 @@ class TareaDelDia:
 
     @property
     def se_puede_empezar_desde(self):
+        if MARGEN_EMPEZAR_ANTES is None:
+            return self.inicio.replace(hour=0, minute=0, second=0, microsecond=0)
         return self.inicio - MARGEN_EMPEZAR_ANTES
 
     @property
@@ -181,6 +213,18 @@ class TareaDelDia:
         if self.estado == EstadoEjecucion.PENDIENTE and self.en_su_hora:
             return ETIQUETAS_ESTADO[EstadoEjecucion.EN_CURSO]
         return ETIQUETAS_ESTADO[self.estado]
+
+    @property
+    def es_ahora(self):
+        """En marcha, o pendiente en su hora: la tarea de ahora."""
+        return self._etiqueta == ETIQUETAS_ESTADO[EstadoEjecucion.EN_CURSO]
+
+    @property
+    def lleva_etiqueta(self):
+        """Visita al colegio (decisión 0008): menos texto. «Pendiente» no se dice (es lo normal)
+        y «Ahora» va como texto llano, no en una píldora que parece un botón; el resto de estados
+        (hecha, vencida, cancelada, no se ha podido, se acabó el tiempo) sí llevan su etiqueta."""
+        return not self.es_ahora and self.estado != EstadoEjecucion.PENDIENTE
 
     @property
     def simbolo(self):
@@ -217,6 +261,17 @@ class TareaDelDia:
     def pasos_pendientes(self):
         return sum(1 for p in self.pasos if not p.hecho)
 
+    @property
+    def pasos_hechos(self):
+        """Decisión 0009: los hechos se siguen viendo (y leyendo) junto al de ahora."""
+        return [p for p in self.pasos if p.hecho]
+
+    @property
+    def ultimo_paso_hecho(self):
+        """El último hecho: el que se queda en la tira de pasos cuando no cabe entera."""
+        hechos = self.pasos_hechos
+        return hechos[-1] if hechos else None
+
     @cached_property
     def paso_actual(self):
         """HU-02-05: el paso que toca hacer (el primero sin hacer), solo con la tarea en
@@ -232,8 +287,8 @@ class TareaDelDia:
 
     @property
     def puede_empezar(self):
-        """HU-02-03: desde MARGEN_EMPEZAR_ANTES antes de su hora hasta la hora de fin, y
-        sin otra tarea en marcha ni otra a la que le toque ahora."""
+        """HU-02-03: en cualquier momento del día hasta su hora de fin (retrospectiva del
+        19/11), si no hay otra tarea en marcha."""
         return (
             self.estado == EstadoEjecucion.PENDIENTE
             and self.se_puede_empezar_desde <= self.ahora < self.fin
@@ -276,6 +331,28 @@ class Agenda:
     visibles: list  # las que se pintan (máximo `max_tarjetas` del perfil)
     restantes: int  # cuántas quedan sin pintar después de las visibles
     aviso: TareaDelDia | None  # la siguiente, si empieza dentro de AVISO_MINUTOS (RF2.10.1)
+    en_alcance: list = None  # las que entran según `alcance_agenda` (HU-04-02)
+    alcance: str = "semana"
+    puede_ver_semana: bool = True
+
+
+def _registrar_tiempo_agotado(estudiante, t):
+    """HU-07-03 (PA2, PA4): registra que se agotó el tiempo sin terminar y avisa al tutor."""
+    ejecucion = t.ejecucion
+    if ejecucion is None or ejecucion.estado != EstadoEjecucion.EN_CURSO or t.ahora < t.fin_tarea:
+        return
+    ejecucion.estado = EstadoEjecucion.TIEMPO_AGOTADO
+    ejecucion.save(update_fields=["estado"])
+    tutor = getattr(estudiante, "tutor", None)
+    if tutor is not None:
+        mensaje = (
+            f"A {estudiante.usuario.first_name} se le ha acabado el tiempo en "
+            f"«{t.tarea.nombre}» sin terminarla."
+        )
+        if not Notificacion.objects.filter(
+            destinatario=tutor, tarea=t.tarea, mensaje=mensaje
+        ).exists():
+            avisar(tutor, mensaje, tipo=TipoAviso.CAMBIO, tarea=t.tarea)
 
 
 def tareas_del_dia(estudiante, fecha, ahora_):
@@ -290,10 +367,13 @@ def tareas_del_dia(estudiante, fecha, ahora_):
             asignacion__in=[o.asignacion for o in ocurrencias], fecha=fecha
         ).select_related("plan_b")
     }
-    return [
+    lista = [
         TareaDelDia(o.asignacion, ejecuciones.get(o.asignacion.pk), fecha, ahora_, ocurrencia=o)
         for o in ocurrencias
     ]
+    for t in lista:
+        _registrar_tiempo_agotado(estudiante, t)
+    return lista
 
 
 def agenda_del_dia(estudiante, ahora_=None):
@@ -317,19 +397,12 @@ def agenda_del_dia(estudiante, ahora_=None):
         anteriores = [t for t in activas if t.fin <= ahora_]
         anterior = anteriores[-1] if anteriores else None
 
-    # Empezar antes de la hora solo si no hay otra en marcha ni otra a la que le toque ahora.
+    # Empezar antes de la hora solo si no hay otra en marcha (una cosa cada vez). Desde la
+    # retrospectiva del 19/11 ya no espera a la que le toca ahora: elige el estudiante.
     for t in activas:
         if ahora_ < t.inicio:
             t.bloqueada_por = next(
-                (
-                    o
-                    for o in activas
-                    if o is not t
-                    and (
-                        o.estado == EstadoEjecucion.EN_CURSO
-                        or (o.estado == EstadoEjecucion.PENDIENTE and o.en_su_hora)
-                    )
-                ),
+                (o for o in activas if o is not t and o.estado == EstadoEjecucion.EN_CURSO),
                 None,
             )
     for tarea, momento in ((actual, "actual"), (siguiente, "siguiente"), (anterior, "anterior")):
@@ -338,25 +411,51 @@ def agenda_del_dia(estudiante, ahora_=None):
 
     # Ventana de tarjetas (RNF2.3.2): como mucho el máximo del perfil. Siempre entra la
     # actual (o la siguiente) y, si cabe, la anterior; si caben todas, se ven todas.
+    # Ventana de tarjetas y alcance de la agenda (RNF2.3.2, RF4.2.1, RF4.2.2, HU-04-02).
     perfil = getattr(estudiante, "perfil", None)
     maximo = perfil.max_tarjetas if perfil else 6
-    visibles, restantes = [], 0
-    if tareas:
-        ancla = tareas.index(actual or siguiente or tareas[-1])
-        primera = ancla if maximo == 1 else max(ancla - 1, 0)
-        primera = max(0, min(primera, len(tareas) - maximo))
-        visibles = tareas[primera : primera + maximo]
-        restantes = len(tareas) - (primera + len(visibles))
+    alcance = (getattr(perfil, "alcance_agenda", None) if perfil else None) or "semana"
+    puede_ver_semana = alcance == "semana"
+
+    if alcance == "actual":
+        en_alcance = [actual] if actual else ([siguiente] if siguiente else [])
+        visibles = list(en_alcance)
+        restantes = 0
+    elif alcance == "actual_sig":
+        en_alcance = [t for t in (actual, siguiente) if t]
+        visibles = list(en_alcance)
+        restantes = 0
+    else:
+        en_alcance = list(tareas)
+        visibles, restantes = [], 0
+        if tareas:
+            ancla = tareas.index(actual or siguiente or tareas[-1])
+            primera = ancla if maximo == 1 else max(ancla - 1, 0)
+            primera = max(0, min(primera, len(tareas) - maximo))
+            visibles = tareas[primera : primera + maximo]
+            restantes = len(tareas) - (primera + len(visibles))
 
     aviso = None
     if (
-        siguiente
+        alcance != "actual"
+        and siguiente
         and siguiente.estado == EstadoEjecucion.PENDIENTE
         and ahora_ + timedelta(minutes=AVISO_MINUTOS) >= siguiente.inicio
     ):
         aviso = siguiente
 
-    return Agenda(tareas, actual, anterior, siguiente, visibles, restantes, aviso)
+    return Agenda(
+        tareas,
+        actual,
+        anterior,
+        siguiente,
+        visibles,
+        restantes,
+        aviso,
+        en_alcance,
+        alcance,
+        puede_ver_semana,
+    )
 
 
 def con_contexto(agenda, asignacion_id):
@@ -401,8 +500,8 @@ def _asegurar_pasos(ejecucion):
 def empezar(estudiante, asignacion_id, ahora_=None):
     """HU-02-03: registra la hora real de inicio. Repetirlo no cambia la hora original.
 
-    Se puede desde MARGEN_EMPEZAR_ANTES antes de la hora de inicio, si no hay otra tarea
-    en marcha ni otra a la que le toque ahora. El tiempo que queda se sigue contando hasta
+    Se puede en cualquier momento del día antes de su hora de fin (retrospectiva del 19/11),
+    si no hay otra tarea en marcha. El tiempo que queda se sigue contando hasta
     la hora de fin prevista (RF2.7.2): empezar antes da más tiempo, no mueve el final.
     """
     ahora_ = ahora_ or ahora()
@@ -413,7 +512,7 @@ def empezar(estudiante, asignacion_id, ahora_=None):
         ejecucion, _ = Ejecucion.objects.select_for_update().get_or_create(
             asignacion=t.asignacion, fecha=hoy
         )
-        if ejecucion.estado == EstadoEjecucion.EN_CURSO:
+        if ejecucion.estado in (EstadoEjecucion.EN_CURSO, EstadoEjecucion.TIEMPO_AGOTADO):
             return ejecucion  # cerró y reabrió la app: retoma con su hora original
         if t.cancelada:
             raise ErrorDeAgenda("Esta tarea se ha cancelado.")
@@ -452,7 +551,7 @@ def terminar(estudiante, asignacion_id, ahora_=None):
             raise ErrorDeAgenda("Primero tienes que empezar la tarea.") from None
         if ejecucion.estado == EstadoEjecucion.HECHA:
             return ejecucion
-        if ejecucion.estado != EstadoEjecucion.EN_CURSO:
+        if ejecucion.estado not in (EstadoEjecucion.EN_CURSO, EstadoEjecucion.TIEMPO_AGOTADO):
             raise ErrorDeAgenda("Esta tarea no se puede terminar.")
         _asegurar_pasos(ejecucion)
         pendientes = ejecucion.pasos.filter(estado=EstadoPaso.PENDIENTE).count()
@@ -628,3 +727,37 @@ def semana(estudiante, ahora_=None):
         ]
         dias.append(DiaDeLaSemana(fecha, fecha == hoy, tareas))
     return dias
+
+
+# --- Aviso 5 minutos antes de empezar (decisión 0009, C) ----------------------------------
+
+
+def clave_aviso_previo(t):
+    """Cómo se apunta que ya se ha avisado de una tarea ese día («pk:fecha»)."""
+    return f"{t.asignacion.pk}:{t.fecha.isoformat()}"
+
+
+def tarea_que_va_a_empezar(estudiante, ahora_=None, ya_avisadas=(), abierta=None):
+    """La primera tarea de hoy que empieza dentro de 5 minutos o menos y de la que hay que
+    avisar, o None.
+
+    Solo las pendientes: ni empezadas (se pueden empezar antes de su hora), ni canceladas, ni
+    hechas. `ya_avisadas`: las claves (clave_aviso_previo) de las que ya se ha avisado, para
+    no avisar nunca dos veces. `abierta`: la asignación cuya pantalla tiene abierta el alumno;
+    de esa no se avisa (ya la está viendo).
+    """
+    ahora_ = ahora_ or ahora()
+    for t in tareas_del_dia(estudiante, ahora_.date(), ahora_):
+        if (
+            t.estado == EstadoEjecucion.PENDIENTE
+            and ahora_ < t.inicio <= ahora_ + AVISO_PREVIO
+            and t.asignacion.pk != abierta
+            and clave_aviso_previo(t) not in ya_avisadas
+        ):
+            return t
+    return None
+
+
+def minutos_para_empezar(t):
+    """Los minutos que faltan, redondeados hacia arriba: a las 9:55:30, «En 5 minutos»."""
+    return max(1, math.ceil((t.inicio - t.ahora).total_seconds() / 60))

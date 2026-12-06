@@ -15,6 +15,8 @@ from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
+from apps.perfil.models import Paleta
+from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
 from apps.tareas import planificacion
 from apps.tareas.models import Asignacion, Paso, Tarea
 from apps.tareas.permisos import tiene_permiso_ocio
@@ -26,6 +28,18 @@ from .acceso import estudiante_requerido
 def _usa_lector(estudiante):
     perfil = getattr(estudiante, "perfil", None)
     return bool(perfil and perfil.usa_lector_pantalla)
+
+
+# Visita al colegio (decisión 0008): «Mi semana» tenía demasiada información para los niños y
+# se retira de momento. El código y sus pruebas se quedan: para volver a ponerla, True (y el
+# botón en agenda/dia.html). Mientras, sus direcciones llevan al inicio del estudiante.
+SEMANA_ACTIVA = False
+
+
+def _puede_ver_semana(estudiante):
+    perfil = getattr(estudiante, "perfil", None)
+    alcance = getattr(perfil, "alcance_agenda", "semana") if perfil else "semana"
+    return alcance == "semana"
 
 
 @estudiante_requerido
@@ -126,6 +140,52 @@ def aviso(request):
     return render(request, "agenda/_aviso_siguiente.html", {"agenda": agenda})
 
 
+# Las tareas de las que ya se ha avisado 5 minutos antes («pk:fecha»), para no repetirlo.
+SESION_AVISOS_PREVIOS = "avisos_previos"
+
+
+@estudiante_requerido
+@require_GET
+def aviso_previo(request):
+    """Decisión 0009 (C): «En 5 minutos: <tarea>». Lo pide HTMX desde todas las pantallas
+    del alumno (base.html) al cargar y cada 30 s.
+
+    Responde 204 (HTMX no toca nada) si el tutor lo ha quitado del perfil o si no hay nada que
+    avisar. Si hay, se apunta en la sesión en cuanto se enseña: nunca sale dos veces, ni al
+    recargar ni en otra pantalla. `abierta` es la tarea que tiene abierta: de esa no se avisa.
+    """
+    perfil = getattr(request.estudiante, "perfil", None)
+    if perfil is None or not perfil.aviso_antes_de_empezar:
+        return HttpResponse(status=204)
+    abierta = request.GET.get("abierta", "")
+    hoy = servicios.ahora().date().isoformat()
+    # Solo se guardan las de hoy: la lista no crece de un día para otro.
+    ya = [c for c in request.session.get(SESION_AVISOS_PREVIOS, []) if c.endswith(f":{hoy}")]
+    t = servicios.tarea_que_va_a_empezar(
+        request.estudiante,
+        ya_avisadas=ya,
+        abierta=int(abierta) if abierta.isdigit() else None,
+    )
+    if t is None:
+        return HttpResponse(status=204)
+    request.session[SESION_AVISOS_PREVIOS] = [*ya, servicios.clave_aviso_previo(t)]
+    # Como los avisos del temporizador: con sonidos, y sin baja sobrecarga sensorial (ni la
+    # paleta suave, que la acompaña).
+    sonido = perfil.sonidos_activos and not (
+        perfil.baja_sobrecarga_sensorial or perfil.paleta == Paleta.SUAVE
+    )
+    return render(
+        request,
+        "agenda/_aviso_previo.html",
+        {
+            "t": t,
+            "minutos": servicios.minutos_para_empezar(t),
+            "sonido": sonido,
+            "sonido_uri": SONIDO_AVISO_WAV,
+        },
+    )
+
+
 @estudiante_requerido
 @require_POST
 def empezar(request, pk):
@@ -156,20 +216,79 @@ def terminar(request, pk):
             servicios.terminar(request.estudiante, pk)
         except servicios.ErrorDeAgenda as error:
             messages.error(request, str(error))
-        return redirect("agenda:detalle", pk=pk)
+            return redirect("agenda:detalle", pk=pk)
+        # Retrospectiva del 19/11: al terminarla bien, una pantalla de «¡Bravo!».
+        return redirect("agenda:bravo", pk=pk)
     if not t.puede_terminar:
         if t.en_curso:
             messages.error(request, "Todavía te faltan pasos por hacer.")
         return redirect("agenda:detalle", pk=pk)
-    return _confirmar(request, t, "¿Has terminado?", reverse("agenda:terminar", args=[pk]))
+    return _confirmar(
+        request,
+        t,
+        "¿Has terminado?",
+        reverse("agenda:terminar", args=[pk]),
+        "He terminado",
+        "check",
+    )
 
 
-def _confirmar(request, t, pregunta, accion):
-    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>."""
+@estudiante_requerido
+@require_GET
+def bravo(request, pk):
+    """«¡Bravo!» tras terminar una tarea (retrospectiva del 19/11).
+
+    Una pantalla de enhorabuena con el pictograma de la tarea, sin sonido ni animación que no
+    pueda pararse (baja sobrecarga, prefers-reduced-motion), y dos salidas: la siguiente tarea
+    de hoy, si la hay, y «Mis tareas». Si la tarea no está hecha, vuelve a la tarea.
+    """
+    ahora = servicios.ahora()
+    agenda = servicios.agenda_del_dia(request.estudiante, ahora)
+    try:
+        t, _, _ = servicios.con_contexto(agenda, pk)
+    except Asignacion.DoesNotExist:
+        raise Http404 from None
+    if t.estado != "hecha":
+        return redirect("agenda:detalle", pk=pk)
+    siguiente = next(
+        (
+            o
+            for o in agenda.tareas
+            if o is not t and o.estado == "pendiente" and o.fin > ahora and o.inicio >= t.inicio
+        ),
+        None,
+    )
+    hechas = sum(1 for o in agenda.tareas if o.estado == "hecha")
+    return render(
+        request,
+        "agenda/bravo.html",
+        {
+            "t": t,
+            "siguiente": siguiente,
+            "hechas": hechas,
+            "total": sum(1 for o in agenda.tareas if o.estado != "cancelada"),
+            "estudiante": request.estudiante,
+        },
+    )
+
+
+def _confirmar(request, t, pregunta, accion, boton, icono, peligro=False):
+    """HU-02-07 · La confirmación en una página, para cuando no se abre el <dialog>.
+
+    Decisión 0008: sin «Sí / No»; el botón de la acción dice lo que hace (`boton`).
+    """
     return render(
         request,
         "agenda/confirmar.html",
-        {"t": t, "pregunta": pregunta, "accion": accion, "estudiante": request.estudiante},
+        {
+            "t": t,
+            "pregunta": pregunta,
+            "accion": accion,
+            "boton": boton,
+            "icono": icono,
+            "peligro": peligro,
+            "estudiante": request.estudiante,
+        },
     )
 
 
@@ -198,7 +317,15 @@ def no_puedo(request, pk):
     if request.method == "GET":
         if not t.puede_decir_no_puedo:
             return redirect("agenda:detalle", pk=pk)
-        return _confirmar(request, t, "¿No puedes hacerla?", reverse("agenda:no_puedo", args=[pk]))
+        return _confirmar(
+            request,
+            t,
+            "¿No puedes hacerla?",
+            reverse("agenda:no_puedo", args=[pk]),
+            "No puedo hacerla",
+            "x",
+            peligro=True,
+        )
     try:
         t = servicios.no_puedo(request.estudiante, pk, por=request.user)
     except servicios.ErrorDeAgenda as error:
@@ -268,6 +395,10 @@ def semana(request):
     """B30 · Los 7 días de esta semana con su nombre, su letra, su forma y su color, y en
     cada uno la hora y el pictograma de sus tareas (PA1 y PA2). Al tocar un día se abre
     entero (PA3). El horario de la clase está en «Mi horario de clase» (PA4 y PA5)."""
+    if not SEMANA_ACTIVA:
+        return redirect("horario:inicio")
+    if not _puede_ver_semana(request.estudiante):
+        return redirect("agenda:dia")
     ahora = servicios.ahora()
     dias = servicios.semana(request.estudiante, ahora)
     return render(
@@ -288,6 +419,10 @@ def semana(request):
 def otro_dia(request, fecha):
     """HU-02-06, PA3 · Un día de esta semana, entero: sus tareas en la línea de tiempo, solo
     para ver (no se empiezan antes de su día). Hoy es la agenda de siempre."""
+    if not SEMANA_ACTIVA:
+        return redirect("horario:inicio")
+    if not _puede_ver_semana(request.estudiante):
+        return redirect("agenda:dia")
     try:
         dia = date.fromisoformat(fecha)
     except ValueError:

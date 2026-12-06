@@ -9,23 +9,31 @@ Aplicación web para que el alumnado del Colegio de Educación Especial Purísim
 | Dirección | Pantalla | HU | Responsable |
 | --- | --- | --- | --- |
 | `/` | Portada «¿Cuál es tu clase?» y, en pequeño, «Soy un adulto» (B01 + B02). Aquí llega quien no ha entrado | HU-01-06 | Manu |
-| `/estudiante/clase/<id>/` | Avatares de la clase (B03) → 3 imágenes o contraseña. `/estudiante/` lleva a la portada | HU-01-06 | Manu |
+| `/estudiante/clase/<id>/` | Avatares de la clase (B03) → 2 de 6 imágenes o contraseña. `/estudiante/` lleva a la portada | HU-01-06 | Manu |
+| `/horario/semana/` | Inicio del estudiante al entrar: los días de lunes a viernes con su forma, hoy bien distinto; cada día abre «Mi horario» de ese día. Es la única pantalla del estudiante con la barra completa y «Salir» ([decisión 0008](docs/decisiones/0008-pantallas-del-estudiante-mas-visuales.md)) | HU-03-11 · HU-01-06 | Javi · Manu |
 | `/entrar/` | Entrar como tutor, profesional, familiar o administrador (B12), con bloqueo tras 5 fallos | HU-01-07 | Manu |
 | `/panel/` | Pantalla principal del adulto, con su nombre y sus opciones (B13) | HU-01-07 | Manu |
 | `/usuarios/` | Cuentas con filtros (B20), crear cuenta (B21) y cargar una lista de estudiantes desde un CSV. Solo el administrador | HU-01-01 | Manu |
 | `/usuarios/vinculos/` | Tutor y familiar de cada estudiante (B25). Solo el administrador. Cada adulto ve a sus estudiantes en su panel | HU-01-04 | Manu |
 | `/agenda/` | Agenda del día del estudiante | HU-02-01 a HU-02-04 | Tomás |
-| `/agenda/tarea/<id>/` | Detalle de una tarea: pasos, temporizador, Empezar y Terminar | HU-02-02 a HU-02-04 · HU-07-01 | Tomás · Jorge |
+| `/agenda/tarea/<id>/` | Detalle de una tarea: pasos, temporizador, avisos y opciones al agotarse el tiempo, Empezar y Terminar | HU-02-02 a HU-02-04 · HU-07-01 a HU-07-03 | Tomás · Jorge |
 | `/tareas/crear/` · `/tareas/catalogo/` · `/tareas/asignar/` | Crear una tarea, ver las creadas y asignarlas a mis estudiantes. Solo tutor, profesional y familiar | HU-03-01 · HU-03-03 | Úrsula |
 | `/pictogramas/buscar/` · `/pictogramas/<id>.png` | Buscador de pictogramas de ARASAAC en el servidor y copia local de cada uno. Solo adultos ([decisión 0004](docs/decisiones/0004-pictogramas-arasaac.md)) | HU-03-01 | Úrsula |
-| `/perfil/` · `/perfil/<codigo>/` | «Alumnos» del tutor; al pulsar uno, su perfil visual por categorías y temporizador (B52, B54) | HU-04-01 · HU-07-01 | Jorge |
-| `/horario/` · `/horario/mi-horario/` | El administrador carga el horario de cada clase (B37); el estudiante ve el de su clase | HU-03-11 | Javi |
+| `/perfil/` · `/perfil/<codigo>/` | «Alumnos» del tutor; al pulsar uno, su perfil visual, qué tareas ve y temporizador (B52, B53, B54), con vista previa en cada opción, cómo se ve la hora (reloj, números, los dos o ninguno) y qué categorías puede cambiar el alumno | HU-04-01 · HU-04-02 · HU-04-05 · HU-07-01 a HU-07-03 | Jorge |
+| `/perfil/mi-pantalla/` | El estudiante cambia cómo ve su pantalla, solo en lo que su tutor le deja; cada opción se guarda al tocarla | HU-04-05 | Jorge |
+| `/horario/` · `/horario/mi-horario/` | El administrador carga el horario de cada clase (B37); el estudiante ve el de su clase, un día cada vez, con un reloj de agujas en cada clase | HU-03-11 | Javi |
 | `/panel/mis-estudiantes/` | El profesional elige en la lista del centro los estudiantes que atiende (B26) | HU-01-08 | Javi |
 | `/panel/mis-estudiantes/<código>/agenda/` | Agenda de un estudiante que atiendo, solo consulta, día a día (B27) | HU-01-09 | Javi |
+| `/centro/comedor/` | El administrador asigna, mes a mes, el comedor de cada día y el reparto del menú a un estudiante, y sube el menú del mes. Salen en su agenda como una tarea más; lo que no tiene estudiante, «Pendiente de asignar» (B67) | HU-05-03 | Javi |
+| `/centro/comedor/hoy/` | El estudiante encargado del comedor de hoy entra desde su tarea «Comedor» ya empezada: ve las clases (B60) y, en cada una, marca a cada compañero con «Come» o «No come» (B61, dos botones desde la decisión 0008); al acabar, «Clase terminada». Al pie, cuántos comen hoy en el centro | HU-05-04 | Javi |
+| `/centro/menu/` | El estudiante que reparte el menú este mes entra desde su tarea «Reparto del menú» ya empezada (cualquier día del mes mientras sea el encargado): ve las clases con «Entregados N de M» o «✓ Terminada» (B62) y, en cada una, toca «Dar el menú» en cada compañero; ya dado, queda «✓ Entregado» sin botón y no se puede dar dos veces (B63). Al pie, cuántos le faltan. Si el administrador cambia de encargado a mitad de mes, el nuevo ve lo que ya entregó el anterior | HU-05-06 | Javi |
+| `/centro/reprografia/` | El tutor (con los alumnos de su clase) o el administrador pone a un estudiante, un día y a una hora, la tarea «Reprografía» con sus copias, tipo de trabajo, color y aula; sale en su agenda con tres fases (recoger, hacer el trabajo, repartir). Se cambia o se quita mientras el estudiante no la ha empezado (B66) | HU-05-01 | Javi |
+| `/agenda/tarea/<id>/` (la tarea «Reprografía») | El estudiante ve en su tarea, antes de empezar y con ella en marcha, las copias, qué hay que hacer (imprimir, fotocopiar o plastificar; en color o en blanco y negro) y el aula donde recoger y devolver el material (B64). Lo pone `centro/_en_la_tarea.html` dentro de la pantalla de la tarea de Tomás. Con «No puedo hacerla» se avisa a su tutor, y el tutor ve en su lista si está empezada, hecha o sin hacer | HU-05-02 | Javi |
+| `/centro/visitas/` · `/centro/visitas/aulas/` | El administrador crea las aulas de visita (nombre, descripción y orden en el recorrido) y cada visita guiada con su día, sus horas, sus aulas y uno o más estudiantes embajadores, que la tienen en su agenda como una tarea más; sin embajador, «Pendiente de asignar». Se cambia o se quita sin perder lo que un embajador ya ha empezado (B67) | HU-05-07 | Javi |
 
 Cuando se fusione tu historia, añade aquí sus pantallas.
 
-Los adultos tienen una barra con el logotipo (lleva a su pantalla principal) y un panel lateral con sus opciones: [decisión 0003](docs/decisiones/0003-estructura-y-navegacion.md). Todas las pantallas tienen además una barra de título (dónde estoy, la fecha de hoy y, el estudiante, su nombre y la hora) y ninguna se desplaza: lo que no cabe pasa de pantalla con «Anterior / Siguiente» ([decisión 0005](docs/decisiones/0005-sin-desplazamiento-y-revision-profesora.md)). La auditoría de interfaz está en [docs/iteracion-1/auditoria-ui.md](docs/iteracion-1/auditoria-ui.md).
+Los adultos tienen una barra con el logotipo (lleva a su pantalla principal) y un panel lateral con sus opciones: [decisión 0003](docs/decisiones/0003-estructura-y-navegacion.md). Todas las pantallas tienen además una barra de título (dónde estoy, la fecha de hoy y, el estudiante, su nombre y la hora) y ninguna se desplaza: lo que no cabe pasa de pantalla con «Anterior / Siguiente» ([decisión 0005](docs/decisiones/0005-sin-desplazamiento-y-revision-profesora.md)). La letra de las pantallas sale del perfil del estudiante y la maquetación se comprueba en 6 tamaños con el peor perfil ([decisión 0007](docs/decisiones/0007-letra-del-perfil-y-encuadre.md); guía en [.claude/skills/despega-maquetacion](.claude/skills/despega-maquetacion/SKILL.md)). La auditoría de interfaz está en [docs/iteracion-1/auditoria-ui.md](docs/iteracion-1/auditoria-ui.md).
 
 ## Tecnologías
 
@@ -140,7 +148,7 @@ App-Colegio-Accesible/
 
 Los adultos entran en <http://localhost:8000/entrar/> y llegan a su pantalla principal (`/panel/`). Tras **5 intentos fallidos seguidos**, ese usuario queda bloqueado **5 minutos** en ese equipo; los demás pueden seguir entrando (ver [docs/decisiones/0002-entrada-y-sesion.md](docs/decisiones/0002-entrada-y-sesion.md)). Para no esperar mientras pruebas: `axes_reset` (tabla de arriba).
 
-Los estudiantes entran desde la portada: **Estudiante → su clase → su avatar** y después, según su perfil, eligen 3 imágenes (**perro, sol y flor**, en cualquier orden) o, en el caso de **Mateo**, escriben la contraseña **`mateo2026`**. Sofía tiene marcado que usa lector de pantalla. Las tareas de PTVAL 1 son a las 9:00, 10:30, 12:00 y 17:00, todos los días (también el fin de semana, para poder probar cualquier día). Lucía tiene además ejecuciones de ayer y una tarea de casa a las 20:00. Lucía, Mateo y Sofía tienen perfiles distintos del de por defecto.
+Los estudiantes entran desde la portada: **Estudiante → su clase → su avatar** y después, según su perfil, eligen 2 imágenes (**perro y sol**, en cualquier orden) o, en el caso de **Mateo**, escriben la contraseña **`mateo2026`**. Sofía tiene marcado que usa lector de pantalla. Las tareas de PTVAL 1 son a las 9:00, 10:30, 12:00 y 17:00, todos los días (también el fin de semana, para poder probar cualquier día). Lucía tiene además ejecuciones de ayer y una tarea de casa a las 20:00. Lucía, Mateo y Sofía tienen perfiles distintos del de por defecto.
 
 > Por ejemplo, Lucía: <http://localhost:8000> → Estudiante → PTVAL 1 → Lucía → perro, sol y flor → su agenda. Al equivocarse sale «No es correcto. Vuelve a intentarlo.» y puede repetir sin límite: a los estudiantes no se les bloquea (ver la decisión 0002).
 >
@@ -148,15 +156,15 @@ Los estudiantes entran desde la portada: **Estudiante → su clase → su avatar
 
 ### Crear cuentas y cargar una lista de estudiantes
 
-Entra como `admin` → **Usuarios**. Desde ahí, **Crear cuenta** da de alta a un estudiante (clase, avatar, código automático y 3 imágenes o contraseña) o a un adulto (usuario y contraseña inicial). Un administrador creado así también entra en <http://localhost:8000/admin/>, igual que `admin`. Los usuarios que empiezan por `est-` están reservados a los estudiantes (`est-a01` es Lucía por dentro). **Cargar lista de estudiantes** crea una clase entera desde un CSV con estas columnas (hay una plantilla para descargar en la propia pantalla):
+Entra como `admin` → **Usuarios**. Desde ahí, **Crear cuenta** da de alta a un estudiante (clase, avatar, código automático y 2 imágenes o contraseña) o a un adulto (usuario y contraseña inicial). Un administrador creado así también entra en <http://localhost:8000/admin/>, igual que `admin`. Los usuarios que empiezan por `est-` están reservados a los estudiantes (`est-a01` es Lucía por dentro). **Cargar lista de estudiantes** crea una clase entera desde un CSV con estas columnas (hay una plantilla para descargar en la propia pantalla):
 
 ```text
 nombre;apellidos;imagenes;contrasena
-Lucía;García Pérez;perro sol flor;
+Lucía;García Pérez;perro sol;
 Mateo;López Ruiz;;mateo2026
 ```
 
-En `imagenes` van 3 palabras de la rejilla separadas por espacios; si el estudiante entra con contraseña, se rellena `contrasena` y se deja `imagenes` vacía. Vale `;` (lo que guarda Excel en español) o `,`. Las filas correctas se crean y las que tienen algún error se listan con su número y el motivo, para corregirlas y cargarlas aparte. Las clases se siguen creando desde <http://localhost:8000/admin/>.
+En `imagenes` van 2 palabras de la rejilla separadas por espacios; si el estudiante entra con contraseña, se rellena `contrasena` y se deja `imagenes` vacía. Vale `;` (lo que guarda Excel en español) o `,`. Las filas correctas se crean y las que tienen algún error se listan con su número y el motivo, para corregirlas y cargarlas aparte. Las clases se siguen creando desde <http://localhost:8000/admin/>.
 
 ### Vincular un estudiante con su tutor y su familiar
 

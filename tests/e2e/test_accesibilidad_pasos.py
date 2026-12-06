@@ -70,10 +70,6 @@ def boton_hecho(page, numero):
     return page.get_by_role("button", name=f"Hecho, paso {numero}", exact=True)
 
 
-def es_el_foco(localizador):
-    return localizador.evaluate("el => el === document.activeElement")
-
-
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
 def test_tarea_en_marcha_sin_errores_axe_ni_scroll_horizontal(live_server, page, mochila, nombre):
     servicios.marcar_paso_hecho(mochila.estudiante, mochila.pk, mochila.tarea.pasos.first().pk)
@@ -117,6 +113,7 @@ def test_seguir_todos_los_pasos_con_teclado(live_server, page, mochila):
         page.keyboard.press("Enter")
         siguiente = boton_hecho(page, numero + 1) if numero < 4 else terminar
         siguiente.wait_for()
+        expect(siguiente).to_be_focused()  # el foco se mueve tras repartir los pasos
         expect(siguiente).to_be_focused()
         assert estados(mochila) == ["hecho"] * numero + ["pendiente"] * (4 - numero)
         # Ningún paso posterior tiene botón: no se puede saltar ninguno (prueba 3).
@@ -127,11 +124,15 @@ def test_seguir_todos_los_pasos_con_teclado(live_server, page, mochila):
 
     page.wait_for_timeout(TRAS_LA_ESPERA_MS)
     page.keyboard.press("Enter")
-    dialogo = page.get_by_role("dialog", name="¿Has terminado?")
+    # Visita al colegio (decisión 0008): la ventana se llama como la tarea, pregunta «¿Has
+    # terminado?» (descripción) y sus botones dicen lo que hacen, sin «Sí / No».
+    dialogo = page.get_by_role("dialog", name="Preparar la mochila")
     assert dialogo.is_visible()
+    assert dialogo.get_attribute("aria-describedby") == "confirmar-fin-pregunta"
     sin_errores_axe(page)
-    dialogo.get_by_role("button", name="Sí").click()
-    page.get_by_text("¡Hecha!").wait_for()
+    dialogo.get_by_role("button", name="He terminado").click()
+    # Retrospectiva del 19/11: al terminar, la pantalla de «¡Bravo!».
+    page.get_by_role("heading", name="¡Bravo!").wait_for()
     assert mochila.ejecuciones.get(fecha=timezone.localdate()).estado == "hecha"
 
 
@@ -173,7 +174,7 @@ def test_mantener_pulsado_intro_no_marca_el_paso_siguiente(live_server, page, mo
     page.keyboard.press("Enter")  # otra pulsación justo después de mover el foco
     page.wait_for_timeout(TRAS_LA_ESPERA_MS)
     assert estados(mochila) == ["hecho", "pendiente", "pendiente", "pendiente"]
-    assert es_el_foco(boton_hecho(page, 2))
+    expect(boton_hecho(page, 2)).to_be_focused()
 
     page.keyboard.press("Enter")  # pasada la espera, sí cuenta
     boton_hecho(page, 3).wait_for()

@@ -5,7 +5,8 @@ Aquí está la regla de quién puede abrir la agenda de quién: la usan la panta
 """
 
 from django.db import transaction
-from django.db.models import Q
+
+from apps.comun.buscar import filtrar
 
 from .models import Atencion, Estudiante, Rol
 
@@ -15,10 +16,8 @@ def estudiantes_del_centro(texto="", clase_id=None):
     estudiantes = Estudiante.objects.filter(usuario__is_active=True).select_related(
         "usuario", "clase"
     )
-    for palabra in texto.split():
-        estudiantes = estudiantes.filter(
-            Q(usuario__first_name__icontains=palabra) | Q(usuario__last_name__icontains=palabra)
-        )
+    # Sin tildes ni mayúsculas, cada palabra en el nombre o en los apellidos (decisión 0008).
+    estudiantes = filtrar(estudiantes, texto, ["usuario__first_name", "usuario__last_name"])
     if clase_id:
         estudiantes = estudiantes.filter(clase_id=clase_id)
     return estudiantes.order_by("usuario__first_name", "usuario__last_name")
