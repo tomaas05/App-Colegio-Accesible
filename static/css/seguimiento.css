@@ -314,3 +314,113 @@
     white-space: nowrap;
   }
 }
+
+/* --- HU-06-01 · Cómo se ha sentido (decisión 0010): seguimiento de hoy y día del familiar ---
+   La cara de ARASAAC con su palabra; «Sin contestar», en neutro (un guion y borde
+   discontinuo, sin color de aviso: no contestar no es nada malo). */
+.seg-sentir {
+  display: grid;
+  gap: 0.35rem;
+}
+/* Con el ▸ / ▾ de .plegable (base.css), en la letra de la tarjeta. */
+.seg-sentir > .seg-sentir__t {
+  font-family: var(--fuente-texto);
+  font-size: var(--letra-xs);
+  font-weight: 700;
+  color: var(--texto);
+}
+.seg-sentir__dia {
+  font-weight: 400;
+}
+.seg-sentir__dia img {
+  width: 1.6em;
+  height: 1.6em;
+  vertical-align: middle;
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 50%;
+}
+/* Abierto: la lista ocupa el sitio de las cuentas, el aviso y el avatar. */
+.seg-est:has(.seg-sentir[open]) > .seg-est__avatar,
+.seg-est__cuerpo:has(> .seg-sentir[open])
+  > :not(.seg-est__nombre, .seg-sentir, .seg-est__acciones) {
+  display: none;
+}
+.sentir-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sentir-linea {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+  max-width: 100%;
+  padding: 0.1rem 0.6rem 0.1rem 0.15rem;
+  font-size: var(--letra-xs);
+  line-height: 1.25;
+  background: var(--menta);
+  border: 2px solid var(--menta);
+  border-radius: 999px;
+}
+.sentir-linea--sin {
+  padding-left: 0.6rem;
+  background: var(--blanco);
+  border: 2px dashed var(--gris);
+}
+.sentir-linea__cara {
+  flex: none;
+  width: 1.75em;
+  height: 1.75em;
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 50%;
+}
+.sentir-linea__cara--sin {
+  width: auto;
+  height: auto;
+  background: none;
+}
+.sentir-linea__texto {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* En el día del familiar, una por fila y más grandes. */
+.dia-sentir h2,
+.dia-sentir p {
+  margin: 0;
+}
+.dia-sentir .sentir-lista {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+}
+.dia-sentir .sentir-linea {
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  font-size: var(--letra-s);
+  border-radius: 1rem;
+}
+.dia-sentir .sentir-linea--sin {
+  padding-left: 0.75rem;
+}
+.dia-sentir .sentir-linea__cara {
+  width: 2.5em;
+  height: 2.5em;
+  border-radius: 0.6rem;
+}
+/* En el móvil, si la tarjeta lleva el aviso de plan B («Plan B elegido: …»), la etiqueta
+   «↺ 1 con plan B» repite lo mismo: se sigue leyendo, pero no se ve. Así cabe «Cómo se ha
+   sentido» sin que la tarjeta pase de la pantalla. */
+@media (max-width: 47.99rem) {
+  .seg-est--aviso:has(.seg-sentir) .seg-cuenta--plan-b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
