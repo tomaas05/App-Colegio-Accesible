@@ -216,8 +216,9 @@ def terminar(request, pk):
         except servicios.ErrorDeAgenda as error:
             messages.error(request, str(error))
             return redirect("agenda:detalle", pk=pk)
-        # Retrospectiva del 19/11: al terminarla bien, una pantalla de «¡Bravo!».
-        return redirect("agenda:bravo", pk=pk)
+        # HU-06-01 (Manu, decisión 0010): antes, «¿Cómo te has sentido?» (B09); al contestar
+        # o al pulsar «No responder» sigue al «¡Bravo!» de la retrospectiva del 19/11.
+        return redirect("seguimiento:emocion_tarea", pk=pk)
     if not t.puede_terminar:
         if t.en_curso:
             messages.error(request, "Todavía te faltan pasos por hacer.")

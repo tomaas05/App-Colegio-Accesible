@@ -1,0 +1,42 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}{{ pregunta }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/como-me-siento.css' %}">{% endblock %}
+
+{# Boceto B09 · ¿Cómo te has sentido? / ¿Cómo ha ido el día? HU-06-01 (AGENDA-58).          #}
+{# Tres caras de ARASAAC con su palabra (Bien, Regular, Mal) y «No responder», que sigue    #}
+{# igual: sin «¿Seguro?», sin avisos y sin nada que le haga sentir que ha fallado (PA4 y   #}
+{# PA5). Como en el boceto, sin botón de volver: «No responder» es la salida. Cada cara     #}
+{# envía el formulario; «No responder» está en el pie, con form="sentir".                  #}
+{# Decisión 0010.                                                                          #}
+{% block pantalla %}pantalla--ancha sentir-pantalla{% endblock %}
+{% block h1 %}{{ pregunta }}{% endblock %}
+
+{% block contenido %}
+<p class="sentir__sub" id="sentir-sub">
+  {% if t %}
+  <img src="{{ t.tarea.imagen.url }}" alt="" width="64" height="64">
+  <span>{{ t.tarea.nombre }}</span>
+  {% else %}
+  <span>{{ fecha_texto }}</span>
+  {% endif %}
+</p>
+<form class="encaja encaja--centro sentir-zona" id="sentir" method="post" aria-labelledby="titulo sentir-sub">
+  {% csrf_token %}
+  <ul class="sentir" id="caras" data-paginar>
+    {% for o in opciones %}
+    <li>
+      <button type="submit" class="sentir__cara" name="emocion" value="{{ o.valor }}">
+        <img class="sentir__img" src="{% static o.pictograma %}" alt="" width="160" height="160">
+        <span class="sentir__texto">{{ o.texto }}</span>
+      </button>
+    </li>
+    {% endfor %}
+  </ul>
+</form>
+<div class="pie pie--sentir">
+  {% include "_paginador.html" with de="caras" que="Más caras" only %}
+  <button type="submit" class="boton boton--aux sentir__no" form="sentir" name="emocion" value="{{ no_responder }}">No responder</button>
+</div>
+{% endblock %}

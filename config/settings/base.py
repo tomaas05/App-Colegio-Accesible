@@ -61,6 +61,8 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    # «¿Cómo ha ido el día?» cuando ya no le queda nada por hacer hoy (HU-06-01).
+    "apps.seguimiento.middleware.PreguntarComoHaIdoElDia",
     # AxesMiddleware debe ir el último.
     "axes.middleware.AxesMiddleware",
 ]
