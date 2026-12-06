@@ -75,6 +75,15 @@
         destino.textContent = texto(elegido(nombre));
       }
     });
+    // HU-04-05: la tarjeta «Avisos» cuenta cuántos hay activados.
+    form.querySelectorAll("[data-cuenta-de]").forEach(function (destino) {
+      var nombres = destino.dataset.cuentaDe.split(" ");
+      var activos = nombres.filter(function (nombre) {
+        var casilla = form.querySelector('input[name="' + nombre + '"]');
+        return casilla && casilla.checked;
+      }).length;
+      destino.textContent = activos ? activos + " de " + nombres.length + " activados" : destino.dataset.ninguno;
+    });
     if (window.Despega && window.Despega.paginar) window.Despega.paginar.reajustar();
   }
 

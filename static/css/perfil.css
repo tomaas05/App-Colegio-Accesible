@@ -231,30 +231,6 @@
 .opciones-grupo {
   display: contents;
 }
-/* Temporizador: tres grupos con título (tipo, avisos, qué ve el estudiante). Cada uno ocupa la
-   fila entera y reparte sus opciones en columnas. Al paginar por opciones, el grupo sin
-   ninguna opción a la vista se esconde con su título (como los grupos de «Crear tarea»). */
-.perfil-subgrupo {
-  display: grid;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
-  gap: var(--separacion);
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.perfil-subgrupo > legend {
-  margin-bottom: 0.25rem;
-  padding: 0;
-  font-family: var(--fuente-titulos);
-  font-size: var(--letra-m);
-  font-weight: 800;
-  color: var(--petroleo);
-}
-.js .perfil-subgrupo:not(:has(:is(.opcion-radio, .opcion-check):not([hidden]))) {
-  display: none;
-}
 .perfil-panel .opcion-radio,
 .perfil-panel .opcion-check {
   display: flex;
