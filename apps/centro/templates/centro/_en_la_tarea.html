@@ -9,3 +9,9 @@
 {% if t.en_curso and t.asignacion.comedor_del_dia %}
 <a class="boton boton--mediano comedor__ir" href="{% url 'centro:comedor_hoy' %}"><span aria-hidden="true">🍽️</span> Anotar quién come</a>
 {% endif %}
+{# HU-05-06 · En la tarea «Reparto del menú» del que lo reparte este mes, ya empezada: ir a  #}
+{# anotar a quién le ha dado el menú.                                                         #}
+{% if t.en_curso and t.asignacion.reparto_menu %}
+{# La pantalla de la tarea solo carga agenda.css: el icono es el SVG común (.icono-boton).  #}
+<a class="boton boton--mediano comedor__ir" href="{% url 'centro:menu_hoy' %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="archivo" only %}</span> Dar el menú</a>
+{% endif %}

@@ -4,6 +4,8 @@ HU-05-03 · Comedor y menú (administrador): de un mes, quién reparte el menú,
 mes y quién se encarga del comedor cada día (boceto B67, «Tareas del centro»).
 HU-05-04 · Anotar quién come (el estudiante encargado del comedor de hoy): las clases (B60)
 y los compañeros de cada clase (B61).
+HU-05-06 · Anotar las entregas del menú (el estudiante que reparte el menú este mes): las
+clases (B62) y los compañeros de cada clase con «Dar el menú» (B63).
 HU-05-01 · Reprografía (tutor y administrador, boceto B66): los trabajos de hoy en adelante,
 crear uno, cambiarlo mientras el estudiante no lo empiece y ver sus fases.
 HU-05-07 · Visitas guiadas (administrador, boceto B67): las visitas de hoy en adelante con
@@ -28,7 +30,7 @@ from apps.usuarios.models import Clase, Estudiante, Rol
 from apps.usuarios.permisos import admin_requerido
 
 from . import comedor as quien_come
-from . import reprografia, servicios, visitas
+from . import menu, reprografia, servicios, visitas
 from .forms import (
     FormAulaVisita,
     FormComedor,
@@ -352,6 +354,96 @@ def comedor_terminar(request, pk):
     faltan = quien_come.resumen(servicios.hoy()).texto_faltan
     messages.success(request, f"{clase.nombre} terminada. {faltan}")
     return redirect("centro:comedor_hoy")
+
+
+# --- HU-05-06 · Anotar las entregas del menú (el estudiante que reparte el menú) --------
+
+
+def _repartidor(vista):
+    """Solo entra el estudiante que este mes reparte el menú (HU-05-03), con su asignación
+    vigente hoy (menu.encargo_del_mes). Deja su RepartoMenu en `request.encargo`."""
+
+    @estudiante_requerido
+    @wraps(vista)
+    def envoltura(request, *args, **kwargs):
+        request.encargo = menu.encargo_del_mes(request.estudiante)
+        if request.encargo is None:
+            raise PermissionDenied  # este mes no le toca: la tarea no está en su agenda
+        return vista(request, *args, **kwargs)
+
+    return envoltura
+
+
+def _url_clase_menu(clase, ultimo=""):
+    url = reverse("centro:menu_clase", args=[clase.pk])
+    return f"{url}?ultimo={ultimo}" if ultimo else url
+
+
+@_repartidor
+@require_GET
+def menu_hoy(request):
+    """B62 · Las clases del centro con «Entregados N de M» o «✓ Terminada» y, al pie, a
+    cuántos les falta el menú en todo el centro (PA1, RF5.3.2 y RF5.3.6)."""
+    return render(
+        request,
+        "centro/menu_hoy.html",
+        {"resumen": menu.resumen(request.encargo), "volver": _volver_a_la_tarea(request)},
+    )
+
+
+def _pantalla_clase_menu(request, clase, tocado=None):
+    """B63. `tocado`: el compañero al que se acaba de dar el menú, para anunciarlo al lector."""
+    dia = menu.clase_del_mes(request.encargo, clase)
+    anuncio = next(
+        (
+            f"Menú entregado a {c.nombre}."
+            for c in dia.companeros
+            if c.estudiante.pk == tocado and c.entregado
+        ),
+        "",
+    )
+    return render(
+        request,
+        "centro/menu_clase.html",
+        {"dia": dia, "anuncio": anuncio, "ultimo": request.GET.get("ultimo", "")},
+    )
+
+
+@_repartidor
+@require_GET
+def menu_clase(request, pk):
+    """B63 · Los compañeros de una clase con su avatar y «Dar el menú» o «✓ Entregado»
+    (PA1, PA2 y PA3)."""
+    return _pantalla_clase_menu(request, _clase(pk))
+
+
+@_repartidor
+@require_POST
+def menu_entregar(request, pk, codigo):
+    """PA2: «Dar el menú» anota la entrega a ese compañero. PA3: si ya lo tenía, no se
+    guarda otra y se dice «Ya le has dado el menú a …».
+
+    Con HTMX solo cambian su sitio («✓ Entregado» en lugar del botón), el recuento y los
+    mensajes, también cuando ya lo tenía (otra pestaña, doble toque): así se ve por qué.
+    Sin JavaScript, vuelve a la clase en la página de ese compañero.
+    """
+    clase = _clase(pk)
+    companero = get_object_or_404(
+        Estudiante.objects.select_related("usuario", "clase"),
+        codigo_estudiante=codigo,
+        clase=clase,
+        usuario__is_active=True,
+    )
+    try:
+        menu.entregar(request.estudiante, companero)
+    except servicios.ErrorDeCentro as e:
+        messages.error(request, str(e))
+        if _es_htmx(request):
+            return _pantalla_clase_menu(request, clase)
+        return redirect(_url_clase_menu(clase, codigo))
+    if _es_htmx(request):
+        return _pantalla_clase_menu(request, clase, tocado=companero.pk)
+    return redirect(_url_clase_menu(clase, codigo))
 
 
 # --- HU-05-01 · Reprografía (tutor y administrador) ------------------------------------

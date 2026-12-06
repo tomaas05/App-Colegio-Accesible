@@ -7,6 +7,8 @@ test_accesibilidad.py (axe WCAG 2.2 AA y sin scroll horizontal) y, además, sin
 desplazamiento vertical (decisión 0005).
 HU-05-02 · Hacer un trabajo de reprografía (el estudiante): con las ayudas de ayudas.py, en
 los 6 tamaños y con el peor perfil.
+HU-05-06 · Anotar las entregas del menú (el estudiante que reparte, B62 y B63): igual, en los
+6 tamaños, con el peor perfil (Sofía) y con el de por defecto (Hugo).
 Se lanzan con:  pytest -m e2e
 """
 
@@ -310,6 +312,85 @@ def test_hacer_reprografia(request, live_server, page, haciendo_reprografia, tam
         "Recoge y devuelve el material en: Aula 3",  # el principio, solo para el lector
     ]
     ayudas.revisar(page, letra)
+
+
+# --- HU-05-06 · Anotar las entregas del menú (el estudiante que reparte, B62 y B63) ------
+
+
+@pytest.fixture
+def repartiendo(request, datos, page, live_server, client, monkeypatch):
+    """El estudiante pedido (Sofía, el peor perfil, o Hugo, el de por defecto) reparte el menú
+    este mes. Ya se lo ha dado a toda PTVAL 2 (terminada) y a Lucía."""
+    from apps.centro import menu
+
+    hoy = timezone.localdate()
+    dia = next(hoy + timedelta(days=n) for n in range(7) if (hoy + timedelta(days=n)).weekday() < 5)
+    monkeypatch.setattr(servicios, "hoy", lambda: dia)
+    admin = Usuario.objects.get(username="admin")
+    estudiante = Estudiante.objects.select_related("usuario").get(codigo_estudiante=request.param)
+    servicios.asignar_reparto(dia, estudiante, time(11), time(11, 30), [1, 2, 3, 4, 5], admin)
+    for e in Estudiante.objects.filter(clase__nombre="PTVAL 2"):
+        menu.entregar(estudiante, e)
+    menu.entregar(estudiante, Estudiante.objects.get(codigo_estudiante="A01"))
+    ayudas.con_sesion(page, live_server, client, estudiante.usuario)
+    return estudiante
+
+
+def _ver(page, live_server, url, tamano):
+    ancho, alto = ayudas.RESOLUCIONES[tamano]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    page.goto(f"{live_server.url}{url}")
+
+
+@pytest.mark.parametrize("tamano", ayudas.RESOLUCIONES)
+@pytest.mark.parametrize("repartiendo", ["A03", "A04"], indirect=True)
+def test_entregar_menu_clases(live_server, page, repartiendo, tamano):
+    """B62: cada clase con «Entregados N de M» o «✓ Terminada» y, al pie, lo que falta."""
+    _ver(page, live_server, reverse("centro:menu_hoy"), tamano)
+    letra = repartiendo.codigo_estudiante == ayudas.PEOR_PERFIL
+    ayudas.revisar(page, letra)
+    ayudas.ir_a(page, "a.loseta--terminada")
+    assert "Terminada" in page.locator("a.loseta--terminada").inner_text()
+    ayudas.revisar(page, letra)
+
+
+@pytest.mark.parametrize("tamano", ayudas.RESOLUCIONES)
+@pytest.mark.parametrize("repartiendo", ["A03", "A04"], indirect=True)
+def test_entregar_menu_companeros(live_server, page, repartiendo, tamano):
+    """B63, también tras dar el menú con el teclado (HTMX): en su sitio queda «✓ Entregado» y
+    el foco pasa al «Dar el menú» siguiente, aunque esté en otra página."""
+    from apps.usuarios.models import Clase
+
+    clase = Clase.objects.get(nombre="PTVAL 1")
+    _ver(page, live_server, reverse("centro:menu_clase", args=[clase.pk]), tamano)
+    letra = repartiendo.codigo_estudiante == ayudas.PEOR_PERFIL
+    ayudas.revisar(page, letra)
+
+    boton = page.locator("form[data-entregar] button").first
+    nombre = boton.get_attribute("aria-label") or boton.inner_text()
+    form = boton.locator("xpath=ancestor::form").first
+    codigo = form.get_attribute("action").rstrip("/").rsplit("/", 1)[1]
+    boton.focus()
+    with page.expect_response(lambda r: "/entregar/" in r.url):
+        page.keyboard.press("Enter")
+    page.wait_for_timeout(300)
+    assert page.locator(f"#entrega-{codigo}.menu__entregado").count() == 1, nombre
+    assert page.evaluate("document.activeElement.closest('form[data-entregar]') !== null")
+    assert page.evaluate("document.activeElement.offsetParent !== null")  # se ve
+    assert "Entregados 2 de 6" in page.locator("#menu-cuenta").inner_text()
+    ayudas.revisar(page, letra)
+
+
+@pytest.mark.parametrize("tamano", ayudas.RESOLUCIONES)
+@pytest.mark.parametrize("repartiendo", ["A03"], indirect=True)
+def test_entregar_menu_clase_terminada(live_server, page, repartiendo, tamano):
+    """B63 con todos entregados: sin botones, y «Volver a las clases» es el botón grande."""
+    from apps.usuarios.models import Clase
+
+    clase = Clase.objects.get(nombre="PTVAL 2")
+    _ver(page, live_server, reverse("centro:menu_clase", args=[clase.pk]), tamano)
+    assert page.get_by_role("link", name="Volver a las clases", exact=True).is_visible()
+    ayudas.revisar(page, True)
 
 
 # --- HU-05-07 · Visitas guiadas (administrador, B67) -----------------------------------

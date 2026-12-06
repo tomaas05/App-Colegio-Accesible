@@ -634,3 +634,72 @@ html[data-contenido-botones="texto"] .comedor__picto {
     white-space: nowrap;
   }
 }
+
+/* --- HU-05-06 · Anotar las entregas del menú (B62 y B63, el estudiante que reparte) --- */
+/* Las mismas piezas que el comedor (B60 y B61). Cada compañero lleva un solo botón, «Dar el
+   menú», a todo el ancho de su tarjeta; una vez dado, «✓ Entregado» (la marca de «Come»: borde
+   continuo, fondo verde oscuro y ✓, nunca solo color). Con letra grande en el móvil la palabra
+   se queda a la vista: con un botón por compañero sí cabe. */
+.menu__sitio {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.menu__boton {
+  flex: 1 1 auto;
+}
+.menu__entregado {
+  align-self: flex-start;
+}
+
+@media (max-width: 30rem) {
+  /* «Entregados» de cada clase y «en el centro» del pie: en el móvil la loseta dice «3 de 6»
+     y el pie «Entregados: 3 de 9»; la palabra de la loseta se sigue leyendo. */
+  .menu__palabra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .menu__solo-ancho {
+    display: none;
+  }
+}
+
+/* B62: «Entregados 3 de 6» solo si la clase es bastante ancha para su letra (container query
+   en em); si no, «3 de 6», como el comedor, y «Entregados» se sigue leyendo. */
+.menu__clases .loseta {
+  container-type: inline-size;
+}
+@container (max-width: 10em) {
+  .menu__clases .menu__palabra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+/* Con letra grande, en cualquier pantalla, cada clase es una fila ancha con su dibujo pequeño
+   al lado (como B60 en el móvil): en una loseta de 12rem «✓ Terminada» se partía por la mitad. */
+html[data-letra-grande] .menu__clases {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12em), 1fr));
+  width: 100%;
+}
+html[data-letra-grande] .menu__clases .loseta {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  text-align: left;
+}
+/* El margen de la imagen, en em: el 6 % de usuarios.css se mide con el ancho de la fila y la
+   dejaba diminuta. */
+html[data-letra-grande] .menu__clases :is(.loseta__imagen, .loseta__dibujo) {
+  flex: none;
+  width: 2.25em;
+  padding: 0.15em;
+  font-size: 1em;
+}

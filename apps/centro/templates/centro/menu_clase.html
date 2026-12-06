@@ -1,0 +1,67 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}Reparto del menú · {{ dia.clase.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# Boceto B63 · HU-05-06. Los compañeros de la clase con su avatar y su nombre (PA1), con el  #}
+{# marcado de B61 (comedor). Cada uno lleva un botón grande «Dar el menú» con el pictograma  #}
+{# del menú (PA2): dice lo que hace, no un estado (en la visita al colegio, decisión 0008,    #}
+{# los botones que parecían un estado o un «Sí / No» se pulsaban al revés). Una vez dado, en #}
+{# su sitio queda «✓ Entregado» en texto, sin botón: no se puede dar dos veces (PA3). No hay #}
+{# deshacer (la HU no lo pide).                                                                #}
+{# Con HTMX solo cambian el sitio del compañero (#entrega-…, dentro del formulario, que se     #}
+{# queda), el recuento, el pie y los mensajes; centro.js lleva el foco al «Dar el menú»      #}
+{# siguiente. Sin JavaScript, cada toque recarga la pantalla en la página de ese compañero.  #}
+{% block volver %}{% url 'centro:menu_hoy' as atras %}{% include "_volver_picto.html" with url=atras texto="Clases" picto="menu" etiqueta="Clases, volver a las clases" only %}{% endblock %}
+{% block h1 %}¿A quién se lo das?{% endblock %}
+{% block sub %}<span class="barra__sub">{{ dia.clase.nombre }}</span>{% endblock %}
+
+{% block contenido %}
+{% include "centro/_mensajes.html" %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="companeros" sentido="antes" nombre="Compañeros de antes" only %}
+  <div class="encaja encaja--centro">
+    <ul class="comedor__companeros" id="companeros" aria-labelledby="titulo" data-paginar data-estado="Compañeros {desde} a {hasta} de {de}">
+      {% for c in dia.companeros %}
+      {% url 'centro:menu_entregar' dia.clase.pk c.estudiante.codigo_estudiante as url_entregar %}
+      {% with id="entrega-"|add:c.estudiante.codigo_estudiante %}
+      <li class="comedor__companero"{% if ultimo == c.estudiante.codigo_estudiante %} data-pag-inicio{% endif %}>
+        <span class="comedor__quien">
+          <img class="comedor__avatar" src="{{ c.estudiante.avatar.url }}" alt="" width="96" height="96">
+          <span class="comedor__nombre">{{ c.nombre }}</span>
+        </span>
+        {% if c.entregado %}
+        {% include "centro/_entregado.html" with id=id nombre=c.nombre only %}
+        {% else %}
+        <form class="comedor__botones" method="post" action="{{ url_entregar }}"
+              hx-post="{{ url_entregar }}" hx-swap="none"
+              hx-select-oob="#menu-cuenta:innerHTML,#menu-acciones,#mensajes,#{{ id }}" hx-sync="this:drop" data-entregar>
+          {% csrf_token %}
+          <span class="menu__sitio" id="{{ id }}">
+            <button type="submit" class="comedor__boton menu__boton">
+              <img class="comedor__picto" src="{% static 'img/pictogramas/menu.png' %}" alt="" width="64" height="64">
+              <span class="menu__boton-texto">Dar el menú<span class="visualmente-oculto"> a {{ c.nombre }}</span></span>
+            </button>
+          </span>
+        </form>
+        {% endif %}
+      </li>
+      {% endwith %}
+      {% empty %}
+      <li><p class="aviso-vacio">En esta clase no hay nadie.</p></li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% include "_flecha.html" with de="companeros" sentido="despues" nombre="Compañeros de después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="companeros"></p>
+<div class="pie comedor__pie">
+  {# Lo que acaba de pasar y el recuento, para el lector de pantalla y para todos. #}
+  <p class="comedor__cuenta" id="menu-cuenta" role="status">{% if anuncio %}<span class="visualmente-oculto">{{ anuncio }} </span>{% endif %}Entregados {{ dia.entregados }} de {{ dia.total }}</p>
+  {# Con todos entregados, la clase está terminada: volver a las clases es lo que toca. #}
+  <p class="pie__acciones" id="menu-acciones">{% if dia.terminada %}{% url 'centro:menu_hoy' as clases %}<a class="boton boton--principal comedor__volver" href="{{ clases }}"><span aria-hidden="true">‹</span> Volver a las clases</a>{% endif %}</p>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/centro.js' %}" defer></script>{% endblock %}
