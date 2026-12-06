@@ -585,9 +585,10 @@ def test_en_tareas_de_hoy_el_reloj_no_se_amplia_y_en_la_tarea_si(client, datos):
     assert 'data-reloj-ampliable data-reloj-titulo="Lavarse las manos"' in html
 
 
-def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos):
+def test_mi_horario_respeta_el_maximo_de_tarjetas(client, horario_de_clase):
     assert 'data-max="3"' in horario_de(client)  # Hugo: el perfil por defecto (3)
     assert 'data-max="1"' in horario_de(client, max_tarjetas=1)
+    assert 'data-max="1"' in horario_de(client, baja_sobrecarga_sensorial=True)
 
 
 def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, horario_de_clase, monkeypatch):

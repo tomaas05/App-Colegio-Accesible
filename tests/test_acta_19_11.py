@@ -62,7 +62,7 @@ def test_d_el_temporizador_va_en_tres_grupos_con_legend(client, datos):
     assert legends == ["Tipo de temporizador", "Avisos", "Qué ve el estudiante"]
     tipo, avisos, que_ve = panel.split('<fieldset class="perfil-subgrupo">')[1:]
     assert tipo.count('type="radio"') == 3
-    for campo in ["aviso_5_min", "aviso_1_min", "sonidos_activos", "baja_sobrecarga_sensorial"]:
+    for campo in ["aviso_5_min", "aviso_1_min", "sonidos_activos"]:
         assert f'name="{campo}"' in avisos
     for campo in ["temporizador_visible", "puede_ocultar_temporizador"]:
         assert f'name="{campo}"' in que_ve
