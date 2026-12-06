@@ -317,6 +317,9 @@
         e.estado.appendChild(palabra);
       }
       e.estado.appendChild(document.createTextNode(texto.slice(Math.max(0, corte))));
+      // El texto cambia de largo al pasar de página («1 de 3» → «2 a 3 de 3»): se vuelve a
+      // mirar si los botones caben en una fila, para que «Siguiente» no se salga.
+      colocarNav(e);
     }
     var ultima = e.pagina >= e.paginas - 1;
     marcar("data-solo-ultima", e.lista.id, !ultima);
