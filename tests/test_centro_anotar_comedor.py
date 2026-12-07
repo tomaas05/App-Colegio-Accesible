@@ -98,7 +98,9 @@ def test_pa1_veo_los_companeros_de_una_clase_con_su_avatar(entra):
         assert e.usuario.first_name in pagina
         assert e.avatar.url in pagina
     # Visita al colegio (decisión 0008): dos botones por compañero, ninguno pulsado aún.
-    assert pagina.count('aria-pressed="false"') == 12 and 'aria-pressed="true"' not in pagina
+    # Solo los de «Come» y «No come»: la barra puede llevar otros (el «Escuchar» de HU-04-03).
+    pulsados = pagina.count('aria-pressed="false"') - pagina.count('data-modo-voz aria-pressed')
+    assert pulsados == 12 and 'aria-pressed="true"' not in pagina
     assert "Daniela" not in pagina
 
 
