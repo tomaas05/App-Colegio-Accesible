@@ -5,6 +5,7 @@ pytest~=9.2
 pytest-django~=4.14
 pytest-playwright~=0.10        # pruebas en navegador (después: playwright install chromium)
 axe-playwright-python~=0.1.8   # axe-core dentro de Playwright (WCAG 2.2 AA)
+pypdf==7.3.0                   # leer el texto del PDF del comedor en las pruebas (HU-05-05)
 
 # Calidad
 ruff~=0.17

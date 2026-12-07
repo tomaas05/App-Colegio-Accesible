@@ -1,0 +1,21 @@
+{# HU-01-05 · La pregunta «¿Cambiar el tutor de Lucía?», en frases cortas: quién será el     #}
+{# tutor, cuántas tareas pasan, que el anterior deja de verla y que ella entra igual. La     #}
+{# usan la ventana de «Vínculos» y su página sin JavaScript. Recibe: estudiante, pasan       #}
+{# (vinculos.tareas_que_pasan), id y, en la página, nuevo (el tutor nuevo o None). En la     #}
+{# ventana (ventana=True) el tutor nuevo lo pone usuarios.js en [data-tutor-nuevo] y enseña  #}
+{# unas frases u otras según se elija otro tutor o «Sin tutor».                             #}
+{% with nombre=estudiante.usuario.first_name anterior=estudiante.tutor.get_full_name %}
+<h2 id="{{ id }}-titulo">¿Cambiar el tutor de {{ nombre }}?</h2>
+<ul class="baja__lista" id="{{ id }}-texto">
+  {% if ventana or nuevo %}
+  <li data-con-tutor>Su tutor será <strong data-tutor-nuevo>{{ nuevo.get_full_name }}</strong>.</li>
+  <li data-con-tutor>{% if pasan %}{{ pasan }} tarea{{ pasan|pluralize }} de su agenda pasa{{ pasan|pluralize:"n" }} a <span data-tutor-nuevo>{{ nuevo.get_full_name }}</span>.{% else %}No hay tareas que pasar: {{ anterior }} no le ha puesto ninguna que siga en su agenda.{% endif %}</li>
+  {% endif %}
+  {% if ventana or not nuevo %}
+  <li data-sin-tutor{% if ventana %} hidden{% endif %}>{{ nombre }} se queda sin tutor.</li>
+  <li data-sin-tutor{% if ventana %} hidden{% endif %}>Sus tareas siguen en su agenda como están: no pasan a nadie.</li>
+  {% endif %}
+  <li>{{ anterior }} deja de ver a {{ nombre }}.</li>
+  <li>{{ nombre }} entra igual y ve su agenda sin cambios.</li>
+</ul>
+{% endwith %}

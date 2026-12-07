@@ -24,6 +24,10 @@
   <script src="{% static 'js/buscar.js' %}" defer></script>
   {# El reloj de agujas se toca para verlo en grande (decisión 0008). #}
   <script src="{% static 'js/reloj.js' %}" defer></script>
+  {% if perfil_activo and not perfil_activo.usa_lector_pantalla %}
+  {# HU-04-03 (AGENDA-240): oír el nombre de un botón o tarea con la voz del dispositivo. #}
+  <script src="{% static 'js/voz.js' %}" defer></script>
+  {% endif %}
   {% if perfil_activo.aviso_antes_de_empezar %}
   {# «En 5 minutos: <tarea>» (decisión 0009): abre el aviso que trae #aviso-previo. #}
   <script src="{% static 'js/aviso_previo.js' %}" defer></script>
@@ -50,6 +54,11 @@
             {% block sub %}{% endblock %}
           </div>
           {% block acciones %}{% endblock %}
+          {% if perfil_activo and not perfil_activo.usa_lector_pantalla %}
+          {# HU-04-03 (AGENDA-240): modo para oír el nombre de cualquier botón o tarea al tocarlo. #}
+          {# Oculto hasta comprobar soporte de voz en voz.js. Nunca suena por sí solo (PA4).       #}
+          <button type="button" class="boton boton--aux boton-voz" data-modo-voz aria-pressed="false" hidden><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="altavoz" only %}</span> <span class="boton-voz__texto" data-modo-voz-texto>Escuchar</span></button>
+          {% endif %}
           {% block barra_datos %}{% include "_barra_datos.html" %}{% endblock %}
         </header>
         {% block contenido %}{% endblock %}
@@ -61,6 +70,9 @@
   {# dentro de otra tarea), si el tutor no lo ha quitado. HTMX lo pide al cargar y cada 30 s; #}
   {# si no hay nada que avisar, la vista responde 204. La pantalla de una tarea dice cuál     #}
   {# tiene abierta (block aviso_previo_abierta): de esa no se avisa. No ocupa sitio.          #}
+  {% if perfil_activo and not perfil_activo.usa_lector_pantalla %}
+  <p class="visualmente-oculto" role="status" data-voz-estado></p>
+  {% endif %}
   {% if perfil_activo.aviso_antes_de_empezar %}
   <div id="aviso-previo" class="aviso-previo-zona" hx-get="{% url 'agenda:aviso_previo' %}{% block aviso_previo_abierta %}{% endblock %}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
   {% endif %}

@@ -28,6 +28,11 @@
   padding: 0;
   list-style: none;
 }
+/* HU-05-05 (Manu): la tarjeta «Listado del comedor» ocupa la fila entera, debajo de las dos
+   del mes (no es de un mes, es de un día). */
+.centro__tarjetas > .centro__listado {
+  grid-column: 1 / -1;
+}
 .centro__tarjeta {
   display: flex;
   flex-direction: column;
