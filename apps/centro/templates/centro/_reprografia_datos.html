@@ -1,0 +1,12 @@
+{# HU-05-02 (AGENDA-265) · Los datos del trabajo de reprografía en la tarea del estudiante  #}
+{# (B64, «reprografia-datos», RF5.1.4): las copias, qué hay que hacer (y en color o en      #}
+{# blanco y negro, si se imprime o se fotocopia) y el aula donde recoger y devolver el      #}
+{# material. Una lista en línea, sin caja: con letra 32 y la tarea en marcha, en la tableta  #}
+{# solo queda una línea libre entre el paso de ahora y los botones (decisión 0005). Cada    #}
+{# dato con su icono (decorativo) y su texto. La pantalla es de Tomás y solo carga          #}
+{# agenda.css: por eso no lleva clases propias ni centro.css.                               #}
+<p role="list" aria-label="Tu trabajo de reprografía">
+  <span role="listitem"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="archivo" only %}</span>&nbsp;{{ trabajo.texto_copias }}</span>&ensp;
+  <span role="listitem"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="impresora" only %}</span>&nbsp;{{ trabajo.texto_trabajo }}{% if trabajo.texto_color %}, {{ trabajo.texto_color|lower }}{% endif %}</span>&ensp;
+  <span role="listitem"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="escuela" only %}</span>&nbsp;<span class="visualmente-oculto">Recoge y devuelve el material en: </span>{{ trabajo.aula }}</span>
+</p>

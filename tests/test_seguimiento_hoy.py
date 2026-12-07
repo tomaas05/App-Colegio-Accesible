@@ -6,7 +6,7 @@ Una prueba por cada prueba de aceptación de Jira (PA1 a PA4). Datos de prueba d
 (ocio) y «Poner la mesa» 20:00–20:20 (casa). Luis (profesional) atiende a Lucía y a Hugo.
 """
 
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 import pytest
 from django.urls import reverse
@@ -21,10 +21,14 @@ from apps.usuarios.models import Estudiante, Usuario
 pytestmark = pytest.mark.django_db
 
 URL = reverse("seguimiento:hoy")
+HOY = timezone.localdate()
+# Un día lectivo (las tareas escolares de los datos de prueba son de lunes a viernes): si las
+# pruebas corren en fin de semana, el lunes que viene. La hora se fija con `hora`.
+DIA = next(HOY + timedelta(days=n) for n in range(7) if (HOY + timedelta(days=n)).weekday() < 5)
 
 
 def a_las(hora, minuto=0):
-    return timezone.make_aware(datetime.combine(timezone.localdate(), time(hora, minuto)))
+    return timezone.make_aware(datetime.combine(DIA, time(hora, minuto)))
 
 
 @pytest.fixture
@@ -38,8 +42,6 @@ def hora(monkeypatch):
 
 @pytest.fixture
 def lucia(datos):
-    if timezone.localdate().isoweekday() > 5:
-        pytest.skip("Las tareas escolares de los datos de prueba son de lunes a viernes")
     return Estudiante.objects.select_related("usuario").get(codigo_estudiante="A01")
 
 

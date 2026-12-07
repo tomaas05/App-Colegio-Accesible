@@ -64,6 +64,13 @@ DATOS_TAREA = {
         "fotocopiadora",
         "Re",
     ),
+    # HU-05-07: sin pasos fijos; las aulas de cada visita las da visitas.aulas_de().
+    TipoTareaCentro.VISITA: (
+        "Visita guiada",
+        "Enseña el colegio a las visitas: ve a cada aula y explica qué se hace allí.",
+        "visita",
+        "Vi",
+    ),
 }
 
 # Los pasos con los que se crea cada tarea del catálogo: (texto, palabra del pictograma,
@@ -164,8 +171,8 @@ def _imagen(palabra, letras, nombre):
 
 
 def tarea_de(tipo, creador):
-    """La tarea «Comedor», «Reparto del menú» o «Reprografía» del catálogo. La crea (con sus
-    pasos, si los tiene) la primera vez."""
+    """La tarea «Comedor», «Reparto del menú», «Reprografía» o «Visita guiada» del catálogo.
+    La crea (con sus pasos, si los tiene) la primera vez."""
     existente = TareaDelCentro.objects.select_related("tarea").filter(tipo=tipo).first()
     if existente:
         return existente.tarea
@@ -450,8 +457,10 @@ def quitar_reparto(mes):
     mes = primer_dia(mes)
     desde, _ = _desde_y_hasta(mes)
     with transaction.atomic():
+        # «of»: PostgreSQL no bloquea el lado que puede faltar de un LEFT JOIN (un mes sin
+        # estudiante) y daba error; se bloquea solo el reparto.
         reparto = (
-            RepartoMenu.objects.select_for_update()
+            RepartoMenu.objects.select_for_update(of=("self",))
             .select_related("asignacion__estudiante__usuario")
             .filter(mes=mes)
             .first()
