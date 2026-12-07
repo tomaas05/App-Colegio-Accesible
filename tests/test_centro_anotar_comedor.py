@@ -6,6 +6,7 @@ Lucía, Mateo, Sofía, Hugo, Martina y Leo; en PTVAL 2, Daniela, Pablo y Vega. H
 próximo miércoles y el encargado del comedor es Hugo (A04).
 """
 
+import re
 from datetime import datetime, time, timedelta
 
 import pytest
@@ -99,8 +100,9 @@ def test_pa1_veo_los_companeros_de_una_clase_con_su_avatar(entra):
         assert e.avatar.url in pagina
     # Visita al colegio (decisión 0008): dos botones por compañero, ninguno pulsado aún.
     # Solo los de «Come» y «No come»: la barra puede llevar otros (el «Escuchar» de HU-04-03).
-    pulsados = pagina.count('aria-pressed="false"') - pagina.count("data-modo-voz aria-pressed")
-    assert pulsados == 12 and 'aria-pressed="true"' not in pagina
+    sin_pulsar = re.findall(r'class="comedor__boton[^"]*" aria-pressed="false"', pagina)
+    assert len(sin_pulsar) == 12
+    assert not re.search(r'class="comedor__boton[^"]*" aria-pressed="true"', pagina)
     assert "Daniela" not in pagina
 
 
