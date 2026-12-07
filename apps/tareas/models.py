@@ -31,6 +31,13 @@ class DiaSemana(models.IntegerChoices):
     DOMINGO = 7, "Domingo"
 
 
+class EstadoAprobacion(models.TextChoices):
+    NO_NECESARIA = "no_necesaria", "No necesaria"
+    PENDIENTE = "pendiente", "Pendiente"
+    APROBADA = "aprobada", "Aprobada"
+    RECHAZADA = "rechazada", "Rechazada"
+
+
 class Tarea(models.Model):
     """Tarea del catálogo del centro (RI3.1.1). Sin fecha de creación ni estado."""
 
@@ -143,6 +150,12 @@ class Asignacion(models.Model):
     # estudiante la sigue viendo en su agenda, tachada como «Cancelada» (planificacion.py).
     cancelada = models.BooleanField(default=False, verbose_name="cancelada")
     cancelada_el = models.DateField("cancelada desde", null=True, blank=True)
+    estado_aprobacion = models.CharField(
+        "estado de aprobación",
+        max_length=15,
+        choices=EstadoAprobacion.choices,
+        default=EstadoAprobacion.NO_NECESARIA,
+    )
 
     class Meta:
         verbose_name = "asignación"
@@ -234,3 +247,28 @@ class ExcepcionAsignacion(models.Model):
 
     def __str__(self):
         return f"{self.asignacion} · {self.fecha:%d/%m/%Y} · {self.get_tipo_display()}"
+
+
+class PermisoOcio(models.Model):
+    """Permiso individual para que un estudiante cree tareas de ocio (RI3.3.2, RF3.3.3)."""
+
+    estudiante = models.OneToOneField(
+        Estudiante, on_delete=models.CASCADE, related_name="permiso_ocio"
+    )
+    permitido = models.BooleanField(default=False)
+    actualizado_por = models.ForeignKey(
+        Usuario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="permisos_ocio_gestionados",
+    )
+    actualizado_el = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "permiso de ocio"
+        verbose_name_plural = "permisos de ocio"
+
+    def __str__(self):
+        estado = "permitido" if self.permitido else "denegado"
+        return f"{self.estudiante} · ocio {estado}"

@@ -1655,3 +1655,138 @@ dialog.confirmar::backdrop {
     transform: scale(1);
   }
 }
+
+/* --- HU-03-09 · «Mi ocio» en el pie de «Tareas de hoy» (solo con el permiso del tutor) ---
+ * Al final del pie, a la derecha: el aviso de la siguiente tarea, si lo hay, queda a su lado.
+ * El pie ya pone 12 px entre los dos y, si no caben, baja de fila.
+ * En el móvil con letra grande (28 o 32) no caben a la vez la tarea, las dos flechas, el aviso
+ * de la siguiente y «Mi ocio»: la tarjeta se montaría encima del aviso (decisión 0005). Esos
+ * minutos, mientras sale el aviso, «Mi ocio» se quita y vuelve al irse el aviso (decidido con
+ * el equipo en la revisión de la PR #55). */
+.pie-agenda__ocio {
+  margin-inline-start: auto;
+}
+@media (max-width: 47.99rem) {
+  html[data-letra-grande] .pie--agenda:has(.siguiente) .pie-agenda__ocio {
+    display: none;
+  }
+}
+
+/* --- HU-05-08 · Aulas de mi visita (boceto B65) ---
+ * El embajador ve las aulas de su visita en el orden del recorrido. Las aulas no tienen
+ * dibujo: el número de orden, grande y en un círculo, hace de imagen. Rejilla con el ancho
+ * mínimo en em: con letra 32 hay menos columnas, no nombres partidos. */
+.visita__ir {
+  align-self: flex-start;
+}
+.aulas-visita {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aulas-visita > li {
+  display: flex;
+}
+.aula-visita {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--toque-grande);
+  padding: 0.5rem 0.75rem;
+  color: var(--petroleo);
+  text-decoration: none;
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.aula-visita:hover {
+  background: var(--menta-hover);
+}
+.aula-visita__numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 2em;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+  font-weight: 800;
+  color: var(--blanco);
+  background: var(--petroleo);
+  border-radius: 50%;
+}
+.aula-visita__nombre {
+  min-width: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* En la tableta, cada aula como una loseta: el número arriba y el nombre debajo. */
+@media (min-width: 48rem) {
+  .aula-visita {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+  }
+  .aula-visita__numero {
+    width: 2.4em;
+    height: 2.4em;
+  }
+}
+
+/* Un aula: su número y, debajo, la descripción con «Escuchar» (como «Qué es» en la tarea). */
+.aula-ver {
+  display: grid;
+  justify-items: center;
+  gap: var(--separacion);
+  width: 100%;
+}
+.aula-ver__numero {
+  width: 2.6em;
+  height: 2.6em;
+}
+.aula-ver__desc {
+  width: 100%;
+  font-size: var(--letra-l);
+}
+
+/* --- HU-04-06 · Botones arriba ---
+ * Con «arriba» en el perfil, la zona de botones va antes del contenido en el HTML
+ * ({% zona_botones %}). Aquí solo se quita lo que la empujaba al final de la columna
+ * «Hacerla» (margin-top: auto): sin esto, siendo la primera, se iría abajo y lo que se ve no
+ * coincidiría con el orden del barrido. */
+html[data-posicion-botones="arriba"] .col--hacer .zona-botones {
+  margin-block: 0;
+}
+
+/* --- Aviso de la siguiente tarea con letra grande (28 o 32) ---
+ * El nombre de la tarea ocupa dos líneas: con el interlineado normal, el aviso medía 148 px
+ * con la letra 32 y, en un móvil de 360 × 640, la tarjeta de la tarea ya no cabía. Con 1,2
+ * (como los demás títulos grandes) se lee igual y ocupa unos 30 px menos. */
+html[data-letra-grande] .siguiente {
+  line-height: 1.2;
+}
+
+/* --- Botones de decidir con letra grande en el móvil (confirmar, quitar, «No puedo») ---
+ * Con la letra 28 o 32 en un móvil, el icono le quitaba el sitio al texto: «Dejarla» salía
+ * partido («Dejarl / a») y «Quitar Música» se salía de la ventana. Ahí, el botón lleva solo
+ * la palabra, como el pie de la agenda (no en el perfil «solo imagen», donde el icono es lo
+ * que se ve). La pregunta y el nombre, con 1,2 de interlineado, como los demás textos
+ * grandes. */
+@media (max-width: 30rem) {
+  html[data-letra-grande]:not([data-contenido-botones="imagen"]) .fila-botones--decidir .icono-boton {
+    display: none;
+  }
+}
+html[data-letra-grande] .confirmar :is(.confirmar__pregunta, .confirmar__nombre, h2) {
+  line-height: 1.2;
+}

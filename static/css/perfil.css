@@ -366,6 +366,34 @@ html:not(.js) .perfil-panel {
   content: "▶ Empezar";
 }
 
+/* Posición de los botones (HU-04-06): una pantalla en pequeño con la fila de botones arriba
+ * o abajo (el orden va en el HTML de perfil/_muestra_posicion.html). Mide en em: crece con
+ * la letra de la opción. Los botones, rellenos en petróleo; el contenido, en menta. */
+.muestra-posicion {
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0.15em;
+  width: 2.2em;
+  height: 3em;
+  margin-left: auto;
+  padding: 0.2em;
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 0.35em;
+}
+.muestra-posicion__contenido {
+  flex: 1;
+  background: var(--menta);
+  border-radius: 0.15em;
+}
+.muestra-posicion__botones {
+  flex: none;
+  height: 0.6em;
+  background: var(--petroleo);
+  border-radius: 0.15em;
+}
+
 /* --- Vista previa en cada opción (visita al colegio, decisión 0008) ---
  * Cada tamaño de letra escrito en su tamaño; cada tamaño de botón, como un botón de ese alto;
  * tema y colores, como una muestra pintada con ellos (sus data-* aplican los tokens). */

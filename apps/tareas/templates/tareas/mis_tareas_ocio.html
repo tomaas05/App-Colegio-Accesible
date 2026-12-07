@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static botones %}
+
+{% block titulo %}Mis tareas de ocio · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% url 'agenda:dia' as atras %}{% include "_volver.html" with url=atras texto="Tareas" etiqueta="Volver a Tareas de hoy" only %}{% endblock %}
+{% block h1 %}Mis tareas de ocio{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+{# HU-04-06: «Nueva tarea» y el paso de página van juntos, abajo o arriba según su perfil. #}
+{% zona_botones %}
+<div class="encaja">
+
+  {% if asignaciones %}
+  <ul class="catalogo" id="mis-ocio" aria-labelledby="titulo" data-paginar data-estado="{desde} a {hasta} de {de}">
+    {% for asignacion in asignaciones %}
+    <li class="catalogo__tarea">
+      {% if asignacion.tarea.imagen %}
+      <img
+        class="catalogo__imagen"
+        src="{{ asignacion.tarea.imagen.url }}"
+        alt="{{ asignacion.tarea.descripcion_imagen }}"
+        width="96"
+        height="96"
+      >
+      {% endif %}
+
+      <div class="catalogo__texto">
+        <h2>{{ asignacion.tarea.nombre }}</h2>
+        <p class="catalogo__datos">
+          {{ asignacion.vigencia_desde|date:"d/m/Y" }} ·
+          {{ asignacion.hora_inicio|time:"H:i" }} a {{ asignacion.hora_fin|time:"H:i" }}
+        </p>
+        <p class="catalogo__desc">
+          {% if asignacion.estado_aprobacion == "aprobada" %}
+          <span aria-hidden="true">✓</span> Aprobada
+          {% elif asignacion.estado_aprobacion == "rechazada" %}
+          <span aria-hidden="true">✕</span> No aprobada
+          {% else %}
+          <span aria-hidden="true">○</span> Pendiente de aprobar
+          {% endif %}
+        </p>
+      </div>
+
+      <div class="catalogo__botones">
+        <a
+          class="boton boton--aux"
+          href="{% url 'tareas:editar_tarea_ocio' asignacion.id %}"
+        >Cambiar<span class="visualmente-oculto"> «{{ asignacion.tarea.nombre }}»</span></a>
+        <a
+          class="boton boton--peligro"
+          href="{% url 'tareas:eliminar_tarea_ocio' asignacion.id %}"
+        >Borrar<span class="visualmente-oculto"> «{{ asignacion.tarea.nombre }}»</span></a>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="aviso-vacio">Todavía no has creado ninguna tarea de ocio.</p>
+  {% endif %}
+</div>
+{% botones %}
+<div class="pie">
+  {% include "_paginador.html" with de="mis-ocio" que="Más tareas de ocio" only %}
+  <p class="pie__acciones">
+    <a class="boton boton--principal boton--mediano" href="{% url 'tareas:crear_tarea_ocio' %}"><span aria-hidden="true">+</span> Nueva tarea</a>
+  </p>
+</div>
+{% endzona_botones %}
+{% endblock %}

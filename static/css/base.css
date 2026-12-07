@@ -235,7 +235,8 @@ main:focus {
   min-height: 0;
 }
 .js .encaja.sin-encaje,
-.js .encaja:has(.sin-encaje) {
+.js .encaja:has(.sin-encaje),
+.js .con-flechas:has(.sin-encaje) {
   flex: 1 0 auto; /* y las zonas que la contienen también crecen: nada se sale bajo el pie */
 }
 .encaja--centro {
@@ -306,6 +307,11 @@ html[data-contenido-botones="texto"] .volver-picto__img {
      como «Miércoles» cabe al lado del botón de volver sin salirse. */
   html[data-letra-grande] .barra--sencilla .barra__titulo h1 {
     font-size: var(--letra-m);
+  }
+  /* El subtítulo («¿Quién come hoy?», «Aula 3 de 5») baja a dos líneas al lado del botón de
+     volver: con 1,2 de interlineado ocupa lo justo y la lista de debajo cabe. */
+  html[data-letra-grande] .barra--sencilla .barra__sub {
+    line-height: 1.2;
   }
   .barra--sencilla .barra__titulo h1 .dia-forma {
     width: 2em;
@@ -490,6 +496,11 @@ html[data-escuchando] main :is(button, .boton, .tarjeta, a[href]):focus-visible 
      separación del proyecto, aunque el resto de la pantalla vaya más junto. */
   .pantalla > :is(.pie, .paginador) {
     margin-top: calc(var(--separacion) - 0.5rem);
+  }
+  /* HU-04-06: con los botones arriba, el pie va entre la barra y la lista: los 12 px, debajo. */
+  html[data-posicion-botones="arriba"] .pantalla > :is(.pie, .paginador) {
+    margin-top: 0;
+    margin-bottom: calc(var(--separacion) - 0.5rem);
   }
   .barra__fecha-larga {
     display: none;

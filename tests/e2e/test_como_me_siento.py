@@ -104,14 +104,20 @@ def test_con_el_teclado_de_terminar_al_bravo(live_server, page, alumno, reloj):
     page.goto(live_server.url + reverse("agenda:terminar", args=[manos.pk]))
     page.get_by_role("button", name="He terminado").click()
     page.get_by_role("heading", name="¿Cómo te has sentido?").wait_for()
-    # Orden del barrido = orden de la pantalla: Bien, Regular, Mal y «No responder».
-    pasos = [tab_hasta(page, "Bien")]
-    pasos += [tab_hasta(page, "Regular", 1), tab_hasta(page, "Mal", 1)]
-    pasos.append(tab_hasta(page, "No responder", 1))
+    # Orden del barrido = orden de la pantalla: Bien, Regular, Mal y «No responder». Con los
+    # botones arriba (HU-04-06), «No responder» va primero.
+    if page.locator("html").get_attribute("data-posicion-botones") == "arriba":
+        pasos = [tab_hasta(page, "No responder"), tab_hasta(page, "Bien", 1)]
+        pasos += [tab_hasta(page, "Regular", 1), tab_hasta(page, "Mal", 1)]
+        atras = 2  # de «Mal» a «Bien»
+    else:
+        pasos = [tab_hasta(page, "Bien")]
+        pasos += [tab_hasta(page, "Regular", 1), tab_hasta(page, "Mal", 1)]
+        pasos.append(tab_hasta(page, "No responder", 1))
+        atras = 3  # de «No responder» a «Bien»
     assert pasos[1:] == [1, 1, 1]
-    page.keyboard.press("Shift+Tab")
-    page.keyboard.press("Shift+Tab")
-    page.keyboard.press("Shift+Tab")  # de vuelta en «Bien»
+    for _ in range(atras):
+        page.keyboard.press("Shift+Tab")  # de vuelta en «Bien»
     page.keyboard.press("Enter")
     page.get_by_role("heading", name="¡Bravo!").wait_for()
     guardada = EmocionTarea.objects.get(ejecucion__asignacion=manos, ejecucion__fecha=DIA)

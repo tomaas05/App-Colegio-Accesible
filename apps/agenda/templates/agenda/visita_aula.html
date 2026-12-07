@@ -1,0 +1,30 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}{{ aula.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
+
+{# Boceto B65 · HU-05-08 (PA2). Un aula de la visita: su número en el recorrido, su nombre y  #}
+{# su descripción, que el embajador explica a la visita. «Escuchar» la lee con la voz del     #}
+{# dispositivo y nunca suena sola (RNF4.2.4). «‹ Aulas» vuelve a la rejilla.                   #}
+{% block pantalla %}pantalla--estrecha agenda{% endblock %}
+{% block volver %}{% url 'agenda:visita_aulas' t.asignacion.pk as atras %}{% include "_volver_picto.html" with url=atras texto="Aulas" picto="tareas" etiqueta="Aulas, volver a las aulas de la visita" only %}{% endblock %}
+{% block h1 %}{{ aula.nombre }}{% endblock %}
+{% block sub %}<span class="barra__sub">Aula {{ numero }} de {{ total }}</span>{% endblock %}
+
+{% block contenido %}
+<div class="encaja encaja--centro">
+  <div class="aula-ver">
+    <span class="aula-visita__numero aula-ver__numero" aria-hidden="true">{{ numero }}</span>
+    <div class="desc aula-ver__desc">
+      <p id="aula-descripcion">{{ aula.descripcion }}</p>
+      {% if ofrecer_voz %}
+      {# Oculto hasta que agenda.js comprueba que el navegador tiene voz. Nunca suena solo. #}
+      <button type="button" class="boton boton--aux" data-escuchar data-texto="{{ aula.nombre }}. {{ aula.descripcion }}" data-parar="Parar" hidden><span aria-hidden="true">🔊</span> <span class="desc__texto-boton">Escuchar<span class="visualmente-oculto"> la descripción</span></span></button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/agenda.js' %}" defer></script>{% endblock %}

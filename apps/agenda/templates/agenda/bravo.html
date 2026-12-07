@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}¡Bravo! Has terminado {{ t.tarea.nombre }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -13,6 +13,7 @@
 {% block h1 %}¡Bravo!{% endblock %}
 
 {% block contenido %}
+{% zona_botones %}
 <div class="encaja encaja--centro">
   <section class="bravo" aria-labelledby="bravo-frase">
     <div class="bravo__dibujo">
@@ -33,6 +34,7 @@
   </section>
 </div>
 
+{% botones %}
 <div class="pie pie--bravo">
   {# «‹ Tareas» de la barra ya vuelve a la agenda: aquí solo el siguiente paso. En el móvil #}
   {# se ve «Siguiente» y el nombre de la tarea se sigue leyendo (empieza igual, WCAG 2.5.3). #}
@@ -45,4 +47,5 @@
   <a class="boton boton--principal" href="{% url 'agenda:dia' %}">Mis tareas</a>
   {% endif %}
 </div>
+{% endzona_botones %}
 {% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Permisos de ocio · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block volver %}{% url 'tareas:tareas_ocio_pendientes' as atras %}{% include "_volver.html" with url=atras texto="Tareas de ocio" only %}{% endblock %}
+{% block h1 %}Permisos de ocio{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+<div class="encaja">
+  {% if filas %}
+  <ul class="catalogo" id="permisos-ocio" aria-labelledby="titulo" data-paginar data-estado="{desde} a {hasta} de {de}">
+    {% for fila in filas %}
+    <li class="catalogo__tarea">
+      <div class="catalogo__texto">
+        <h2>{{ fila.estudiante.usuario.get_full_name }}</h2>
+        <p class="catalogo__datos">
+          {{ fila.estudiante.clase.nombre }} ·
+          {% if fila.permitido %}Permiso activo{% else %}Sin permiso{% endif %}
+        </p>
+      </div>
+      <div class="catalogo__botones">
+        <form method="post" action="{% url 'tareas:permisos_ocio' %}">
+          {% csrf_token %}
+          <input type="hidden" name="estudiante_id" value="{{ fila.estudiante.pk }}">
+          {% if fila.permitido %}
+          <input type="hidden" name="permitido" value="0">
+          <button class="boton boton--peligro" type="submit">Quitar permiso<span class="visualmente-oculto"> a {{ fila.estudiante.usuario.first_name }}</span></button>
+          {% else %}
+          <input type="hidden" name="permitido" value="1">
+          <button class="boton boton--principal boton--mediano" type="submit">Dar permiso<span class="visualmente-oculto"> a {{ fila.estudiante.usuario.first_name }}</span></button>
+          {% endif %}
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="aviso-vacio">No tienes estudiantes asignados.</p>
+  {% endif %}
+</div>
+{% include "_paginador.html" with de="permisos-ocio" que="Más estudiantes" only %}
+{% endblock %}

@@ -17,5 +17,8 @@ urlpatterns = [
     path("tarea/<int:pk>/bravo/", views.bravo, name="bravo"),
     path("tarea/<int:pk>/no-puedo/", views.no_puedo, name="no_puedo"),
     path("tarea/<int:pk>/plan-b/", views.plan_b, name="plan_b"),
+    # HU-05-08: las aulas de la visita guiada que guía el embajador.
+    path("tarea/<int:pk>/visita/", views.visita_aulas, name="visita_aulas"),
+    path("tarea/<int:pk>/visita/<int:aula_pk>/", views.visita_aula, name="visita_aula"),
     path("tarea/<int:pk>/paso/<int:paso_pk>/hecho/", views.paso_hecho, name="paso_hecho"),
 ]

@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static botones %}
+
+{% block titulo %}{% if editando %}Cambiar tarea de ocio{% else %}Nueva tarea de ocio{% endif %} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver.html" with url=atras texto="Mis tareas" etiqueta="Volver a Mis tareas de ocio" only %}{% endblock %}
+{% block h1 %}{% if editando %}Cambiar tarea de ocio{% else %}Crear tarea de ocio{% endif %}{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+<section class="encaja" aria-labelledby="titulo-form-ocio">
+  <h2 id="titulo-form-ocio" class="visualmente-oculto">
+    {% if editando %}Cambiar tarea de ocio{% else %}Crear tarea de ocio{% endif %}
+  </h2>
+
+  {% if form.errors %}
+  <div class="aviso-error" role="alert" tabindex="-1">
+    <span class="aviso-error__ico" aria-hidden="true">⚠️</span>
+    <div>
+      <p>Hay algo que revisar:</p>
+      <ul>
+        {% for field in form %}
+        {% for error in field.errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+        {% endfor %}
+        {% for error in form.non_field_errors %}
+        <li>{{ error }}</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+
+  <form method="post" class="formulario" novalidate data-form-tarea>
+    {% csrf_token %}
+    {{ form.arasaac_id_ocio }}
+    {{ form.descripcion_imagen }}
+
+    {% zona_botones %}
+    <div class="bloques" id="bloques" data-paginar data-pag-variable data-items=".bloque" data-foco="titulo" data-estado="Parte {n} de {total}">
+      <fieldset class="grupo">
+        <legend>1. Elige un pictograma o escribe un nombre</legend>
+
+        <div class="bloque">
+          {% include "tareas/_campo.html" with campo=form.nombre %}
+          <p class="campo__ayuda">Puedes dejarlo vacío si eliges un pictograma.</p>
+        </div>
+
+        <div class="bloque">
+          {% include "tareas/_buscador_pictograma.html" with campo=form.arasaac_id_ocio.html_name elegido=form.pictograma_elegido %}
+        </div>
+      </fieldset>
+
+      <fieldset class="grupo">
+        <legend>2. Elige el día y la hora (fuera del horario del cole)</legend>
+
+        <div class="bloque">
+          {% include "tareas/_campo.html" with campo=form.fecha %}
+        </div>
+
+        <div class="bloque">
+          <div class="admin__dos">
+            {% include "tareas/_campo.html" with campo=form.hora_inicio %}
+            {% include "tareas/_campo.html" with campo=form.hora_fin %}
+          </div>
+        </div>
+      </fieldset>
+    </div>
+
+    {% botones %}
+    <div class="pie pie--pasos">
+      {% include "_paginador.html" with de="bloques" que="Partes del formulario" final=True only %}
+      <div class="pie__acciones">
+        <button class="boton--principal boton--mediano" type="submit" data-solo-ultima="bloques">
+          {% if editando %}Guardar cambios{% else %}Enviar para aprobar{% endif %}
+        </button>
+      </div>
+    </div>
+    {% endzona_botones %}
+  </form>
+</section>
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/usuarios.js' %}" defer></script><script src="{% static 'js/tarea.js' %}" defer></script>{% endblock %}

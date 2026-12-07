@@ -170,7 +170,7 @@ def test_g_agenda_con_letra_grande_en_el_movil(
     revisar(page, letra=True)
 
     page.goto(live_server.url + reverse("agenda:dia"))
-    volver = page.get_by_role("link", name="Mi horario")
+    volver = page.get_by_role("link", name="Mi horario", exact=True)
     b = caja(volver)
     assert b["alto"] >= 87.5 and b["right"] <= ancho
     assert volver.locator("img.volver-picto__img").is_visible()

@@ -4,8 +4,8 @@
 {% block titulo %}Biblioteca de tareas · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
-{# Catálogo de tareas del centro (HU-03-01). Boceto B40, paso «Buscar en el catálogo».      #}
-{# Sin desplazamiento (decisión 0005): las tareas que no caben pasan de página.            #}
+{# Catálogo de tareas del centro (HU-03-01 y HU-03-07). Boceto B40, paso «Buscar en el catálogo». #}
+{# Sin desplazamiento (decisión 0005): las tareas que no caben pasan de página.                   #}
 {% block volver %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endblock %}
 {% block h1 %}Biblioteca de tareas{% endblock %}
 {% block acciones %}
@@ -57,9 +57,16 @@
         {% if tarea.descripcion %}<p class="catalogo__desc">{{ tarea.descripcion|truncatechars:90 }}</p>{% endif %}
       </div>
       <div class="catalogo__botones">
-        <a class="boton boton--aux boton--mediano" href="{% url 'tareas:editar_pasos_tarea' tarea.id %}">Pasos<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
-        <a class="boton boton--aux boton--mediano" href="{% url 'tareas:plan_b' tarea.id %}">Plan B<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
-        <a class="boton boton--principal boton--mediano" href="{% url 'tareas:asignar_tarea_con_id' tarea.id %}">Asignar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
+        <a class="boton boton--aux" href="{% url 'tareas:asignar_tarea_con_id' tarea.id %}">Asignar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
+        {% if request.user == tarea.creador or request.user.rol == "tutor" and tarea.creador.rol != "familiar" %}
+        <a class="boton boton--aux" href="{% url 'tareas:editar_pasos_tarea' tarea.id %}">Pasos<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
+        <a class="boton boton--aux" href="{% url 'tareas:plan_b' tarea.id %}">Plan B<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
+        <a class="boton boton--aux" href="{% url 'tareas:editar_tarea' tarea.id %}">Modificar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
+        {% endif %}
+        {# HU-03-07: solo quien la ha creado la puede borrar. #}
+        {% if request.user == tarea.creador %}
+        <a class="boton boton--peligro" href="{% url 'tareas:eliminar_tarea' tarea.id %}">Borrar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
+        {% endif %}
       </div>
     </li>
     {% endfor %}

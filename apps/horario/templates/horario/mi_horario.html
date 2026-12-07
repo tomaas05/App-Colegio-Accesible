@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static reloj %}
+{% load static reloj botones %}
 
 {% block titulo %}Mi horario · {{ dia.label }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
@@ -14,6 +14,7 @@
 {% block h1 %}{% include "_dia_forma.html" with numero=dia.value only %} {{ dia.label }}{% if es_hoy %}<span class="mi-horario__es-hoy"><span class="visualmente-oculto">,</span> hoy</span>{% elif donde_estamos %}<span class="visualmente-oculto">. {{ donde_estamos }}</span>{% endif %}{% endblock %}
 
 {% block contenido %}
+{% zona_botones %}
 {% if propio %}
 {# Sesión con la profesora del 03/12 (decisión 0009): el alumno rellena su horario de hoy.   #}
 {# De 9:30 a 14:30, en orden: sus actividades (se tocan para cambiarlas o quitarlas), las    #}
@@ -87,12 +88,14 @@
   <p class="mi-horario__vacio vacio">Este día no hay clase.</p>
 </div>
 {% endif %}
+{% botones %}
 {% if es_hoy %}
 {# Sus tareas, desde el horario de hoy. Con el pictograma de la agenda (decisión 0008). #}
 <div class="pie pie--horario">
   <a class="boton boton--principal volver-picto" href="{% url 'agenda:dia' %}"><img class="volver-picto__img" src="{% static 'img/pictogramas/tareas.png' %}" alt="" width="64" height="64"> Tareas de hoy</a>
 </div>
 {% endif %}
+{% endzona_botones %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/agenda.js' %}" defer></script>{% endblock %}

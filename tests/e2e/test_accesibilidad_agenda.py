@@ -14,7 +14,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda import servicios
+from apps.tareas.models import PermisoOcio
 from apps.usuarios.models import Estudiante
+
+from . import ayudas
 
 pytestmark = pytest.mark.e2e
 
@@ -127,3 +130,60 @@ def test_el_aviso_de_la_siguiente_aparece_sin_recargar(live_server, page, lucia,
     monkeypatch.setattr(servicios, "ahora", lambda: a_las(11, 50))
     page.clock.run_for(31_000)
     page.get_by_role("status").get_by_text("Después, a las 12:00").wait_for()
+
+
+# --- HU-03-09 · «Mi ocio» en el pie, con el aviso de la siguiente tarea al lado -------------
+
+# Lo que no se puede montar en «Tareas de hoy»: las tarjetas que se ven, las flechas y lo que
+# hay en el pie. revisar() mira los botones; el aviso de la siguiente no lo es.
+_SE_MONTAN = """() => {
+  const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const cajas = [...document.querySelectorAll(
+    '#tareas > li, .con-flechas > .flecha, .pie--agenda .siguiente, .pie-agenda__ocio'
+  )].filter(vis).map(e => [e, e.getBoundingClientRect()]);
+  const malos = [];
+  for (let i = 0; i < cajas.length; i++)
+    for (let j = i + 1; j < cajas.length; j++) {
+      const [a, ra] = cajas[i], [b, rb] = cajas[j];
+      if (a.contains(b) || b.contains(a)) continue;
+      const x = Math.min(ra.right, rb.right) - Math.max(ra.left, rb.left);
+      const y = Math.min(ra.bottom, rb.bottom) - Math.max(ra.top, rb.top);
+      if (x > 1 && y > 1) malos.push(`${a.className} / ${b.className}`);
+    }
+  return malos;
+}"""
+
+
+@pytest.mark.parametrize("hora", [(11, 52), (9, 5)], ids=["con-aviso", "sin-aviso"])
+@pytest.mark.parametrize("tamano", ayudas.RESOLUCIONES)
+@pytest.mark.parametrize("codigo", ["A01", ayudas.PEOR_PERFIL])
+def test_mi_ocio_en_el_pie(live_server, page, client, datos, monkeypatch, codigo, tamano, hora):
+    """Con permiso de ocio, «Mi ocio» sale al pie y nada se monta. En el móvil con letra
+    grande, mientras sale el aviso de la siguiente tarea, se quita (no cabrían los dos)."""
+    monkeypatch.setattr(servicios, "ahora", lambda: a_las(*hora))
+    estudiante = Estudiante.objects.get(codigo_estudiante=codigo)
+    PermisoOcio.objects.update_or_create(estudiante=estudiante, defaults={"permitido": True})
+    ayudas.con_sesion(page, live_server, client, estudiante.usuario)
+    ancho, alto = ayudas.RESOLUCIONES[tamano]
+    page.set_viewport_size({"width": ancho, "height": alto})
+    page.goto(live_server.url + reverse("agenda:dia"))
+    ayudas.revisar(page, codigo == ayudas.PEOR_PERFIL)
+    assert page.evaluate(_SE_MONTAN) == []
+    hay_aviso = page.locator(".pie--agenda .siguiente").count() > 0
+    letra_grande = page.locator("html[data-letra-grande]").count() > 0
+    ocio = page.get_by_role("link", name="Mi ocio")
+    if hay_aviso and letra_grande and ancho < 768:
+        assert not ocio.is_visible()
+    else:
+        assert ocio.is_visible()
+        ocio.click()
+        page.wait_for_url(f"**{reverse('tareas:mis_tareas_ocio')}")
+        page.wait_for_load_state("networkidle")
+
+
+def test_sin_permiso_no_hay_mi_ocio(live_server, page, client, datos):
+    estudiante = Estudiante.objects.get(codigo_estudiante="A01")
+    ayudas.con_sesion(page, live_server, client, estudiante.usuario)
+    page.goto(live_server.url + reverse("agenda:dia"))
+    page.wait_for_load_state("networkidle")
+    assert page.get_by_role("link", name="Mi ocio").count() == 0

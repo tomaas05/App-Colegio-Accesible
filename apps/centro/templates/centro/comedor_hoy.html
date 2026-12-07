@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Comedor de hoy · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
@@ -14,6 +14,7 @@
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
 {# Visita al colegio (decisión 0008): las flechas para pasar van a los lados, no al pie.      #}
+{% zona_botones %}
 <div class="con-flechas">
   {% include "_flecha.html" with de="clases-comedor" sentido="antes" nombre="Clases de antes" only %}
   <div class="encaja encaja--centro">
@@ -37,6 +38,7 @@
   {% include "_flecha.html" with de="clases-comedor" sentido="despues" nombre="Clases de después" only %}
 </div>
 <p class="visualmente-oculto" data-pag-estado-de="clases-comedor"></p>
+{% botones %}
 <div class="pie comedor__pie">
   <p class="comedor__total"><span><span aria-hidden="true">🍽️</span> Comen hoy: <strong>{{ resumen.comen }}</strong></span> <span class="comedor__faltan">{{ resumen.texto_faltan }}</span></p>
   {# Revisión con Javi: volver a la tarea tiene que verse bien, no solo arriba en la esquina. #}
@@ -46,4 +48,5 @@
     <a class="boton {% if resumen.faltan %}boton--mediano{% else %}boton--principal{% endif %} comedor__volver" href="{{ volver }}"><span aria-hidden="true">‹</span> Volver a la tarea</a>
   </p>
 </div>
+{% endzona_botones %}
 {% endblock %}

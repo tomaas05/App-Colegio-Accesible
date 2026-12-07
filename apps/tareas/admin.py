@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Asignacion, ExcepcionAsignacion, Paso, PlanB, Tarea
+from .models import Asignacion, ExcepcionAsignacion, Paso, PermisoOcio, PlanB, Tarea
 
 
 class PasoInline(admin.TabularInline):
@@ -38,8 +38,12 @@ class AsignacionAdmin(admin.ModelAdmin):
         "dias_semana",
         "vigencia_desde",
         "vigencia_hasta",
+        "estado_aprobacion",
         "cancelada",
     )
-    list_filter = ("estudiante__clase", "tarea__ambito", "cancelada")
-    search_fields = ("tarea__nombre", "estudiante__usuario__first_name")
-    inlines = [ExcepcionInline]
+    list_filter = ("estudiante__clase", "tarea__ambito", "estado_aprobacion", "cancelada")
+
+    @admin.register(PermisoOcio)
+    class PermisoOcioAdmin(admin.ModelAdmin):
+        list_display = ("estudiante", "permitido", "actualizado_por", "actualizado_el")
+        list_filter = ("permitido",)

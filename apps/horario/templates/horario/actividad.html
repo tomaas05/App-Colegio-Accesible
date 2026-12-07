@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static reloj %}
+{% load static reloj botones %}
 
 {% block titulo %}{{ actividad.asignatura.nombre }} · Mi horario · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
@@ -15,18 +15,21 @@
 
 {% block contenido %}
 <div class="encaja encaja--centro actividad-alumno__cuerpo">
+  {% zona_botones %}
   <div class="ficha actividad-alumno__ficha">
     <img class="ficha__imagen" src="{{ actividad.asignatura.imagen.url }}" alt="{{ actividad.asignatura.descripcion_imagen }}" width="96" height="96">
     {% reloj actividad.hora_inicio actividad.hora_fin "ficha__reloj" titulo=actividad.asignatura.nombre %}
   </div>
+  {% botones %}
   <div class="actividad-alumno__botones">
     <a class="boton boton--decidir boton--seguir" href="{% url 'horario:cambiar_actividad' actividad.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Cambiar por otra</a>
     <a class="boton boton--decidir boton--seguir" href="{% url 'horario:cambiar_tiempo' actividad.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="reloj" only %}</span> Cambiar el tiempo</a>
     <a class="boton boton--decidir boton--no-puedo" href="{% url 'horario:quitar_actividad' actividad.pk %}" data-confirmar="confirmar-quitar"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="papelera" only %}</span> Quitar<span class="visualmente-oculto"> {{ actividad.asignatura.nombre }}</span></a>
   </div>
+  {% endzona_botones %}
 </div>
 
-{% include "horario/_quitar.html" with actividad=actividad id="confirmar-quitar" ventana=True csrf_token=csrf_token only %}
+{% include "horario/_quitar.html" with actividad=actividad id="confirmar-quitar" ventana=True csrf_token=csrf_token perfil_activo=perfil_activo only %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/agenda.js' %}" defer></script>{% endblock %}

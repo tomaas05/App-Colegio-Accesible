@@ -8,7 +8,7 @@ from django.utils import timezone
 from apps.comun import pictogramas
 from apps.usuarios.vinculos import estudiantes_de
 
-from .models import Asignacion, DiaSemana, Estudiante, Paso, Tarea
+from .models import Asignacion, DiaSemana, EstadoAprobacion, Estudiante, Paso, Tarea
 
 FALTA_IMAGEN = "Sube una imagen o elige un pictograma de ARASAAC."
 
@@ -184,12 +184,14 @@ class AsignacionForm(forms.ModelForm):
             )
 
         if estudiantes and hora_inicio and hora_fin and dias_semana:
-            from datetime import date
-
             for estudiante in estudiantes:
                 solapes = Asignacion.objects.filter(
                     estudiante=estudiante,
                     cancelada=False,
+                    estado_aprobacion__in=(
+                        EstadoAprobacion.NO_NECESARIA,
+                        EstadoAprobacion.APROBADA,
+                    ),
                     hora_inicio__lt=hora_fin,
                     hora_fin__gt=hora_inicio,
                 )
@@ -392,3 +394,64 @@ class NoSePuedeForm(forms.Form):
         help_text="Una frase corta. Por ejemplo: llueve y el huerto está cerrado.",
         error_messages={"required": "Escribe por qué no se puede."},
     )
+
+
+# --- HU-03-09 · Crear o modificar una tarea de ocio por el estudiante ---
+
+
+class TareaOcioForm(ConPictograma, forms.Form):
+    """HU-03-09 · Crear o modificar una tarea de ocio por el estudiante."""
+
+    campo_pictograma = "arasaac_id_ocio"
+
+    nombre = forms.CharField(
+        label="Nombre de la actividad",
+        max_length=80,
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+    arasaac_id_ocio = forms.CharField(required=False, widget=forms.HiddenInput())
+    descripcion_imagen = forms.CharField(required=False, max_length=150, widget=forms.HiddenInput())
+    fecha = forms.DateField(
+        label="Día",
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"class": "form-control", "type": "date"}),
+    )
+    hora_inicio = forms.TimeField(
+        label="Hora de inicio",
+        widget=forms.TimeInput(format="%H:%M", attrs={"class": "form-control", "type": "time"}),
+    )
+    hora_fin = forms.TimeField(
+        label="Hora de fin",
+        widget=forms.TimeInput(format="%H:%M", attrs={"class": "form-control", "type": "time"}),
+    )
+
+    def __init__(self, *args, tiene_imagen=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.tiene_imagen = tiene_imagen
+
+    def clean_arasaac_id_ocio(self):
+        return _id_de_pictograma(self.cleaned_data.get("arasaac_id_ocio"))
+
+    def clean(self):
+        datos = super().clean()
+        picto = datos.get("arasaac_id_ocio")
+        nombre = (datos.get("nombre") or "").strip()
+        desc_img = (datos.get("descripcion_imagen") or "").strip()
+
+        if not picto and not self.tiene_imagen:
+            self.add_error("arasaac_id_ocio", "Elige un pictograma para tu tarea de ocio.")
+
+        # Si el estudiante solo elige pictograma, el nombre se toma de su descripción.
+        if not nombre:
+            datos["nombre"] = desc_img or "Tarea de ocio"
+        else:
+            datos["nombre"] = nombre
+
+        if not desc_img:
+            datos["descripcion_imagen"] = datos["nombre"]
+
+        inicio, fin = datos.get("hora_inicio"), datos.get("hora_fin")
+        if inicio and fin and fin <= inicio:
+            self.add_error("hora_fin", FIN_ANTES_QUE_INICIO)
+
+        return datos

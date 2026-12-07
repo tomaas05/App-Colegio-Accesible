@@ -64,6 +64,14 @@ OPCIONES_POR_ROL = {
             "Modificar o cancelar una tarea, en un día o en toda la serie.",
             "tareas:tareas_planificadas",
         ),
+        # HU-03-10: una sola entrada, para que el panel lateral quepa en un ordenador de 768 px
+        # de alto con 12 px entre enlaces. Los permisos se abren desde ella (y el boceto los
+        # pone en la ficha del alumno, no en el menú).
+        (
+            "Tareas de ocio",
+            "Aprobar las que proponen tus estudiantes y darles permiso para crearlas.",
+            "tareas:tareas_ocio_pendientes",
+        ),
         (
             "Alumnos",
             "Cómo ve la agenda cada uno: colores, letra, botones y temporizador.",
@@ -101,7 +109,17 @@ OPCIONES_POR_ROL = {
             "seguimiento:familiar",
         ),
         ("Crear una tarea", "Con su imagen y sus pasos.", "tareas:crear_tarea"),
-        ("Biblioteca de tareas", "Busca y asigna las tareas que ya existen.", "tareas:catalogo"),
+        ("Biblioteca de tareas", "Las tareas que ya existen.", "tareas:catalogo"),
+        (
+            "Tareas planificadas",
+            "Modificar o cancelar las tareas que has programado.",
+            "tareas:tareas_planificadas",
+        ),
+        (
+            "Tareas de ocio por aprobar",
+            "Aprobar o rechazar las tareas de ocio de tu estudiante.",
+            "tareas:tareas_ocio_pendientes",
+        ),
     ],
 }
 
@@ -119,6 +137,8 @@ ICONOS = {
     "centro:visitas": "escuela",
     "tareas:crear_tarea": "mas",
     "tareas:catalogo": "archivo",
+    "tareas:tareas_planificadas": "reloj",
+    "tareas:tareas_ocio_pendientes": "archivo",
     "perfil:lista": "personas",
     "usuarios:mis_estudiantes": "personas",
 }

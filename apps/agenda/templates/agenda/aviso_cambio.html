@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Un cambio en tus tareas · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -14,12 +14,15 @@
 
 {% block contenido %}
 <div class="confirmar confirmar--pagina encaja encaja--centro encaja--fija">
+  {% zona_botones %}
   {% if aviso.tarea %}<img src="{{ aviso.tarea.imagen.url }}" alt="{{ aviso.tarea.descripcion_imagen }}" width="96" height="96">{% endif %}
   <p class="confirmar__nombre" id="aviso-texto">{{ aviso.mensaje }}</p>
   {% if quedan %}<p class="aviso-cambio__quedan">{% if quedan == 1 %}Tienes otro aviso.{% else %}Tienes {{ quedan }} avisos más.{% endif %}</p>{% endif %}
+  {% botones %}
   <form method="post" action="{% url 'agenda:aviso_visto' aviso.pk %}">
     {% csrf_token %}
     <button type="submit" class="boton boton--principal" aria-describedby="aviso-texto">Entendido</button>
   </form>
+  {% endzona_botones %}
 </div>
 {% endblock %}

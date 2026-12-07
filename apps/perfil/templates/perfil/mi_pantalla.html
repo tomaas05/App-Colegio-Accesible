@@ -52,6 +52,7 @@
               {# El nombre, en la letra del alumno (que lo pueda leer); la muestra, en su tamaño. #}
               {% if g.campo == "tamano_letra" %}<span class="muestra-letra" data-letra="{{ valor }}" aria-hidden="true">Aa</span>
               {% elif g.campo == "tamano_botones" %}<span class="muestra-tam-boton" data-botones="{{ valor }}" aria-hidden="true">Botón</span>
+              {% elif g.campo == "posicion_botones" %}{% include "perfil/_muestra_posicion.html" with valor=valor only %}
               {% elif g.campo == "tema" %}<span class="muestra-color" data-tema="{{ valor }}" data-paleta="{{ perfil.paleta }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
               {% elif g.campo == "paleta" %}<span class="muestra-color" data-paleta="{{ valor }}" data-tema="{{ perfil.tema }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
               {% elif g.campo == "muestra_hora" and valor != "ninguno" %}<span class="muestra-hora" aria-hidden="true">{% reloj_muestra valor %}</span>

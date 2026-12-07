@@ -135,8 +135,21 @@ def test_el_panel_no_atrapa_el_foco(live_server, page, client, datos):
 def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
     """Saltar al contenido → logotipo → panel lateral → «Salir» → contenido."""
     abrir(page, live_server, client, "tutor", "ordenador")
+    elementos_esperados = [
+        "Inicio",
+        "Seguimiento de hoy",
+        "Crear una tarea",
+        "Biblioteca de tareas",
+        "Tareas planificadas",
+        "Tareas de ocio",
+        "Alumnos",
+        "Reprografía",
+        "Salir",
+    ]
+    # 1 (Saltar) + 1 (logotipo) + len(elementos_esperados) + 1 (entrar en main)
+    total_tabs = 2 + len(elementos_esperados) + 1
     recorrido = []
-    for _ in range(11):  # 10 paradas hasta «Salir» y una más, ya en el contenido
+    for _ in range(total_tabs):
         page.keyboard.press("Tab")
         recorrido.append(
             page.evaluate(
@@ -146,16 +159,7 @@ def test_recorrido_con_teclado_en_ordenador(live_server, page, client, datos):
         )
     assert recorrido[0] == "Saltar al contenido"
     assert recorrido[1] == "" or "Despega" in recorrido[1]
-    assert recorrido[2:10] == [
-        "Inicio",
-        "Seguimiento de hoy",
-        "Crear una tarea",
-        "Biblioteca de tareas",
-        "Tareas planificadas",
-        "Alumnos",
-        "Reprografía",
-        "Salir",
-    ]
+    assert recorrido[2 : 2 + len(elementos_esperados)] == elementos_esperados
     # El primer Tab después de «Salir» ya está en el contenido.
     assert page.evaluate("document.activeElement.closest('main') !== null")
 

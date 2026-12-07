@@ -235,7 +235,8 @@ def test_6_el_alumno_cambia_su_letra_y_se_ve_al_momento(live_server, page, lucia
     with page.expect_navigation():
         page.get_by_role("button", name="Muy grande (32 px)").click()
     assert page.locator("html").get_attribute("data-letra") == "32"
-    expect(page.get_by_role("status")).to_contain_text("Hecho")
+    # Hay dos avisos «status»: el del cambio y el de la voz (HU-04-03), que está vacío.
+    expect(page.get_by_role("status").filter(has_text="Hecho")).to_be_visible()
     expect(page.get_by_role("button", name="Muy grande (32 px)")).to_have_attribute(
         "aria-pressed", "true"
     )

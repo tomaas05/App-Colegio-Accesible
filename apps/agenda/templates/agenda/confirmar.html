@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}{{ pregunta }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -14,8 +14,10 @@
 
 {% block contenido %}
 <div class="confirmar confirmar--pagina encaja encaja--centro encaja--fija">
+  {% zona_botones %}
   <img src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
   <p class="confirmar__nombre">{{ t.tarea.nombre }}</p>
+  {% botones %}
   <div class="fila-botones fila-botones--decidir">
     <a class="boton boton--decidir boton--seguir" href="{% url 'agenda:detalle' t.asignacion.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Seguir con la tarea</a>
     <form method="post" action="{{ accion }}">
@@ -23,5 +25,6 @@
       <button type="submit" class="boton boton--decidir {% if peligro %}boton--no-puedo{% else %}boton--principal{% endif %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre=icono only %}</span> {{ boton }}</button>
     </form>
   </div>
+  {% endzona_botones %}
 </div>
 {% endblock %}

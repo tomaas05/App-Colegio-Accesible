@@ -435,7 +435,7 @@ def entrar(client, usuario):
 
 
 def test_el_tutor_ve_el_horario_de_su_alumno(client, lucia):
-    poner(lucia, time(9, 30), 60, "Logopedia")
+    poner(lucia, time(9, 30), 60, "Logopedia", fecha=DIA)
     html = entrar(client, "tutor").get(reverse("horario:del_alumno", args=["A01"]))
     html = html.content.decode()
     assert "Logopedia" in html and "La ha puesto Lucía" in html
