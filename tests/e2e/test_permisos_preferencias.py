@@ -83,6 +83,28 @@ def test_el_tutor_permite_el_tipo_de_temporizador_y_no_los_avisos(
     assert sofia.perfil.puede_cambiar == ["tipo_temporizador"]
 
 
+@pytest.mark.parametrize("nombre", TAMANOS)
+def test_con_la_letra_de_sofia_cabe_cada_categoria(live_server, page, client, sofia, nombre):
+    """Cada pantalla de la lista de categorías y cada panel, con la letra 32 y los botones 88
+    de Sofía: una tarjeta larga («Mostrar u ocultar el temporizador») o una casilla con una
+    frase larga no pueden tapar el paginador ni desplazar la pantalla."""
+    con_sesion(page, live_server, client, Usuario.objects.get(username="tutor"))
+    tamano(page, nombre)
+    page.goto(live_server.url + reverse("perfil:editar", args=[PEOR_PERFIL]))
+    claves = page.locator("[data-abrir]").evaluate_all("bs => bs.map((b) => b.dataset.abrir)")
+    siguiente = page.locator("[data-paginador='categorias'] [data-pag='1']")
+    for _ in claves:
+        revisar(page)
+        if not siguiente.is_visible() or siguiente.is_disabled():
+            break
+        siguiente.click()
+    for clave in claves:
+        abrir_categoria(page, clave)
+        expect(page.locator(f'[data-panel="{clave}"]')).to_be_visible()
+        revisar(page)
+        page.click("[data-perfil-atras]")
+
+
 def test_al_marcar_los_avisos_la_tarjeta_los_cuenta(live_server, page, client, sofia):
     con_sesion(page, live_server, client, Usuario.objects.get(username="tutor"))
     tamano(page, "tablet-horizontal")

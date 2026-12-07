@@ -190,13 +190,17 @@ def mi_pantalla(request):
         perfil.save(update_fields=[campo])
         elegida = next((texto for _, texto, si in _opciones(perfil, campo) if si), "")
         messages.success(request, f"Hecho: {elegida}.")
-        return redirect(f"{reverse('perfil:mi_pantalla')}?categoria={clave}")
+        # Vuelve a la misma categoría y, si las opciones no caben en una pantalla, a la página
+        # de la que acaba de elegir: que vea su ✓ sin tener que buscarla.
+        return redirect(f"{reverse('perfil:mi_pantalla')}?categoria={clave}&campo={campo}")
 
     if clave:
         nombre, campos = CATEGORIAS_PERFIL[clave]
+        recien = request.GET.get("campo", "")
         grupos = [
             {
                 "campo": campo,
+                "recien": campo == recien,
                 "pregunta": PREGUNTAS.get(campo, nombre) if len(campos) > 1 else nombre,
                 "opciones": _opciones(perfil, campo),
             }

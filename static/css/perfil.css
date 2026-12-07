@@ -97,7 +97,8 @@
   font-weight: 800;
   color: var(--petroleo);
 }
-/* Una frase que explica las opciones (Crear tareas). No cambia con el perfil del alumno. */
+/* Una frase que explica las opciones. Es para el tutor: lleva data-letra="20" y no cambia
+   con el perfil del alumno. */
 .grupo-opciones__ayuda {
   flex: none;
   margin: 0 0 0.6rem;
@@ -149,6 +150,9 @@
  * No hay vista previa aparte. */
 .perfil {
   gap: 0.75rem;
+  /* La letra del tutor, guardada antes de entrar en la tarjeta (que cambia --tamano-base con
+     el data-letra del alumno): una variable con var() se resuelve donde se declara. */
+  --letra-tutor: var(--tamano-base);
 }
 .perfil h2,
 .perfil p {
@@ -164,10 +168,13 @@
   border: 3px solid var(--petroleo);
   border-radius: var(--radio-tarjeta);
 }
+/* Lo que es para el tutor va con su letra; la vista previa son las tarjetas de las categorías
+   y las opciones con muestra. Con la letra 32 en el móvil, un título en dos o tres líneas
+   no dejaba sitio ni para una opción. */
 .perfil-tarjeta h2,
 .perfil-tarjeta legend {
   font-family: var(--fuente-titulos);
-  font-size: 1.1em;
+  font-size: calc(var(--letra-tutor) * 1.1);
   font-weight: 800;
   color: var(--petroleo);
 }
@@ -211,7 +218,8 @@
   font-weight: 800;
   color: var(--petroleo);
 }
-.perfil-categoria span {
+/* Lo elegido (y el candado). No el trozo del nombre que se esconde en el móvil. */
+.perfil-categoria > span {
   color: var(--gris);
 }
 /* Paso 2: las opciones de una categoría. Sin caja propia: la caja es la tarjeta. */
@@ -226,7 +234,8 @@
 }
 .perfil-panel .opciones-lista {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  /* En em: con la letra grande, menos columnas (la muestra no se sale de su opción). */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9em), 1fr));
 }
 .opciones-grupo {
   display: contents;
@@ -236,14 +245,22 @@
   display: flex;
   background: var(--blanco);
 }
+/* Las casillas (sí o no) no tienen nada que enseñar en la letra del alumno: van con la del
+   tutor, como la de «puede cambiarlo», y cada una en su fila. */
+.perfil-panel .opcion-check {
+  grid-column: 1 / -1;
+  font-size: var(--letra-tutor);
+}
 /* Temporizador: cada tipo con un dibujo pequeño de cómo se ve (lineal, radial o numérico). */
 .opcion-radio--muestra {
   flex-wrap: wrap;
 }
 /* En el móvil, la muestra al lado del nombre (que se parte en líneas) y no debajo: así cabe
-   al menos una opción por pantalla también con la letra y los botones al máximo. */
+   al menos una opción por pantalla también con la letra y los botones al máximo. Las muestras
+   anchas («Empezar», «▶ Empezar», el reloj) van debajo: al lado dejaban el nombre en una
+   columna de una letra. */
 @media (max-width: 30rem) {
-  .opcion-radio--muestra:not(:has(.muestra-hora)) {
+  .opcion-radio--muestra:not(:has(.muestra-hora, .muestra-boton--texto, .muestra-boton--ambos)) {
     flex-wrap: nowrap;
   }
   .opcion-radio--muestra > span:not([class*="muestra"]) {
@@ -483,7 +500,10 @@ html:not(.js) .perfil-panel {
     top: 0.5rem;
     right: 0.5rem;
   }
-  .perfil-categoria__permiso-texto {
+  /* «Mostrar u ocultar el temporizador»: en el móvil, «Mostrar u ocultar»; el resto se
+     sigue leyendo. */
+  .perfil-categoria__permiso-texto,
+  .perfil-categoria__solo-ancho {
     position: absolute;
     width: 1px;
     height: 1px;
