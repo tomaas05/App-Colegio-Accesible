@@ -159,17 +159,29 @@ def test_pantallas_de_entrada(live_server, page, datos, tamano, pantalla):
     revisar(page)
 
 
+def dia_incompleto():
+    """El día de los datos de prueba con una sola clase terminada en el comedor."""
+    from apps.centro.models import ClaseComedorTerminada
+
+    fechas = list(ClaseComedorTerminada.objects.values_list("fecha", flat=True))
+    return next(f for f in fechas if fechas.count(f) == 1).isoformat()
+
+
 def rutas_de_adulto():
     clase = Clase.objects.order_by("pk").first()
     return {
         "comedor": ("admin", reverse("centro:comedor")),
+        # HU-05-05: el día incompleto de los datos de prueba (con «Sin terminar» y «Sin marcar»).
+        "listado-comedor": ("admin", f"{reverse('centro:comedor_listado')}?dia={dia_incompleto()}"),
         "horario-escolar": ("admin", reverse("horario:cargar") + f"?clase={clase.pk}"),
         "alumnos": ("tutor", reverse("perfil:lista")),
         "perfil-visual": ("tutor", reverse("perfil:editar", args=[PEOR_PERFIL])),
     }
 
 
-@pytest.mark.parametrize("pantalla", ["comedor", "horario-escolar", "alumnos", "perfil-visual"])
+@pytest.mark.parametrize(
+    "pantalla", ["comedor", "listado-comedor", "horario-escolar", "alumnos", "perfil-visual"]
+)
 @pytest.mark.parametrize("tamano", RESOLUCIONES)
 def test_pantallas_del_acta_de_adultos(live_server, page, client, datos, tamano, pantalla):
     usuario, ruta = rutas_de_adulto()[pantalla]

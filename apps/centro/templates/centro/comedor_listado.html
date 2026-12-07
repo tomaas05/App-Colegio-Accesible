@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Listado del comedor · {{ listado.texto_dia|capfirst }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}"><link rel="stylesheet" href="{% static 'css/comedor-listado.css' %}">{% endblock %}
+
+{# HU-05-05 (AGENDA-282) · Administrador. Boceto B68 «Listado del comedor».                  #}
+{# Se elige el día con «Ver» (GET, nada cambia al escribir la fecha: WCAG 3.2.2) y se ve, por #}
+{# clase, quién come, quién no y quién está sin marcar. «Descargar PDF» baja lo mismo para la #}
+{# cocina. Solo nombre, clase y si come. Sin desplazamiento (decisión 0005): las clases se    #}
+{# pasan con «Anterior / Siguiente»; en el móvil cada clase es una tarjeta (usuarios.css).    #}
+{% block volver %}{% url 'centro:comedor' as atras %}{% include "_volver.html" with url=atras texto="Comedor" etiqueta="Volver a comedor y menú" only %}{% endblock %}
+{% block h1 %}Listado del comedor{% endblock %}
+
+{% block contenido %}
+<form method="get" class="listado__dia" novalidate>
+  <div class="campo">{{ form.dia.as_field_group }}</div>
+  <button class="boton--aux" type="submit">Ver</button>
+</form>
+
+{# Como el título del PDF: la fecha y el total. En el móvil no se ven el año (ya está en  #}
+{# el campo del día) ni «hasta ahora» (lo dice el aviso de debajo), pero se leen.          #}
+<h2 class="centro__titulo" id="listado-titulo"><span class="visualmente-oculto">Vista previa del </span>{{ listado.texto_corto|capfirst }}<span class="listado__ancho"> de {{ listado.fecha.year }}</span>{% if not listado.frase %}: {{ listado.texto_comen }}{% if not listado.completo %}<span class="listado__ancho"> hasta ahora</span>{% endif %}{% endif %}</h2>
+{% if listado.frase %}
+<p class="aviso-vacio" data-listado-frase>{{ listado.frase }}</p>
+{% else %}
+{% if listado.texto_incompleto %}<p class="listado__incompleto" data-listado-incompleto>{{ listado.texto_incompleto }}</p>{% endif %}
+<div class="tabla-caja encaja">
+  <table class="tabla tabla--tarjetas listado__tabla" role="table" aria-labelledby="listado-titulo">
+    <thead role="rowgroup">
+      <tr role="row"><th role="columnheader" scope="col">Clase</th><th role="columnheader" scope="col">Come</th><th role="columnheader" scope="col">No come</th>{% if listado.sin_marcar %}<th role="columnheader" scope="col">Sin marcar</th>{% endif %}</tr>
+    </thead>
+    <tbody role="rowgroup" id="clases-listado" data-paginar data-pag-variable data-estado="Clases {desde} a {hasta} de {de}">
+      {% for f in listado.filas %}
+      <tr role="row">
+        <th role="rowheader" scope="row">
+          {{ f.clase }}{% if not f.terminada %} <span class="listado__sin-terminar">Sin terminar</span>{% endif %}
+          {% if f.tutor %}<span class="tabla__sub">{{ f.tutor }}</span>{% endif %}
+        </th>
+        {# Una celda vacía («Nadie») no ocupa sitio en la tarjeta del móvil (tabla__vacia). #}
+        <td role="cell" data-columna="Come"{% if not f.comen %} class="tabla__vacia"{% endif %}>{% if f.comen %}<b>{{ f.comen|length }}</b> · {{ f.texto_comen }}{% else %}<span aria-hidden="true">—</span><span class="visualmente-oculto">Nadie</span>{% endif %}</td>
+        <td role="cell" data-columna="No come"{% if not f.no_comen %} class="tabla__vacia"{% endif %}>{% if f.no_comen %}<b>{{ f.no_comen|length }}</b> · {{ f.texto_no_comen }}{% else %}<span aria-hidden="true">—</span><span class="visualmente-oculto">Nadie</span>{% endif %}</td>
+        {% if listado.sin_marcar %}<td role="cell" data-columna="Sin marcar"{% if not f.sin_marcar %} class="tabla__vacia"{% endif %}>{% if f.sin_marcar %}<b>{{ f.sin_marcar|length }}</b> · {{ f.texto_sin_marcar }}{% else %}<span aria-hidden="true">—</span><span class="visualmente-oculto">Nadie</span>{% endif %}</td>{% endif %}
+      </tr>
+      {% endfor %}
+      {# El total, como la última fila del PDF. En el móvil es una tarjeta más. #}
+      <tr role="row" class="listado__fila-total" data-listado-total>
+        <th role="rowheader" scope="row">Total del centro</th>
+        <td role="cell" data-columna="Come"><b>{{ listado.comen }}</b>{% if not listado.completo %} hasta ahora{% endif %}</td>
+        <td role="cell" data-columna="No come"><b>{{ listado.no_comen }}</b></td>
+        {% if listado.sin_marcar %}<td role="cell" data-columna="Sin marcar"><b>{{ listado.sin_marcar }}</b></td>{% endif %}
+      </tr>
+    </tbody>
+  </table>
+</div>
+{% include "_paginador.html" with de="clases-listado" que="Más clases" only %}
+<div class="pie">
+  <div class="pie__acciones">
+    <a class="boton boton--principal boton--mediano" href="{% url 'centro:comedor_listado_pdf' %}?dia={{ listado.fecha|date:'Y-m-d' }}" download="{{ listado.nombre_archivo }}">Descargar PDF<span class="visualmente-oculto"> del {{ listado.texto_dia }}</span></a>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

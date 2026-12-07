@@ -68,7 +68,8 @@ def test_el_lateral_tiene_inicio_las_opciones_del_rol_y_salir(client, datos, usu
     assert '<nav aria-label="Principal">' in html
     rol = Usuario.objects.get(username=usuario).rol
     textos = re.findall(r'<a class="lateral__enlace[^>]*>([^<]+)</a>', html)
-    assert textos == ["Inicio", *[opcion["texto"] for opcion in opciones_de(rol)]]
+    # HU-05-05: lo que solo va en el panel (el listado del comedor, dentro de «Comedor y menú»).
+    assert textos == ["Inicio", *[opcion["texto"] for opcion in opciones_de(rol, lateral=True)]]
     # «Salir» va al final, con POST y con CSRF.
     assert html.index("lateral__salir") > html.rindex("lateral__enlace")
     assert f'method="post" action="{reverse("usuarios:salir")}"' in html

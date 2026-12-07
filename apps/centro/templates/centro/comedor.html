@@ -108,7 +108,7 @@
 </nav>
 
 {# --- Reparto del menú y menú del mes (PA2, PA4, PA5): dos tarjetas que abren su formulario --- #}
-<ul class="centro__tarjetas" aria-label="Reparto y menú del mes">
+<ul class="centro__tarjetas" aria-label="Reparto y menú del mes, y listado del comedor">
   <li>
     {% with asignacion=reparto.asignacion %}
     <a class="centro__tarjeta{% if not asignacion %} centro__tarjeta--pendiente{% endif %}"{% if not mes_pasado %} href="?mes={{ mes_param }}&amp;abrir=reparto"{% else %} role="link" aria-disabled="true"{% endif %}>
@@ -131,6 +131,13 @@
       <span class="centro__pendiente"><span aria-hidden="true">○</span> Sin subir</span>
       {% endif %}
       {% if not mes_pasado %}<span class="visualmente-oculto">. {% if menu %}Ver o cambiar{% else %}Subir{% endif %}</span>{% endif %}
+    </a>
+  </li>
+  {# HU-05-05 (Manu): el listado de quién come, por clase, con su PDF para la cocina. #}
+  <li class="centro__listado">
+    <a class="centro__tarjeta" href="{% url 'centro:comedor_listado' %}">
+      <span class="centro__tarjeta-titulo">Listado del comedor</span>
+      <span class="centro__detalle">Quién come cada día, en PDF</span>
     </a>
   </li>
 </ul>
