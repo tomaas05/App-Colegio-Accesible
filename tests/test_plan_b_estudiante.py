@@ -325,14 +325,14 @@ def test_el_tutor_marca_que_hoy_no_se_puede_y_el_estudiante_elige(client, lucia,
     aviso = avisos(lucia.usuario).get()
     assert aviso.tipo == TipoAviso.NO_SE_PUEDE and aviso.tarea == regar.tarea
     assert aviso.mensaje == (
-        "Hoy no se puede hacer «Regar las plantas»: Llueve y el huerto está cerrado. "
-        "Elige otra cosa."
+        "Hoy no se puede hacer «Regar las plantas» (llueve y el huerto está cerrado): "
+        "elige otra cosa."
     )
 
     # Lucía ve el aviso y, al pulsar «Entendido», va directa a elegir.
     entrar(client, "est-a01")
     html = client.get(reverse("agenda:dia")).content.decode()
-    assert "Hoy no se puede" in html and "Llueve y el huerto está cerrado" in html
+    assert "Hoy no se puede" in html and "llueve y el huerto está cerrado" in html
     respuesta = client.post(reverse("agenda:aviso_visto", args=[aviso.pk]))
     assert respuesta.url == url("plan_b", regar)
 
@@ -439,5 +439,5 @@ def test_si_ya_hacia_el_plan_b_el_adulto_lo_ve_y_el_aviso_nombra_esa(client, luc
     assert "No se le ofrecerá otra cosa." in html
     client.post(url_no_se_puede(regar), {"motivo": "Se ha roto el altavoz"})
     aviso = avisos(lucia.usuario).get()
-    assert aviso.mensaje == "Hoy no se puede hacer «Escuchar música»: Se ha roto el altavoz."
+    assert aviso.mensaje == "Hoy no se puede hacer «Escuchar música»: se ha roto el altavoz."
     assert ejecucion_de(regar).plan_b == musica

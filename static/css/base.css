@@ -1316,6 +1316,29 @@ dialog.aviso-previo::backdrop {
   overflow-wrap: normal;
 }
 
+/* --- Aviso de un cambio en mi agenda (HU-07-05) ---
+ * La misma ventana que «En 5 minutos» (_aviso_cambio.html), en cualquier pantalla del alumno. */
+.aviso-cambio .aviso-cambio__quedan {
+  margin: 0;
+}
+/* Con letra grande la frase ocupa muchas líneas: el título a la letra del perfil, las líneas
+ * más juntas y el pictograma algo menor, para que en un móvil de 360×640 quepa entera sin
+ * desplazar la ventana (con letra 32 y botones de 88). */
+html[data-letra-grande] dialog.aviso-cambio {
+  padding: 0.75rem;
+}
+html[data-letra-grande] .aviso-cambio .aviso-previo__titulo {
+  font-size: var(--letra-m);
+  line-height: 1.2;
+}
+html[data-letra-grande] .aviso-cambio .aviso-previo__hora {
+  line-height: 1.2;
+}
+html[data-letra-grande] .aviso-cambio .aviso-previo__imagen {
+  width: min(8rem, 15dvh);
+  height: min(8rem, 15dvh);
+}
+
 /* --- Día de la semana: letra dentro de una forma con color (boceto B30) --- */
 .dia-forma {
   --c: var(--dia-f);

@@ -240,7 +240,7 @@ def test_el_aviso_de_un_cambio_al_estudiante(live_server, page, client, datos, n
     regar = _regar()
     avisar(
         lucia.usuario,
-        "«Regar las plantas» se ha cancelado. Ya no la tienes que hacer.",
+        "«Regar las plantas» se cancela: ya no la tienes que hacer.",
         tipo=TipoAviso.CANCELACION,
         tarea=regar.tarea,
     )

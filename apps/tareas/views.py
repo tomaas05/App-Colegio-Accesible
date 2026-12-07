@@ -18,6 +18,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods
 
+from apps.agenda import avisos_cambio
 from apps.comun import pictogramas
 from apps.comun.buscar import filtrar
 from apps.comun.models import TipoAviso, avisar
@@ -418,9 +419,8 @@ def no_se_puede(request, asignacion_id):
         motivo = form.cleaned_data["motivo"].strip().rstrip(".")
         la_de_hoy = hoy.tarea
         t = servicios.no_puedo(estudiante, asignacion.pk, por=request.user, motivo=motivo)
-        texto = f"Hoy no se puede hacer «{la_de_hoy.nombre}»: {motivo}."
-        if t.debe_elegir_plan_b:
-            texto += " Elige otra cosa."
+        # HU-07-05: una sola frase, con lo que tiene que hacer en su lugar.
+        texto = avisos_cambio.no_se_puede(la_de_hoy, motivo, con_plan_b=t.debe_elegir_plan_b)
         avisar(estudiante.usuario, texto, tipo=TipoAviso.NO_SE_PUEDE, tarea=la_de_hoy)
         if estudiante.tutor_id and estudiante.tutor_id != request.user.pk:
             avisar(
@@ -529,18 +529,11 @@ def editar_asignacion(request, asignacion_id):
             with transaction.atomic():
                 if alcance == "dia":
                     cambia = _guardar_dia(asignacion, fecha, inicio, fin, request.user)
-                    texto = (
-                        f"«{tarea.nombre}» cambia el {planificacion.fecha_en_texto(fecha)}: "
-                        f"será {planificacion.horas_en_texto(inicio, fin)}."
-                    )
+                    texto = avisos_cambio.cambio_un_dia(tarea, fecha, inicio, fin)
                 else:
                     cambia = form.has_changed()
                     form.save()
-                    texto = (
-                        f"«{tarea.nombre}» cambia: ahora es "
-                        f"{planificacion.horas_en_texto(inicio, fin)}, "
-                        f"{planificacion.dias_en_texto(dias)}."
-                    )
+                    texto = avisos_cambio.cambio_serie(tarea, inicio, fin, dias)
                 if cambia:
                     avisar(estudiante.usuario, texto, tipo=TipoAviso.CAMBIO, tarea=tarea)
             if cambia:
@@ -634,6 +627,12 @@ def cancelar_asignacion(request, asignacion_id):
     if request.method == "POST":
         with transaction.atomic():
             if alcance == "dia":
+                # La hora a la que empezaba ese día, para decirle qué tiene después.
+                inicio_ese_dia = planificacion.ocurrencias_del_dia(estudiante, fecha)
+                inicio_ese_dia = next(
+                    (o.hora_inicio for o in inicio_ese_dia if o.asignacion.pk == asignacion.pk),
+                    asignacion.hora_inicio,
+                )
                 ExcepcionAsignacion.objects.update_or_create(
                     asignacion=asignacion,
                     fecha=fecha,
@@ -644,15 +643,15 @@ def cancelar_asignacion(request, asignacion_id):
                         "creada_por": request.user,
                     },
                 )
-                texto = (
-                    f"«{tarea.nombre}» del {planificacion.fecha_en_texto(fecha)} se ha cancelado."
+                texto = avisos_cambio.cancelada_un_dia(
+                    estudiante, asignacion, fecha, inicio_ese_dia
                 )
             else:
                 desde = hoy + timedelta(days=1) if _empezada(asignacion, hoy) else hoy
                 asignacion.cancelada = True
                 asignacion.cancelada_el = desde
                 asignacion.save(update_fields=["cancelada", "cancelada_el"])
-                texto = f"«{tarea.nombre}» se ha cancelado. Ya no la tienes que hacer."
+                texto = avisos_cambio.cancelada_serie(tarea)
             avisar(estudiante.usuario, texto, tipo=TipoAviso.CANCELACION, tarea=tarea)
         messages.success(
             request,

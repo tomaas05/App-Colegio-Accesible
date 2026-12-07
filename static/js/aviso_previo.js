@@ -12,12 +12,9 @@
   var zona = document.getElementById("aviso-previo");
   if (!zona || typeof HTMLDialogElement === "undefined") return;
 
-  function abierta() {
-    return zona.querySelector("dialog[open]");
-  }
-
   document.addEventListener("htmx:beforeRequest", function (e) {
-    if (e.detail.elt === zona && abierta()) e.preventDefault();
+    // Ni esta ni el aviso de un cambio (HU-07-05): una ventana cada vez.
+    if (e.detail.elt === zona && document.querySelector("dialog[open]")) e.preventDefault();
   });
 
   // Solo se mete una ventana de aviso: si la sesión ha caducado (llega la página de entrar)
