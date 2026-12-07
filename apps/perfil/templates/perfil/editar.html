@@ -47,7 +47,7 @@
   <div class="perfil-tarjeta encaja" data-perfil-tarjeta
        data-tema="{{ perfil.tema }}" data-paleta="{{ perfil.paleta }}" data-fuente="{{ perfil.tipo_letra }}"
        data-letra="{{ perfil.tamano_letra }}" data-botones="{{ perfil.tamano_botones }}"
-       data-contenido-botones="{{ perfil.contenido_botones }}">
+       data-contenido-botones="{{ perfil.contenido_botones }}"{% if perfil.baja_sobrecarga_sensorial %} data-baja-sobrecarga{% endif %}>
 
     {# Paso 1 (solo con JavaScript): las categorías, cada una con lo que tiene elegido. #}
     <section class="perfil-inicio encaja" data-perfil-inicio aria-labelledby="perfil-inicio-t" hidden>
@@ -101,7 +101,7 @@
     {# HU-04-04 · Baja sobrecarga sensorial. Solo la cambia el tutor (HU-04-05): sin casilla. #}
     <fieldset class="perfil-panel grupo-opciones encaja" data-panel="baja_sobrecarga">
       <legend>Baja sobrecarga sensorial</legend>
-      <p class="grupo-opciones__ayuda" data-letra="20">Sin sonidos de aviso. Solo la cambias tú: {{ estudiante.usuario.first_name }} no la ve en «Mi pantalla».</p>
+      <p class="grupo-opciones__ayuda" data-letra="20">Una tarea por pantalla, sin sonidos ni animaciones. Solo la cambias tú: {{ estudiante.usuario.first_name }} no la ve en «Mi pantalla».</p>
       <div class="encaja">
         <div class="opciones-lista" id="opciones-baja_sobrecarga" data-paginar data-pag-variable>
           <label class="opcion-check">

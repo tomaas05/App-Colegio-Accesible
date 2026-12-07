@@ -23,7 +23,7 @@
 <div class="con-flechas">
   {% include "_flecha.html" with de="tareas" sentido="antes" nombre="Tareas de antes" only %}
   <div class="encaja encaja--centro">
-    <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-estado="Tareas {desde} a {hasta} de {de}" data-max="{% if agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas|default:6 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
+    <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-estado="Tareas {desde} a {hasta} de {de}" data-max="{% if perfil_activo.baja_sobrecarga_sensorial %}1{% elif agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas_efectivo|default:6 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
       {% for t in agenda.en_alcance %}
       {% url 'agenda:detalle' t.asignacion.pk as enlace %}
       {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}

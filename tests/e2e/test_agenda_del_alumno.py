@@ -58,6 +58,19 @@ def alumno(request, datos, page, live_server, client, monkeypatch):
     return est
 
 
+# Lo que sobra en la ficha de una actividad (alto libre de la zona menos lo que ocupan la
+# ficha y los botones) y el alto de una línea de sus botones.
+HOLGURA_ACTIVIDAD = """() => {
+  const zona = document.querySelector('.actividad-alumno__cuerpo');
+  const cs = getComputedStyle(zona);
+  const libre = zona.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const ficha = zona.querySelector('.actividad-alumno__ficha').getBoundingClientRect();
+  const botones = zona.querySelector('.actividad-alumno__botones');
+  const usado = botones.getBoundingClientRect().bottom - ficha.top;
+  return [libre - usado, parseFloat(getComputedStyle(botones.querySelector('.boton')).lineHeight)];
+}"""
+
+
 def ir(page, live_server, nombre, *args, query=""):
     page.goto(live_server.url + reverse(nombre, args=args) + query)
 
@@ -132,6 +145,12 @@ def test_a_las_pantallas_de_rellenar_el_horario_caben_y_pasan_axe(
     revisar(page, letra=peor(alumno))
     ir(page, live_server, "horario:actividad", puesta.pk)
     revisar(page, letra=peor(alumno))
+    if peor(alumno) and tamano in MOVILES:
+        # Con letra 32 no sobraba casi nada: con otra fuente del sistema «Cambiar el tiempo» se
+        # partía en tres líneas y «Quitar Música» se salía de la pantalla (sobraban 47 px y una
+        # línea mide 46). Tiene que quedar sitio para una línea más y media de margen.
+        holgura, linea = page.evaluate(HOLGURA_ACTIVIDAD)
+        assert holgura >= 1.5 * linea, f"Solo sobran {holgura:.0f} px (una línea: {linea:.0f})"
     # La ventana de quitar, abierta.
     page.get_by_role("link", name="Quitar Música").click()
     expect(page.locator("dialog#confirmar-quitar")).to_be_visible()

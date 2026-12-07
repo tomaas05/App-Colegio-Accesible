@@ -677,6 +677,22 @@
 .actividad-alumno__botones .boton--decidir {
   min-height: var(--toque-grande);
 }
+/* Con letra grande en un móvil (Sofía, 360×640) no sobraba casi nada: «Cambiar el» ocupaba
+   212 de los 219 px del botón y, con otra fuente del sistema, «Cambiar el tiempo» se partía en
+   tres líneas y «Quitar» se salía de la pantalla. Los tres botones, a 1,2 veces la letra (sigue
+   siendo más grande que la del perfil) y, en pantallas bajas, el reloj a 3,1 veces la letra
+   (su mínimo): queda sitio para una línea más. */
+@media (max-width: 47.99rem) {
+  html[data-letra-grande] .actividad-alumno__botones .boton--decidir {
+    font-size: var(--letra-l);
+  }
+}
+@media (max-height: 44rem) {
+  html[data-letra-grande] .actividad-alumno__ficha .ficha__reloj .reloj-agujas__dibujo {
+    width: calc(var(--tamano-base) * 3.1);
+    height: calc(var(--tamano-base) * 3.1);
+  }
+}
 .confirmar__pregunta {
   margin: 0 0 1rem;
   font-weight: 700;

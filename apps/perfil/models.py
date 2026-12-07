@@ -334,6 +334,13 @@ class Perfil(models.Model):
         return AlcanceAgenda(self.alcance_efectivo).label
 
     @property
+    def max_tarjetas_efectivo(self):
+        """Tarjetas visibles a la vez: 1 con el modo de baja sobrecarga sensorial (HU-04-04)."""
+        if self.baja_sobrecarga_sensorial:
+            return 1
+        return self.max_tarjetas
+
+    @property
     def rellena_su_horario(self):
         return self.horario_del_dia == HorarioDelDia.ALUMNO
 
