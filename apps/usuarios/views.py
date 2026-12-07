@@ -27,10 +27,10 @@ from django.db.models import Count, Q
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.agenda import servicios as agenda
 from apps.comun.models import Notificacion, pendientes
 from apps.perfil.models import MetodoAcceso
 
@@ -655,8 +655,11 @@ DIAS_CONSULTABLES = 366
 
 
 def _fecha_pedida(request):
-    """La fecha de ?dia=AAAA-MM-DD, o hoy si no viene o no es válida."""
-    hoy = timezone.localdate()
+    """La fecha de ?dia=AAAA-MM-DD, o hoy si no viene o no es válida.
+
+    «Hoy» sale de la misma hora que la agenda (`agenda.ahora`), para que las pruebas lo
+    puedan fijar y no dependan del día en que se lanzan."""
+    hoy = agenda.ahora().date()
     try:
         fecha = date.fromisoformat(request.GET.get("dia", ""))
     except ValueError:

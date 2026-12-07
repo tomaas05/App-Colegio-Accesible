@@ -214,7 +214,9 @@ def test_cargar_lista_con_resultado(live_server, page, client, datos, nombre, tm
     page.select_option("#id_clase", label="PTVAL 1 (2026-2027)")
     page.set_input_files("#id_archivo", str(archivo))
     page.click("main form button[type=submit]")
-    assert "Se ha creado 1 cuenta" in page.content()
+    # Esperar al resultado: leer page.content() justo después del clic fallaba a veces
+    # mientras la página todavía estaba cargando la respuesta.
+    expect(page.get_by_text("Se ha creado 1 cuenta")).to_be_visible()
     revisar(page, nombre)
 
 

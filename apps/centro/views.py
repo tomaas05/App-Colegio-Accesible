@@ -598,7 +598,8 @@ def reprografia_fases(request):
 def _texto_embajadores(visita):
     nombres = [
         e.asignacion.estudiante.usuario.get_full_name()
-        for e in visita.embajadores.select_related("asignacion__estudiante__usuario")
+        # En el orden en que se eligieron: sin order_by, la base de datos los da en cualquiera.
+        for e in visita.embajadores.select_related("asignacion__estudiante__usuario").order_by("pk")
     ]
     if not nombres:
         return "Pendiente de asignar embajador."
