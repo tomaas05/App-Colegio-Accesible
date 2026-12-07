@@ -62,6 +62,9 @@
         <a class="boton boton--aux" href="{% url 'tareas:editar_pasos_tarea' tarea.id %}">Pasos<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
         <a class="boton boton--aux" href="{% url 'tareas:plan_b' tarea.id %}">Plan B<span class="visualmente-oculto"> de «{{ tarea.nombre }}»</span></a>
         <a class="boton boton--aux" href="{% url 'tareas:editar_tarea' tarea.id %}">Modificar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
+        {% endif %}
+        {# HU-03-07: solo quien la ha creado la puede borrar. #}
+        {% if request.user == tarea.creador %}
         <a class="boton boton--peligro" href="{% url 'tareas:eliminar_tarea' tarea.id %}">Borrar<span class="visualmente-oculto"> «{{ tarea.nombre }}»</span></a>
         {% endif %}
       </div>

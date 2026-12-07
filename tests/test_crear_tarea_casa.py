@@ -2,6 +2,7 @@ import io
 from datetime import date, time
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -187,3 +188,46 @@ class CrearTareaCasaTests(TestCase):
             self.client.get(reverse("tareas:editar_tarea", args=[self.tarea_casa.id])).status_code,
             403,
         )
+
+
+# --- Borrar del catálogo (revisión de la PR #55) ----------------------------------------
+# Borrar una tarea borra en cascada sus asignaciones: solo la borra quien la creó y no si
+# otra persona la tiene en la agenda de algún alumno.
+
+
+@pytest.mark.django_db
+def test_un_tutor_no_borra_una_tarea_que_no_es_suya(client, datos):
+    tutor = get_user_model().objects.get(username="tutor")
+    admin = get_user_model().objects.get(username="admin")
+    # Una tarea del centro creada por el administrador y ya en la agenda de un alumno.
+    plantilla = Asignacion.objects.select_related("tarea").first()
+    ajena = plantilla.tarea  # una copia, con su imagen, creada por el administrador
+    ajena.pk = None
+    ajena.nombre = "Visita guiada"
+    ajena.creador = admin
+    ajena.save()
+    plantilla.pk = None
+    plantilla.tarea = ajena
+    plantilla.asignado_por = admin
+    plantilla.save()
+    n = ajena.asignaciones.count()
+    client.force_login(tutor)
+    assert client.post(reverse("tareas:eliminar_tarea", args=[ajena.pk])).status_code == 403
+    assert Tarea.objects.filter(pk=ajena.pk).exists()
+    assert ajena.asignaciones.count() == n
+    html = client.get(reverse("tareas:catalogo")).content.decode()
+    assert reverse("tareas:eliminar_tarea", args=[ajena.pk]) not in html
+
+
+@pytest.mark.django_db
+def test_no_se_borra_una_tarea_propia_que_otro_ha_planificado(client, datos):
+    tutor = get_user_model().objects.get(username="tutor")
+    ajena = Asignacion.objects.exclude(asignado_por=tutor).select_related("tarea").first()
+    tarea = ajena.tarea
+    tarea.creador = tutor  # es suya, pero otra persona la tiene en la agenda de un alumno
+    tarea.save(update_fields=["creador"])
+    client.force_login(tutor)
+    respuesta = client.post(reverse("tareas:eliminar_tarea", args=[tarea.pk]), follow=True)
+    assert Tarea.objects.filter(pk=tarea.pk).exists()
+    assert Asignacion.objects.filter(pk=ajena.pk).exists()
+    assert "no se puede borrar" in respuesta.content.decode()

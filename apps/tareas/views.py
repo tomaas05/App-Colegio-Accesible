@@ -862,6 +862,20 @@ def _puede_editar_tarea(usuario, tarea):
     return False
 
 
+def _puede_borrar_tarea(usuario, tarea):
+    """HU-03-07, PA5: cada uno borra solo las tareas que ha creado él.
+
+    Borrar una tarea borra en cascada sus asignaciones (y lo hecho en ellas). Por eso, además,
+    no se borra si alguien más la ha puesto en la agenda de algún alumno: primero ha de
+    cancelarla quien la planificó (HU-03-05).
+    """
+    return tarea.creador_id == usuario.pk
+
+
+def _planificada_por_otros(usuario, tarea):
+    return tarea.asignaciones.exclude(asignado_por=usuario).exists()
+
+
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def editar_pasos_tarea(request, tarea_id):
@@ -945,8 +959,15 @@ def editar_tarea(request, tarea_id):
 def eliminar_tarea(request, tarea_id):
     """HU-03-07 · Borrar una tarea propia."""
     tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
-    if not _puede_editar_tarea(request.user, tarea):
-        raise PermissionDenied("No puedes borrar esta tarea.")
+    if not _puede_borrar_tarea(request.user, tarea):
+        raise PermissionDenied("Solo puedes borrar las tareas que has creado tú.")
+    if _planificada_por_otros(request.user, tarea):
+        messages.error(
+            request,
+            f"«{tarea.nombre}» está en la agenda de algún alumno y la ha planificado otra "
+            "persona: no se puede borrar.",
+        )
+        return redirect("tareas:catalogo")
 
     if request.method == "POST":
         nombre = tarea.nombre
