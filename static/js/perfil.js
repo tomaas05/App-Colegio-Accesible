@@ -51,6 +51,11 @@
       var campo = elegido(nombre);
       if (campo) tarjeta.dataset[ATRIBUTOS[nombre]] = campo.value;
     });
+    var sobrecarga = form.querySelector('input[name="baja_sobrecarga_sensorial"]');
+    if (sobrecarga) {
+      if (sobrecarga.checked) tarjeta.setAttribute("data-baja-sobrecarga", "");
+      else tarjeta.removeAttribute("data-baja-sobrecarga");
+    }
     // 4. Candados de las categorías y muestras de tema y de colores.
     form.querySelectorAll("[data-permiso-de]").forEach(function (marca) {
       var casilla = form.querySelector('input[name="puede_cambiar"][value="' + marca.dataset.permisoDe + '"]');

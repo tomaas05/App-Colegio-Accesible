@@ -609,6 +609,8 @@ def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos, monkeypatch, qu
     hugo = {"horario_del_dia": HorarioDelDia.ALUMNO if quien == "rellena" else HorarioDelDia.CLASE}
     assert 'data-max="3"' in horario_de(client, monkeypatch, **hugo)  # por defecto, 3
     assert 'data-max="1"' in horario_de(client, monkeypatch, max_tarjetas=1, **hugo)
+    con_baja = horario_de(client, monkeypatch, baja_sobrecarga_sensorial=True, **hugo)
+    assert 'data-max="1"' in con_baja
 
 
 def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, horario_de_clase, monkeypatch):

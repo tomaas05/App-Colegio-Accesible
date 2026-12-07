@@ -159,6 +159,7 @@ CATEGORIAS_PERFIL = {
     "alcance_agenda": ("Qué tareas ve", ["alcance_agenda"]),
     "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
     "hora": ("Cómo se ve la hora", ["muestra_hora"]),
+    "baja_sobrecarga": ("Baja sobrecarga", ["baja_sobrecarga_sensorial"]),
     "temporizador": (
         "Temporizador",
         [
@@ -169,7 +170,6 @@ CATEGORIAS_PERFIL = {
             "aviso_1_min",
             "aviso_antes_de_empezar",
             "sonidos_activos",
-            "baja_sobrecarga_sensorial",
         ],
     ),
     "lector": ("Lector de pantalla", ["usa_lector_pantalla"]),
@@ -325,6 +325,13 @@ class Perfil(models.Model):
     @property
     def alcance_texto(self):
         return AlcanceAgenda(self.alcance_efectivo).label
+
+    @property
+    def max_tarjetas_efectivo(self):
+        """Tarjetas visibles a la vez: 1 con el modo de baja sobrecarga sensorial (HU-04-04)."""
+        if self.baja_sobrecarga_sensorial:
+            return 1
+        return self.max_tarjetas
 
     @property
     def rellena_su_horario(self):
