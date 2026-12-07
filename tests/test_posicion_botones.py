@@ -112,6 +112,10 @@ def test_todas_las_pantallas_del_alumno_con_botones_marcan_su_zona():
         "apps/horario/templates/horario/actividad.html",
         "apps/horario/templates/horario/_quitar.html",
         "apps/seguimiento/templates/seguimiento/como_me_siento.html",
+        # HU-03-09 (Úrsula): las pantallas de ocio del alumno.
+        "apps/tareas/templates/tareas/mis_tareas_ocio.html",
+        "apps/tareas/templates/tareas/crear_tarea_ocio.html",
+        "apps/tareas/templates/tareas/confirmar_eliminar_ocio.html",
     ]
     for ruta in plantillas:
         texto = (RAIZ / ruta).read_text()

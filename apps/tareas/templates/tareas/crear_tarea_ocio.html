@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}{% if editando %}Cambiar tarea de ocio{% else %}Nueva tarea de ocio{% endif %} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
@@ -40,6 +40,7 @@
     {{ form.arasaac_id_ocio }}
     {{ form.descripcion_imagen }}
 
+    {% zona_botones %}
     <div class="bloques" id="bloques" data-paginar data-pag-variable data-items=".bloque" data-foco="titulo" data-estado="Parte {n} de {total}">
       <fieldset class="grupo">
         <legend>1. Elige un pictograma o escribe un nombre</legend>
@@ -70,6 +71,7 @@
       </fieldset>
     </div>
 
+    {% botones %}
     <div class="pie pie--pasos">
       {% include "_paginador.html" with de="bloques" que="Partes del formulario" final=True only %}
       <div class="pie__acciones">
@@ -78,6 +80,7 @@
         </button>
       </div>
     </div>
+    {% endzona_botones %}
   </form>
 </section>
 {% endblock %}

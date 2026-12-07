@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Mis tareas de ocio · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
@@ -11,12 +11,9 @@
 {% block contenido %}
 {% include "usuarios/_mensajes.html" %}
 
+{# HU-04-06: «Nueva tarea» y el paso de página van juntos, abajo o arriba según su perfil. #}
+{% zona_botones %}
 <div class="encaja">
-  <p class="acciones">
-    <a class="boton boton--principal boton--mediano" href="{% url 'tareas:crear_tarea_ocio' %}">
-      <span aria-hidden="true">+</span> Nueva tarea
-    </a>
-  </p>
 
   {% if asignaciones %}
   <ul class="catalogo" id="mis-ocio" aria-labelledby="titulo" data-paginar data-estado="{desde} a {hasta} de {de}">
@@ -66,5 +63,12 @@
   <p class="aviso-vacio">Todavía no has creado ninguna tarea de ocio.</p>
   {% endif %}
 </div>
-{% include "_paginador.html" with de="mis-ocio" que="Más tareas de ocio" only %}
+{% botones %}
+<div class="pie">
+  {% include "_paginador.html" with de="mis-ocio" que="Más tareas de ocio" only %}
+  <p class="pie__acciones">
+    <a class="boton boton--principal boton--mediano" href="{% url 'tareas:crear_tarea_ocio' %}"><span aria-hidden="true">+</span> Nueva tarea</a>
+  </p>
+</div>
+{% endzona_botones %}
 {% endblock %}

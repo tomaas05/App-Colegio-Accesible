@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Borrar tarea de ocio · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
@@ -12,6 +12,7 @@
 {% include "usuarios/_mensajes.html" %}
 
 <section class="encaja encaja--centro" aria-labelledby="titulo-borrar-ocio">
+  {% zona_botones %}
   <h2 id="titulo-borrar-ocio">¿Quieres borrar esta tarea?</h2>
 
   <p>
@@ -19,10 +20,12 @@
     ({{ asignacion.hora_inicio|time:"H:i" }} a {{ asignacion.hora_fin|time:"H:i" }}).
   </p>
 
+  {% botones %}
   <form method="post" class="acciones">
     {% csrf_token %}
     <a class="boton boton--aux" href="{% url 'tareas:mis_tareas_ocio' %}">No, volver</a>
     <button type="submit" class="boton boton--peligro">Sí, borrar</button>
   </form>
+  {% endzona_botones %}
 </section>
 {% endblock %}
