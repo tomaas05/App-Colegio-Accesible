@@ -2,11 +2,15 @@ from django.contrib import admin
 
 from .models import (
     AsistenciaComedor,
+    AulaVisita,
     ClaseComedorTerminada,
     ComedorDelDia,
+    EmbajadorVisita,
+    EntregaMenu,
     RepartoMenu,
     TareaDelCentro,
     TrabajoReprografia,
+    VisitaGuiada,
 )
 
 
@@ -39,6 +43,31 @@ class ClaseComedorTerminadaAdmin(admin.ModelAdmin):
     date_hierarchy = "fecha"
 
 
+@admin.register(EntregaMenu)
+class EntregaMenuAdmin(admin.ModelAdmin):
+    list_display = ("reparto", "estudiante", "entregada_por", "entregada_en")
+    list_filter = ("reparto__mes", "estudiante__clase")
+
+
 @admin.register(TrabajoReprografia)
 class TrabajoReprografiaAdmin(admin.ModelAdmin):
     list_display = ("asignacion", "copias", "imprimir", "fotocopiar", "plastificar", "aula")
+
+
+@admin.register(AulaVisita)
+class AulaVisitaAdmin(admin.ModelAdmin):
+    list_display = ("orden", "nombre", "descripcion")
+    list_display_links = ("nombre",)
+    search_fields = ("nombre",)
+
+
+@admin.register(VisitaGuiada)
+class VisitaGuiadaAdmin(admin.ModelAdmin):
+    list_display = ("fecha", "hora_inicio", "hora_fin", "creada_por")
+    date_hierarchy = "fecha"
+    filter_horizontal = ("aulas",)
+
+
+@admin.register(EmbajadorVisita)
+class EmbajadorVisitaAdmin(admin.ModelAdmin):
+    list_display = ("visita", "asignacion")

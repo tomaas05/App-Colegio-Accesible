@@ -520,10 +520,22 @@ def test_vinculos_filtra_tutor_y_familiar(client, datos):
 # --- Cómo se ve la hora (Perfil.muestra_hora) y el reloj que se amplía ---------------------
 
 
-def horario_de(client, codigo="A04", **perfil):
-    """El «Mi horario» de un lunes a las 10:30 del estudiante, con su perfil cambiado."""
+def horario_de(client, monkeypatch, codigo="A04", **perfil):
+    """El «Mi horario» de un lunes a las 10:30 del estudiante, con su perfil cambiado.
 
+    El lunes y la hora se fijan: si no, la prueba dependería del día en que se lance (en fin de
+    semana o de martes a viernes, el lunes de quien rellena su horario no es «hoy»)."""
+    from datetime import date, datetime, time
+
+    from django.utils import timezone
+
+    from apps.agenda import servicios as agenda
+    from apps.horario import servicios as horario
     from apps.usuarios.models import Estudiante
+
+    momento = timezone.make_aware(datetime.combine(date(2026, 11, 16), time(10, 30)))  # lunes
+    monkeypatch.setattr(horario, "ahora", lambda: momento)
+    monkeypatch.setattr(agenda, "ahora", lambda: momento)
 
     estudiante = Estudiante.objects.get(codigo_estudiante=codigo)
     for campo, valor in perfil.items():
@@ -542,8 +554,10 @@ def horario_de(client, codigo="A04", **perfil):
         ("ninguno", False, False),
     ],
 )
-def test_el_tutor_elige_como_se_ve_la_hora(client, horario_de_clase, modo, dibujo, numeros):
-    html = horario_de(client, muestra_hora=modo)
+def test_el_tutor_elige_como_se_ve_la_hora(
+    client, horario_de_clase, monkeypatch, modo, dibujo, numeros
+):
+    html = horario_de(client, monkeypatch, muestra_hora=modo)
     assert ('class="reloj-agujas__dibujo"' in html) is dibujo
     assert ('class="reloj-agujas__texto"' in html) is numeros
     # Siempre se puede saber la hora (a la vista o con lector de pantalla).
@@ -556,8 +570,10 @@ def test_el_tutor_elige_como_se_ve_la_hora(client, horario_de_clase, modo, dibuj
     assert ("data-reloj-ampliable" in html) is dibujo
 
 
-def test_por_defecto_el_reloj_y_en_mi_horario_se_puede_ampliar(client, horario_de_clase):
-    html = horario_de(client)
+def test_por_defecto_el_reloj_y_en_mi_horario_se_puede_ampliar(
+    client, horario_de_clase, monkeypatch
+):
+    html = horario_de(client, monkeypatch)
     assert 'class="reloj-agujas__dibujo"' in html and 'class="reloj-agujas__texto"' not in html
     assert 'data-reloj-ampliable data-reloj-titulo="Matemáticas"' in html
 
@@ -585,9 +601,14 @@ def test_en_tareas_de_hoy_el_reloj_no_se_amplia_y_en_la_tarea_si(client, datos):
     assert 'data-reloj-ampliable data-reloj-titulo="Lavarse las manos"' in html
 
 
-def test_mi_horario_respeta_el_maximo_de_tarjetas(client, horario_de_clase):
-    assert 'data-max="3"' in horario_de(client)  # Hugo: el perfil por defecto (3)
-    assert 'data-max="1"' in horario_de(client, max_tarjetas=1)
+@pytest.mark.parametrize("quien", ["rellena", "clase"])
+def test_mi_horario_respeta_el_maximo_de_tarjetas(client, datos, monkeypatch, quien):
+    """Lo rellene él (decisión 0009) o vea el de su clase, no más tarjetas que su máximo."""
+    from apps.perfil.models import HorarioDelDia
+
+    hugo = {"horario_del_dia": HorarioDelDia.ALUMNO if quien == "rellena" else HorarioDelDia.CLASE}
+    assert 'data-max="3"' in horario_de(client, monkeypatch, **hugo)  # por defecto, 3
+    assert 'data-max="1"' in horario_de(client, monkeypatch, max_tarjetas=1, **hugo)
 
 
 def test_con_el_dia_acabado_mi_horario_se_abre_por_la_ultima(client, horario_de_clase, monkeypatch):

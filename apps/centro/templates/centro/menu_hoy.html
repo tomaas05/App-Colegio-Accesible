@@ -1,0 +1,50 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}Reparto del menú · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
+
+{# Boceto B62 · HU-05-06. El estudiante que reparte el menú este mes elige una clase. Mismo  #}
+{# marcado que B60 (comedor): cada clase con su imagen y su tutor, «Entregados N de M» o     #}
+{# «✓ Terminada» cuando todos lo tienen. Al pie, cuántos lo tienen en el centro, cuántos le #}
+{# faltan y un botón grande para volver a la tarea «Reparto del menú».                      #}
+{% block volver %}{% include "_volver_picto.html" with url=volver texto="Tarea" picto="tareas" etiqueta="Tarea, volver a la tarea Reparto del menú" only %}{% endblock %}
+{% block h1 %}¿A qué clase vas?{% endblock %}
+{# En el móvil no hay sitio para el subtítulo (como en el boceto): ya lo dice «Tarea, volver a la tarea Reparto del menú». #}
+{% block sub %}<span class="barra__sub menu__solo-ancho">Reparto del menú</span>{% endblock %}
+
+{% block contenido %}
+{% include "centro/_mensajes.html" %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="clases-menu" sentido="antes" nombre="Clases de antes" only %}
+  <div class="encaja encaja--centro">
+  <ul class="losetas comedor__clases menu__clases" id="clases-menu" aria-labelledby="titulo" data-paginar data-estado="Clases {desde} a {hasta} de {de}">
+    {% for c in resumen.clases %}
+    <li>
+      <a class="loseta{% if c.terminada %} loseta--terminada{% endif %}" href="{% url 'centro:menu_clase' c.clase.pk %}">
+        {% if c.clase.imagen %}<img class="loseta__imagen" src="{{ c.clase.imagen.url }}" alt="" width="96" height="96">{% else %}<span class="loseta__dibujo" aria-hidden="true">🏫</span>{% endif %}
+        <span class="loseta__nombre">{{ c.clase.nombre }}</span>
+        {% if c.tutor %}<span class="loseta__sub">{{ c.tutor }}</span>{% endif %}
+        {% if c.terminada %}
+        <span class="comedor__estado comedor__estado--terminada"><span aria-hidden="true">✓</span> Terminada</span>
+        {% else %}
+        <span class="comedor__estado"><span class="menu__palabra">Entregados </span>{{ c.entregados }} de {{ c.total }}</span>
+        {% endif %}
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  </div>
+  {% include "_flecha.html" with de="clases-menu" sentido="despues" nombre="Clases de después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="clases-menu"></p>
+<div class="pie comedor__pie">
+  {# En el móvil, con letra grande no cabe una clase entera si el pie ocupa tres líneas: se ve  #}
+  {# solo lo que falta («Te faltan 5.»); el resto se sigue leyendo.                             #}
+  <p class="comedor__total"><span class="menu__palabra">Entregados en el centro: <strong>{{ resumen.entregados }} de {{ resumen.total }}</strong></span> <span class="comedor__faltan">{% if not resumen.faltan %}{{ resumen.texto_faltan }}{% elif resumen.faltan == 1 %}Te falta 1<span class="menu__palabra"> compañero</span>.{% else %}Te faltan {{ resumen.faltan }}<span class="menu__palabra"> compañeros</span>.{% endif %}</span></p>
+  {# Como en B60: con todo entregado, volver a la tarea (y «Terminar») es lo que toca hacer. #}
+  <p class="pie__acciones">
+    <a class="boton {% if resumen.faltan %}boton--mediano{% else %}boton--principal{% endif %} comedor__volver" href="{{ volver }}"><span aria-hidden="true">‹</span> Volver a la tarea</a>
+  </p>
+</div>
+{% endblock %}
