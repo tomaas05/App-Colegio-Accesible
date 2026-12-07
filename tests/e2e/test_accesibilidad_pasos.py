@@ -130,7 +130,10 @@ def test_seguir_todos_los_pasos_con_teclado(live_server, page, mochila):
     assert dialogo.get_attribute("aria-describedby") == "confirmar-fin-pregunta"
     sin_errores_axe(page)
     dialogo.get_by_role("button", name="He terminado").click()
-    # Retrospectiva del 19/11: al terminar, la pantalla de «¡Bravo!».
+    # HU-06-01 (decisión 0010): antes, «¿Cómo te has sentido?»; con «No responder» sigue
+    # igual, a la pantalla de «¡Bravo!» de la retrospectiva del 19/11.
+    page.get_by_role("heading", name="¿Cómo te has sentido?").wait_for()
+    page.get_by_role("button", name="No responder").click()
     page.get_by_role("heading", name="¡Bravo!").wait_for()
     assert mochila.ejecuciones.get(fecha=timezone.localdate()).estado == "hecha"
 

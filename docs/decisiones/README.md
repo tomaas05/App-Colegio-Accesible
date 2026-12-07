@@ -15,3 +15,4 @@ Se escribe una cuando la decisión afecta a más de un objetivo o es difícil de
 | 0007 | [La letra sale del perfil y las pantallas se encuadran](0007-letra-del-perfil-y-encuadre.md) | Propuesta |
 | 0008 | [Pantallas del estudiante más visuales (visita al colegio)](0008-pantallas-del-estudiante-mas-visuales.md) | Propuesta |
 | 0009 | [El alumno rellena su horario, ve los pasos hechos y se le avisa antes de una tarea](0009-horario-del-alumno-pasos-hechos-y-aviso-previo.md) | Propuesta |
+| 0010 | [Cómo me siento: cuándo se pregunta, qué se guarda y quién lo ve](0010-como-me-siento.md) | Propuesta |
