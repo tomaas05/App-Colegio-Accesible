@@ -19,6 +19,7 @@ from apps.perfil.models import Paleta
 from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
 from apps.tareas import planificacion
 from apps.tareas.models import Asignacion, Paso, Tarea
+from apps.tareas.permisos import tiene_permiso_ocio
 
 from . import servicios
 from .acceso import estudiante_requerido
@@ -69,6 +70,7 @@ def dia(request):
             "agenda": servicios.agenda_del_dia(request.estudiante, ahora),
             "ahora": ahora,
             "titulo": servicios.titulo_de_hoy(ahora),
+            "puede_crear_ocio": tiene_permiso_ocio(request.estudiante),
         },
     )
 

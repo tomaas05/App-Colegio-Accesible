@@ -20,9 +20,10 @@ from django.utils import timezone
 from apps.usuarios.models import Rol
 from apps.usuarios.vinculos import estudiantes_de
 
-from .models import Asignacion, ExcepcionAsignacion, TipoExcepcion
+from .models import Asignacion, EstadoAprobacion, ExcepcionAsignacion, TipoExcepcion
 
 DIAS_VISIBLE_CANCELADA = 7
+ESTADOS_VISIBLES_AGENDA = (EstadoAprobacion.NO_NECESARIA, EstadoAprobacion.APROBADA)
 
 # Nombres fijos en español (LocaleMiddleware usaría el idioma del navegador).
 DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
@@ -55,7 +56,7 @@ def horas_en_texto(inicio, fin):
     return f"de {inicio:%H:%M} a {fin:%H:%M}"
 
 
-# --- Quién puede cambiar una tarea planificada ---
+# --- Quién puede ver y cambiar una tarea planificada ---
 
 
 def puede_cambiar(usuario, asignacion):
@@ -80,6 +81,20 @@ def que_puede_cambiar(usuario):
     base = Asignacion.objects.filter(estudiante__in=estudiantes_de(usuario))
     if usuario.rol == Rol.TUTOR:
         return base.exclude(asignado_por__rol=Rol.FAMILIAR)
+    if usuario.rol in (Rol.PROFESIONAL, Rol.FAMILIAR):
+        return base.filter(asignado_por=usuario)
+    return base.none()
+
+
+def que_puede_ver(usuario):
+    """Asignaciones visibles en «Tareas planificadas».
+
+    El tutor ve también las tareas que crea el familiar (RF3.3.5), aunque
+    `puede_cambiar` devuelve False para ellas.
+    """
+    base = Asignacion.objects.filter(estudiante__in=estudiantes_de(usuario))
+    if usuario.rol == Rol.TUTOR:
+        return base
     if usuario.rol in (Rol.PROFESIONAL, Rol.FAMILIAR):
         return base.filter(asignado_por=usuario)
     return base.none()
@@ -127,7 +142,11 @@ def ocurrencias_del_dia(estudiante, fecha, *, con_canceladas=True):
     limite = fecha - timedelta(days=DIAS_VISIBLE_CANCELADA)
     asignaciones = (
         estudiante.asignaciones.select_related("tarea", "tarea__creador", "asignado_por")
-        .filter(vigencia_desde__lte=fecha, dias_semana__contains=[fecha.isoweekday()])
+        .filter(
+            vigencia_desde__lte=fecha,
+            dias_semana__contains=[fecha.isoweekday()],
+            estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
+        )
         .filter(Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=fecha))
         .filter(Q(cancelada=False) | Q(cancelada_el__gt=fecha if not con_canceladas else limite))
     )
@@ -192,7 +211,9 @@ def choque_en_serie(
         return None
     dias = set(dias)
     otras = estudiante.asignaciones.select_related("tarea").filter(
-        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde), vigencia_desde__lte=hasta_
+        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
+        vigencia_desde__lte=hasta_,
+        estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
     )
     if excluir is not None:
         otras = otras.exclude(pk=excluir.pk)

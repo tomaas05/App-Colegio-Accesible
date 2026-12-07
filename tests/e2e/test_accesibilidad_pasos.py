@@ -114,6 +114,7 @@ def test_seguir_todos_los_pasos_con_teclado(live_server, page, mochila):
         siguiente = boton_hecho(page, numero + 1) if numero < 4 else terminar
         siguiente.wait_for()
         expect(siguiente).to_be_focused()  # el foco se mueve tras repartir los pasos
+        expect(siguiente).to_be_focused()
         assert estados(mochila) == ["hecho"] * numero + ["pendiente"] * (4 - numero)
         # Ningún paso posterior tiene botón: no se puede saltar ninguno (prueba 3).
         assert page.locator("[data-paso] button").count() == (1 if numero < 4 else 0)

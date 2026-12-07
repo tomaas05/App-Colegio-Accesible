@@ -5,7 +5,7 @@ flecha «Ahora» que avanza, el sello de hecha / no hecha, los tamaños) está e
 tests/e2e/test_retrospectiva_19_11.py.
 """
 
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 
 import pytest
 from django.urls import reverse
@@ -342,8 +342,6 @@ def test_17_el_tutor_busca_entre_sus_alumnos(client, datos):
 
 
 def un_lunes(hora, minuto=0):
-    from datetime import timedelta
-
     hoy = timezone.localdate()
     lunes = hoy - timedelta(days=hoy.weekday())
     return timezone.make_aware(datetime.combine(lunes, time(hora, minuto)))
@@ -375,8 +373,6 @@ def test_4_otro_dia_lo_dice_en_una_frase(client, lucia, monkeypatch):
 
 
 def timedelta_dias(n):
-    from datetime import timedelta
-
     return timedelta(days=n)
 
 

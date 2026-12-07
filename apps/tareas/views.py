@@ -1,4 +1,4 @@
-"""Crear tareas, verlas y asignarlas (Úrsula): HU-03-01, HU-03-03 y HU-03-08.
+"""Crear tareas, verlas y asignarlas (Úrsula): HU-03-01, HU-03-03, HU-03-07, HU-03-09 y HU-03-10.
 
 Permisos: solo tutor, profesional o familiar (permisos.py). Los estudiantes a los que
 se puede asignar salen de `estudiantes_de(request.user)`, la única regla de visibilidad.
@@ -23,6 +23,7 @@ from apps.comun.buscar import filtrar
 from apps.comun.models import TipoAviso, avisar
 from apps.horario.servicios import choca_con_horario_escolar
 from apps.usuarios.models import Rol
+from apps.usuarios.vinculos import estudiantes_de
 
 from . import planificacion
 from .forms import (
@@ -35,14 +36,35 @@ from .forms import (
     NoSePuedeForm,
     PasoFormSet,
     TareaForm,
+    TareaOcioForm,
 )
-from .models import Ambito, Asignacion, ExcepcionAsignacion, PlanB, Tarea, TipoExcepcion
-from .permisos import gestiona_tareas
+from .models import (
+    Ambito,
+    Asignacion,
+    EstadoAprobacion,
+    ExcepcionAsignacion,
+    PermisoOcio,
+    PlanB,
+    Tarea,
+    TipoExcepcion,
+)
+from .permisos import (
+    estudiante_con_permiso_ocio,
+    gestiona_tareas,
+    solo_tutor,
+    tutor_o_familiar,
+)
 
 MAX_PASOS = 30
 SIN_PICTOGRAMA = (
     "No se ha podido traer el pictograma de ARASAAC. "
     "Vuelve a intentarlo o sube una imagen de tu equipo."
+)
+HORARIO_ESCOLAR_FAMILIAR = (
+    "Esas horas son de horario escolar. Las tareas para casa se ponen fuera de las horas de clase."
+)
+HORARIO_ESCOLAR_OCIO = (
+    "Esas horas son de horario escolar. Las tareas de ocio se ponen fuera de las horas de clase."
 )
 
 
@@ -58,13 +80,19 @@ def catalogo_tareas(request):
     ambito = request.GET.get("ambito") or ""
     if ambito not in Ambito.values:
         ambito = ""
-    tareas = Tarea.objects.annotate(
-        n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True)
-    ).order_by("-id")
+
+    tareas = (
+        Tarea.objects.select_related("creador")
+        .annotate(
+            n_pasos=Count("pasos", distinct=True), n_planes_b=Count("planes_b", distinct=True)
+        )
+        .order_by("-id")
+    )
     # Visita al colegio (decisión 0008): sin tildes y con varias palabras, como en todas.
     tareas = filtrar(tareas, texto, ["nombre", "descripcion"])
     if ambito:
         tareas = tareas.filter(ambito=ambito)
+
     return render(
         request,
         "tareas/catalogo.html",
@@ -72,6 +100,7 @@ def catalogo_tareas(request):
             "tareas": tareas,
             "texto": texto,
             "ambito": ambito,
+            "ambito_actual": ambito,
             "ambitos": Ambito.choices,
             "con_filtros": bool(texto or ambito),
         },
@@ -161,8 +190,7 @@ def asignar_tarea(request, tarea_id=None):
 
     if request.method == "POST":
         form = AsignacionForm(request.POST, usuario=request.user)
-
-        # Restricción de familiar: tareas para casa fuera del horario escolar
+        # HU-03-07 / HU-03-11: el familiar solo pone tareas para casa fuera del horario escolar.
         if (
             form.is_valid()
             and request.user.rol == Rol.FAMILIAR
@@ -194,6 +222,7 @@ def asignar_tarea(request, tarea_id=None):
                 "deben programarse estrictamente dentro del horario escolar.",
             )
 
+            form.add_error(None, HORARIO_ESCOLAR_FAMILIAR)
         if form.is_valid():
             datos = form.cleaned_data
             with transaction.atomic():
@@ -279,6 +308,13 @@ def _dia_valido(asignacion, fecha, hoy):
 @gestiona_tareas
 @require_GET
 def tareas_planificadas(request):
+    """B44 · Las tareas que puedo ver y cambiar, por estudiante y por día.
+
+    Con un día elegido, las que tocan ese día (con sus horas de ese día) y se puede
+    cambiar solo ese día o toda la serie. Sin día, todas las series vigentes.
+    El tutor ve también las tareas del familiar (RF3.3.5), pero solo puede modificar
+    o cancelar las que están en `editables`.
+    """
     hoy = timezone.localdate()
     filtro = FiltroPlanificadasForm(request.GET or None, usuario=request.user, hoy=hoy)
     estudiante = fecha = None
@@ -289,8 +325,8 @@ def tareas_planificadas(request):
         texto = filtro.cleaned_data["q"][:80]
 
     asignaciones = (
-        planificacion.que_puede_cambiar(request.user)
-        .select_related("tarea", "estudiante__usuario")
+        planificacion.que_puede_ver(request.user)
+        .select_related("tarea", "estudiante__usuario", "asignado_por")
         .filter(cancelada=False)
         .filter(Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=fecha or hoy))
         .order_by("estudiante__usuario__first_name", "hora_inicio", "pk")
@@ -308,7 +344,6 @@ def tareas_planificadas(request):
     )
 
     filas = []
-    marcables = set()
     if fecha:
         excepciones = {
             e.asignacion_id: e
@@ -319,10 +354,21 @@ def tareas_planificadas(request):
                 continue
             filas.append(planificacion.ocurrencia(a, fecha, excepciones.get(a.pk)))
         filas.sort(key=lambda o: (o.asignacion.estudiante.usuario.first_name, o.hora_inicio))
-        if fecha == hoy:
-            marcables = {o.asignacion.pk for o in filas if _hoy_se_puede_marcar(o.asignacion)}
     else:
         filas = [planificacion.ocurrencia(a, hoy) for a in asignaciones]
+
+    editables = {
+        o.asignacion.pk for o in filas if planificacion.puede_cambiar(request.user, o.asignacion)
+    }
+    marcables = (
+        {
+            o.asignacion.pk
+            for o in filas
+            if o.asignacion.pk in editables and _hoy_se_puede_marcar(o.asignacion)
+        }
+        if fecha == hoy
+        else set()
+    )
 
     return render(
         request,
@@ -335,6 +381,7 @@ def tareas_planificadas(request):
             "estudiante": estudiante,
             "texto": texto,
             "filtros_url": request.GET.urlencode(),
+            "editables": editables,
             "marcables": marcables,
         },
     )
@@ -523,11 +570,6 @@ def editar_asignacion(request, asignacion_id):
     )
 
 
-HORARIO_ESCOLAR_FAMILIAR = (
-    "Esas horas son de horario escolar. Las tareas para casa se ponen fuera de las horas de clase."
-)
-
-
 def _en_marcha(asignacion, fecha):
     from apps.agenda.models import Ejecucion, EstadoEjecucion
 
@@ -645,15 +687,24 @@ def cancelar_asignacion(request, asignacion_id):
 
 
 def puede_editar_plan_b(usuario, tarea):
-    if usuario.rol in (Rol.TUTOR, Rol.PROFESIONAL):
-        return True
-    return usuario.rol == Rol.FAMILIAR and tarea.creador_id == usuario.pk
+    """El tutor, en cualquier tarea salvo las del familiar (RF3.3.5); el profesional y el
+    familiar, solo en las suyas."""
+    if usuario.rol == Rol.TUTOR:
+        return tarea.creador.rol != Rol.FAMILIAR
+    if usuario.rol in (Rol.PROFESIONAL, Rol.FAMILIAR):
+        return tarea.creador_id == usuario.pk
+    return False
 
 
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def plan_b(request, tarea_id):
-    tarea = get_object_or_404(Tarea, id=tarea_id)
+    """B42 · Las alternativas de una tarea, en el orden en que se ofrecen al estudiante.
+
+    Se añaden del catálogo o se crean nuevas (nombre y pictograma), se suben, se bajan y
+    se quitan. Todo funciona sin JavaScript: cada botón es un formulario.
+    """
+    tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
     if not puede_editar_plan_b(request.user, tarea):
         raise Http404
     anadir = AnadirPlanBForm(tarea=tarea)
@@ -803,11 +854,21 @@ def _anadir_al_plan_b(tarea, alternativa):
     )
 
 
+def _puede_editar_tarea(usuario, tarea):
+    if usuario.rol == Rol.TUTOR:
+        return tarea.creador.rol != Rol.FAMILIAR
+    if usuario.rol in (Rol.FAMILIAR, Rol.PROFESIONAL):
+        return tarea.creador_id == usuario.pk
+    return False
+
+
 @gestiona_tareas
 @require_http_methods(["GET", "POST"])
 def editar_pasos_tarea(request, tarea_id):
     """HU-03-02 · Añadir, ordenar y modificar los pasos de una tarea existente."""
-    tarea = get_object_or_404(Tarea, id=tarea_id)
+    tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
+    if not _puede_editar_tarea(request.user, tarea):
+        raise PermissionDenied("No puedes modificar los pasos de esta tarea.")
 
     # RESTRICCIÓN PROFESIONAL (HU-03-08): El profesional solo puede editar los pasos de sus tareas
     if request.user.rol == Rol.PROFESIONAL and tarea.creador != request.user:
@@ -847,3 +908,304 @@ def editar_pasos_tarea(request, tarea_id):
         formset = PasoFormSet(prefix="pasos", instance=tarea)
 
     return render(request, "tareas/editar_pasos.html", {"tarea": tarea, "formset": formset})
+
+
+# --- HU-03-07 · Editar y borrar tareas propias ---
+
+
+@gestiona_tareas
+@require_http_methods(["GET", "POST"])
+def editar_tarea(request, tarea_id):
+    """HU-03-07 · Modificar una tarea propia (el tutor no puede cambiar las del familiar)."""
+    tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
+    if not _puede_editar_tarea(request.user, tarea):
+        raise PermissionDenied("No puedes modificar esta tarea.")
+
+    if request.method == "POST":
+        form = TareaForm(request.POST, request.FILES, instance=tarea)
+        if form.is_valid():
+            try:
+                with transaction.atomic():
+                    t = form.save(commit=False)
+                    _poner_pictograma(t, form.cleaned_data.get("arasaac_id_tarea"))
+                    t.save()
+            except pictogramas.ErrorArasaac:
+                form.add_error(None, SIN_PICTOGRAMA)
+            else:
+                messages.success(request, f"La tarea «{tarea.nombre}» se ha modificado.")
+                return redirect("tareas:catalogo")
+    else:
+        form = TareaForm(instance=tarea)
+
+    return render(request, "tareas/editar_tarea.html", {"form": form, "tarea": tarea})
+
+
+@gestiona_tareas
+@require_http_methods(["GET", "POST"])
+def eliminar_tarea(request, tarea_id):
+    """HU-03-07 · Borrar una tarea propia."""
+    tarea = get_object_or_404(Tarea.objects.select_related("creador"), id=tarea_id)
+    if not _puede_editar_tarea(request.user, tarea):
+        raise PermissionDenied("No puedes borrar esta tarea.")
+
+    if request.method == "POST":
+        nombre = tarea.nombre
+        tarea.delete()
+        messages.success(request, f"La tarea «{nombre}» se ha borrado.")
+        return redirect("tareas:catalogo")
+
+    return render(request, "tareas/confirmar_eliminar_tarea.html", {"tarea": tarea})
+
+
+# --- HU-03-09 · Tareas de ocio del estudiante ---
+
+
+@estudiante_con_permiso_ocio
+@require_GET
+def mis_tareas_ocio(request):
+    """HU-03-09 · Lista de tareas de ocio creadas por el estudiante."""
+    asignaciones = (
+        Asignacion.objects.select_related("tarea")
+        .filter(
+            estudiante=request.user.estudiante,
+            asignado_por=request.user,
+            tarea__ambito=Ambito.OCIO,
+            cancelada=False,
+        )
+        .order_by("-fecha_asignacion")
+    )
+    return render(request, "tareas/mis_tareas_ocio.html", {"asignaciones": asignaciones})
+
+
+@estudiante_con_permiso_ocio
+@require_http_methods(["GET", "POST"])
+def crear_tarea_ocio(request):
+    """HU-03-09 · Crear una tarea de ocio (queda pendiente de aprobación)."""
+    estudiante = request.user.estudiante
+    hoy = timezone.localdate()
+
+    if request.method == "POST":
+        form = TareaOcioForm(request.POST)
+        if form.is_valid():
+            datos = form.cleaned_data
+            fecha = datos["fecha"]
+            dia = fecha.isoweekday()
+            choque = planificacion.choque_en_fecha(
+                estudiante, fecha, datos["hora_inicio"], datos["hora_fin"]
+            )
+            if choca_con_horario_escolar([dia], datos["hora_inicio"], datos["hora_fin"]):
+                form.add_error(None, HORARIO_ESCOLAR_OCIO)
+            elif choque:
+                form.add_error(None, f"Se solapa con {choque.texto}. Elige otras horas.")
+            else:
+                try:
+                    with transaction.atomic():
+                        tarea = Tarea(
+                            nombre=datos["nombre"],
+                            descripcion_imagen=datos["descripcion_imagen"],
+                            ambito=Ambito.OCIO,
+                            creador=request.user,
+                        )
+                        _poner_pictograma(tarea, datos["arasaac_id_ocio"])
+                        tarea.save()
+                        Asignacion.objects.create(
+                            tarea=tarea,
+                            estudiante=estudiante,
+                            asignado_por=request.user,
+                            hora_inicio=datos["hora_inicio"],
+                            hora_fin=datos["hora_fin"],
+                            dias_semana=[dia],
+                            vigencia_desde=fecha,
+                            vigencia_hasta=fecha,
+                            estado_aprobacion=EstadoAprobacion.PENDIENTE,
+                        )
+                except pictogramas.ErrorArasaac:
+                    form.add_error(None, SIN_PICTOGRAMA)
+                else:
+                    messages.success(
+                        request,
+                        f"Tu tarea «{tarea.nombre}» se ha enviado para aprobar.",
+                    )
+                    return redirect("tareas:mis_tareas_ocio")
+    else:
+        form = TareaOcioForm(initial={"fecha": hoy})
+
+    return render(request, "tareas/crear_tarea_ocio.html", {"form": form})
+
+
+@estudiante_con_permiso_ocio
+@require_http_methods(["GET", "POST"])
+def editar_tarea_ocio(request, asignacion_id):
+    """HU-03-09 y HU-03-10 PA5 · Modificar una tarea de ocio propia.
+
+    Si estaba aprobada, vuelve a quedar pendiente de aprobación (RF3.6.2).
+    """
+    asignacion = get_object_or_404(
+        Asignacion.objects.select_related("tarea"),
+        id=asignacion_id,
+        estudiante=request.user.estudiante,
+        asignado_por=request.user,
+        tarea__ambito=Ambito.OCIO,
+    )
+    if request.method == "POST":
+        form = TareaOcioForm(request.POST, tiene_imagen=bool(asignacion.tarea.imagen))
+        if form.is_valid():
+            datos = form.cleaned_data
+            fecha = datos["fecha"]
+            dia = fecha.isoweekday()
+            choque = planificacion.choque_en_fecha(
+                asignacion.estudiante,
+                fecha,
+                datos["hora_inicio"],
+                datos["hora_fin"],
+                excluir=asignacion,
+            )
+            if choca_con_horario_escolar([dia], datos["hora_inicio"], datos["hora_fin"]):
+                form.add_error(None, HORARIO_ESCOLAR_OCIO)
+            elif choque:
+                form.add_error(None, f"Se solapa con {choque.texto}. Elige otras horas.")
+            else:
+                try:
+                    with transaction.atomic():
+                        tarea = asignacion.tarea
+                        tarea.nombre = datos["nombre"]
+                        tarea.descripcion_imagen = datos["descripcion_imagen"]
+                        if datos["arasaac_id_ocio"]:
+                            tarea.imagen = pictogramas.obtener(datos["arasaac_id_ocio"])
+                        tarea.save()
+
+                        asignacion.hora_inicio = datos["hora_inicio"]
+                        asignacion.hora_fin = datos["hora_fin"]
+                        asignacion.dias_semana = [dia]
+                        asignacion.vigencia_desde = fecha
+                        asignacion.vigencia_hasta = fecha
+                        # RF3.6.2: si estaba aprobada (o rechazada), vuelve a quedar pendiente
+                        asignacion.estado_aprobacion = EstadoAprobacion.PENDIENTE
+                        asignacion.save()
+                except pictogramas.ErrorArasaac:
+                    form.add_error(None, SIN_PICTOGRAMA)
+                else:
+                    messages.success(
+                        request,
+                        f"Has cambiado «{tarea.nombre}». Queda pendiente de aprobar.",
+                    )
+                    return redirect("tareas:mis_tareas_ocio")
+    else:
+        form = TareaOcioForm(
+            tiene_imagen=bool(asignacion.tarea.imagen),
+            initial={
+                "nombre": asignacion.tarea.nombre,
+                "descripcion_imagen": asignacion.tarea.descripcion_imagen,
+                "fecha": asignacion.vigencia_desde,
+                "hora_inicio": asignacion.hora_inicio,
+                "hora_fin": asignacion.hora_fin,
+            },
+        )
+
+    return render(
+        request,
+        "tareas/crear_tarea_ocio.html",
+        {"form": form, "asignacion": asignacion, "editando": True},
+    )
+
+
+@estudiante_con_permiso_ocio
+@require_http_methods(["GET", "POST"])
+def eliminar_tarea_ocio(request, asignacion_id):
+    """HU-03-09 PA4 · Borrar una tarea de ocio propia."""
+    asignacion = get_object_or_404(
+        Asignacion.objects.select_related("tarea"),
+        id=asignacion_id,
+        estudiante=request.user.estudiante,
+        asignado_por=request.user,
+        tarea__ambito=Ambito.OCIO,
+    )
+    if request.method == "POST":
+        tarea = asignacion.tarea
+        nombre = tarea.nombre
+        with transaction.atomic():
+            asignacion.delete()
+            if not tarea.asignaciones.exists():
+                tarea.delete()
+        messages.success(request, f"Tu tarea «{nombre}» se ha borrado.")
+        return redirect("tareas:mis_tareas_ocio")
+
+    return render(request, "tareas/confirmar_eliminar_ocio.html", {"asignacion": asignacion})
+
+
+# --- HU-03-10 · Permisos y aprobación de tareas de ocio ---
+
+
+@solo_tutor
+@require_http_methods(["GET", "POST"])
+def permisos_ocio(request):
+    """HU-03-10 PA1 · El tutor concede o revoca el permiso de ocio a sus estudiantes."""
+    mis_estudiantes = estudiantes_de(request.user).select_related("usuario", "clase")
+
+    if request.method == "POST":
+        estudiante_id = request.POST.get("estudiante_id")
+        permitido = request.POST.get("permitido") == "1"
+        estudiante = get_object_or_404(mis_estudiantes, pk=estudiante_id)
+        PermisoOcio.objects.update_or_create(
+            estudiante=estudiante,
+            defaults={"permitido": permitido, "actualizado_por": request.user},
+        )
+        accion = "puede" if permitido else "ya no puede"
+        messages.success(request, f"{estudiante.usuario.first_name} {accion} crear tareas de ocio.")
+        return redirect("tareas:permisos_ocio")
+
+    permisos = {
+        p.estudiante_id: p.permitido
+        for p in PermisoOcio.objects.filter(estudiante__in=mis_estudiantes)
+    }
+    filas = [{"estudiante": e, "permitido": permisos.get(e.pk, False)} for e in mis_estudiantes]
+    return render(request, "tareas/permisos_ocio.html", {"filas": filas})
+
+
+@tutor_o_familiar
+@require_GET
+def tareas_ocio_pendientes(request):
+    """HU-03-10 PA2 · Ver las tareas de ocio pendientes de aprobar de mis estudiantes."""
+    pendientes = (
+        Asignacion.objects.select_related("tarea", "estudiante__usuario")
+        .filter(
+            estudiante__in=estudiantes_de(request.user),
+            estado_aprobacion=EstadoAprobacion.PENDIENTE,
+            cancelada=False,
+        )
+        .order_by("vigencia_desde", "hora_inicio")
+    )
+    return render(
+        request,
+        "tareas/ocio_pendientes.html",
+        # Solo el tutor da y quita el permiso (RF3.3.3): el familiar no ve el enlace.
+        {"pendientes": pendientes, "puede_dar_permiso": request.user.rol == Rol.TUTOR},
+    )
+
+
+@tutor_o_familiar
+@require_http_methods(["POST"])
+def resolver_tarea_ocio(request, asignacion_id, accion):
+    """HU-03-10 PA3 y PA4 · Aprobar o rechazar una tarea de ocio pendiente."""
+    if accion not in ("aprobar", "rechazar"):
+        return HttpResponseBadRequest("Acción no válida.")
+
+    asignacion = get_object_or_404(
+        Asignacion.objects.select_related("tarea", "estudiante__usuario"),
+        id=asignacion_id,
+        estudiante__in=estudiantes_de(request.user),
+        estado_aprobacion=EstadoAprobacion.PENDIENTE,
+    )
+    if accion == "aprobar":
+        asignacion.estado_aprobacion = EstadoAprobacion.APROBADA
+        texto_aviso = f"Tu tarea de ocio «{asignacion.tarea.nombre}» se ha aprobado."
+        texto_msg = f"Se ha aprobado «{asignacion.tarea.nombre}»."
+    else:
+        asignacion.estado_aprobacion = EstadoAprobacion.RECHAZADA
+        texto_aviso = f"Tu tarea de ocio «{asignacion.tarea.nombre}» no se ha aprobado."
+        texto_msg = f"Se ha rechazado «{asignacion.tarea.nombre}»."
+
+    asignacion.save(update_fields=["estado_aprobacion"])
+    avisar(asignacion.estudiante.usuario, texto_aviso, tarea=asignacion.tarea)
+    messages.success(request, texto_msg)
+    return redirect("tareas:tareas_ocio_pendientes")

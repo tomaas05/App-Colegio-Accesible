@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Tareas de ocio pendientes · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
+
+{% block volver %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endblock %}
+{% block h1 %}Tareas de ocio por aprobar{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+
+{% if puede_dar_permiso %}
+<p class="ocio-permisos"><a class="boton boton--aux" href="{% url 'tareas:permisos_ocio' %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="personas" only %}</span> Permisos de ocio</a></p>
+{% endif %}
+
+<div class="encaja">
+  {% if pendientes %}
+  <ul class="catalogo" id="ocio-pendientes" aria-labelledby="titulo" data-paginar data-estado="{desde} a {hasta} de {de}">
+    {% for asignacion in pendientes %}
+    <li class="catalogo__tarea">
+      {% if asignacion.tarea.imagen %}
+      <img
+        class="catalogo__imagen"
+        src="{{ asignacion.tarea.imagen.url }}"
+        alt="{{ asignacion.tarea.descripcion_imagen }}"
+        width="96"
+        height="96"
+      >
+      {% endif %}
+
+      <div class="catalogo__texto">
+        <h2>{{ asignacion.tarea.nombre }}</h2>
+        <p class="catalogo__datos">
+          {{ asignacion.estudiante.usuario.get_full_name }} ·
+          {{ asignacion.vigencia_desde|date:"d/m/Y" }} ·
+          {{ asignacion.hora_inicio|time:"H:i" }} a {{ asignacion.hora_fin|time:"H:i" }}
+        </p>
+        <p class="catalogo__desc">
+          <span aria-hidden="true">○</span> Pendiente de aprobar
+        </p>
+      </div>
+
+      <div class="catalogo__botones">
+        <form
+          method="post"
+          action="{% url 'tareas:resolver_tarea_ocio' asignacion.id 'aprobar' %}"
+        >
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="boton boton--principal boton--mediano"
+          ><span aria-hidden="true">✓</span> Aprobar<span class="visualmente-oculto"> «{{ asignacion.tarea.nombre }}» de {{ asignacion.estudiante.usuario.first_name }}</span></button>
+        </form>
+
+        <form
+          method="post"
+          action="{% url 'tareas:resolver_tarea_ocio' asignacion.id 'rechazar' %}"
+        >
+          {% csrf_token %}
+          <button
+            type="submit"
+            class="boton boton--peligro"
+          ><span aria-hidden="true">✕</span> Rechazar<span class="visualmente-oculto"> «{{ asignacion.tarea.nombre }}» de {{ asignacion.estudiante.usuario.first_name }}</span></button>
+        </form>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="aviso-vacio">No hay tareas de ocio pendientes de aprobar.</p>
+  {% endif %}
+</div>
+{% include "_paginador.html" with de="ocio-pendientes" que="Más tareas pendientes" only %}
+{% endblock %}

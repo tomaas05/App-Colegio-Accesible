@@ -1655,3 +1655,19 @@ dialog.confirmar::backdrop {
     transform: scale(1);
   }
 }
+
+/* --- HU-03-09 · «Mi ocio» en el pie de «Tareas de hoy» (solo con el permiso del tutor) ---
+ * Al final del pie, a la derecha: el aviso de la siguiente tarea, si lo hay, queda a su lado.
+ * El pie ya pone 12 px entre los dos y, si no caben, baja de fila.
+ * En el móvil con letra grande (28 o 32) no caben a la vez la tarea, las dos flechas, el aviso
+ * de la siguiente y «Mi ocio»: la tarjeta se montaría encima del aviso (decisión 0005). Esos
+ * minutos, mientras sale el aviso, «Mi ocio» se quita y vuelve al irse el aviso (decidido con
+ * el equipo en la revisión de la PR #55). */
+.pie-agenda__ocio {
+  margin-inline-start: auto;
+}
+@media (max-width: 47.99rem) {
+  html[data-letra-grande] .pie--agenda:has(.siguiente) .pie-agenda__ocio {
+    display: none;
+  }
+}

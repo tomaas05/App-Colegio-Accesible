@@ -42,6 +42,10 @@
 {# La siguiente tarea, 10 minutos antes de que empiece (RF2.10.1). Solo aquí, no dentro de otra tarea. #}
 <div class="pie pie--agenda">
   <div id="siguiente" class="pie-siguiente" role="status">{% include "agenda/_aviso_siguiente.html" %}</div>
+  {# HU-03-09 (RF2.13.1): solo si su tutor le ha dado permiso para crear tareas de ocio. #}
+  {% if puede_crear_ocio %}
+  <a class="boton boton--aux pie-agenda__ocio" href="{% url 'tareas:mis_tareas_ocio' %}">Mi ocio</a>
+  {% endif %}
 </div>
 {% endblock %}
 
