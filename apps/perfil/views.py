@@ -34,7 +34,7 @@ PREGUNTAS = {
     "aviso_1_min": "Aviso cuando queda 1 minuto",
     "aviso_antes_de_empezar": "Aviso 5 minutos antes de una tarea",
     "sonidos_activos": "Sonidos de aviso",
-    "baja_sobrecarga_sensorial": "Sin sonidos de aviso",
+    "baja_sobrecarga_sensorial": "Modo de baja sobrecarga sensorial",
     "usa_lector_pantalla": "Uso un lector de pantalla",
 }
 

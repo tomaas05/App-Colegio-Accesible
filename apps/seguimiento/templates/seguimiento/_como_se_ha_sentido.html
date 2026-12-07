@@ -1,0 +1,10 @@
+{% load static %}
+{# HU-06-01 · Cómo se ha sentido (decisión 0010). Recibe sentir (emociones.ComoSeHaSentido): #}
+{# la del día y la de cada tarea hecha, con su cara y su palabra (el dibujo no es la única   #}
+{# señal). Si no ha contestado, «Sin contestar» en neutro: no responder no es nada malo.     #}
+{# id (opcional): la lista pasa de página con ese id (día del familiar).                    #}
+{# sin_dia=True: sin la línea del día, porque ya se ve en otro sitio (seguimiento de hoy).  #}
+<ul class="sentir-lista"{% if id %} id="{{ id }}" data-paginar{% endif %}>
+  {% if sentir.dia and not sin_dia %}{% include "seguimiento/_sentir_linea.html" with r=sentir.dia only %}{% endif %}
+  {% for r in sentir.tareas %}{% include "seguimiento/_sentir_linea.html" with r=r only %}{% endfor %}
+</ul>

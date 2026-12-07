@@ -4,7 +4,8 @@ Uso:
     python manage.py cargar_datos_prueba               # carga si la base está vacía
     python manage.py cargar_datos_prueba --reiniciar   # borra los datos y los vuelve a cargar
     python manage.py cargar_datos_prueba --tarea-ahora # tarea para Lucía dentro de 1 minuto
-                                                       # y para Hugo dentro de 6 (aviso previo)
+                                                       # y para Hugo dentro de 6 (aviso previo);
+                                                       # y hoy, tareas hechas con su emoción
 
 Todos los datos son inventados. Las imágenes son marcadores de posición
 generados al vuelo (cuadros de color con texto), no pictogramas reales.
@@ -22,6 +23,7 @@ from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from apps.agenda.models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
+from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada
 from apps.comun import pictos_interfaz
 from apps.comun.fuentes import fuente_titulos
 from apps.horario.catalogo import crear_actividades
@@ -35,6 +37,7 @@ from apps.perfil.models import (
     Tema,
     TipoTemporizador,
 )
+from apps.seguimiento.models import Emocion, EmocionDia, EmocionTarea
 from apps.tareas import planificacion
 from apps.tareas.models import Ambito, Asignacion, Paso, PlanB, Tarea
 from apps.usuarios import avatares
@@ -112,12 +115,15 @@ class Command(BaseCommand):
             )
             if opciones["tarea_ahora"]:
                 self.tarea_ahora()
+                self.emociones_de_hoy()
             return
 
         with transaction.atomic():
             self.cargar()
+            self.emociones_de_ejemplo()
         if opciones["tarea_ahora"]:
             self.tarea_ahora()
+            self.emociones_de_hoy()
         self.resumen()
 
     # ------------------------------------------------------------------ borrar
@@ -404,6 +410,47 @@ class Command(BaseCommand):
             estado=EstadoEjecucion.HECHA,
         )
 
+        # --- HU-05-05 · Comedor anotado dos días, para el listado en PDF ------
+        self.comedor_de_ejemplo(hoy, estudiantes_a, estudiantes_b, hugo)
+
+    def comedor_de_ejemplo(self, hoy, clase_a, clase_b, encargado):
+        """Dos días lectivos antes del último (hoy, si es lectivo): uno completo y otro con
+        PTVAL 2 sin terminar. Ni el último día lectivo ni el de hace una semana, que son los
+        que anotan las pruebas del familiar (HU-06-03); las del encargado (HU-05-04) usan el
+        miércoles que viene."""
+
+        def lectivo_antes(dia):
+            dia -= timedelta(days=1)
+            while dia.isoweekday() > 5:
+                dia -= timedelta(days=1)
+            return dia
+
+        ultimo = hoy if hoy.isoweekday() <= 5 else lectivo_antes(hoy)
+        incompleto = lectivo_antes(ultimo)
+        completo = lectivo_antes(incompleto)
+        por = encargado.usuario
+
+        def marcar(dia, estudiante, come):
+            AsistenciaComedor.objects.create(
+                fecha=dia, estudiante=estudiante, come=come, anotada_por=por
+            )
+
+        # Completo: todos marcados (no comen Leo y Vega) y las dos clases terminadas.
+        for e in clase_a + clase_b:
+            marcar(completo, e, e.codigo_estudiante not in ("A06", "B03"))
+        for e in (clase_a[0], clase_b[0]):
+            ClaseComedorTerminada.objects.create(fecha=completo, clase=e.clase, terminada_por=por)
+        # Incompleto: PTVAL 1 terminada (no come Martina); en PTVAL 2, Daniela come, Pablo no
+        # y Vega está sin marcar, así que la clase no se ha podido terminar.
+        for e in clase_a:
+            marcar(incompleto, e, e.codigo_estudiante != "A05")
+        ClaseComedorTerminada.objects.create(
+            fecha=incompleto, clase=clase_a[0].clase, terminada_por=por
+        )
+        marcar(incompleto, clase_b[0], True)
+        marcar(incompleto, clase_b[1], False)
+        self.dias_comedor = (completo, incompleto)
+
     # ------------------------------------------------------------- auxiliares
     def adulto(self, username, nombre, apellidos, rol):
         usuario = Usuario(username=username, first_name=nombre, last_name=apellidos, rol=rol)
@@ -542,6 +589,74 @@ class Command(BaseCommand):
             )
         )
 
+    # --------------------------------------------- cómo se han sentido (HU-06-01)
+    def emociones_de_ejemplo(self):
+        """El último día lectivo antes de hoy, Lucía y Hugo. Hoy, con --tarea-ahora."""
+        anterior = timezone.localdate() - timedelta(days=1)
+        while anterior.weekday() >= 5:
+            anterior -= timedelta(days=1)
+        lucia = Estudiante.objects.get(codigo_estudiante="A01")
+        hugo = Estudiante.objects.get(codigo_estudiante="A04")
+        self.emociones_del_dia(anterior, lucia, hugo, dia_de_lucia=Emocion.REGULAR)
+
+    def hecha(self, estudiante, tarea, dia, ini, fin, plan_b=None, emocion=""):
+        """Una tarea hecha ese día (con plan B si se da) y, si se da, cómo se sintió."""
+        ejecucion, _ = Ejecucion.objects.update_or_create(
+            asignacion=estudiante.asignaciones.get(tarea=tarea, vigencia_hasta__isnull=True),
+            fecha=dia,
+            defaults={
+                "inicio_real": self.momento(dia, *ini),
+                "fin_real": self.momento(dia, *fin),
+                "estado": EstadoEjecucion.HECHA,
+                "no_realizable_el": self.momento(dia, *ini) if plan_b else None,
+                "plan_b": plan_b,
+            },
+        )
+        if emocion:
+            EmocionTarea.objects.update_or_create(
+                ejecucion=ejecucion,
+                defaults={"emocion": emocion, "registrada_el": self.momento(dia, *fin)},
+            )
+        return ejecucion
+
+    def emociones_del_dia(self, dia, lucia, hugo, dia_de_lucia="", dia_de_hugo=Emocion.BIEN):
+        """HU-06-01. Lucía: «Preparar la mochila», Bien, y «Regar las plantas» sin contestar.
+        Hugo: «Preparar la mochila», Bien; «Lavarse las manos» sin contestar; y «Regar las
+        plantas» no se pudo y eligió del plan B «Escuchar música», Regular. Y cómo ha ido el
+        día, si se da (solo cuando ya no les queda nada por hacer)."""
+        nombres = (
+            "Preparar la mochila",
+            "Lavarse las manos",
+            "Regar las plantas",
+            "Escuchar música",
+        )
+        mochila, manos, regar, musica = (Tarea.objects.get(nombre=n) for n in nombres)
+        self.hecha(lucia, mochila, dia, (9, 1), (9, 12), emocion=Emocion.BIEN)
+        self.hecha(lucia, regar, dia, (12, 5), (12, 28))
+        self.hecha(hugo, mochila, dia, (9, 0), (9, 14), emocion=Emocion.BIEN)
+        self.hecha(hugo, manos, dia, (10, 31), (10, 44))
+        self.hecha(hugo, regar, dia, (12, 2), (12, 25), plan_b=musica, emocion=Emocion.REGULAR)
+        for estudiante, emocion in ((lucia, dia_de_lucia), (hugo, dia_de_hugo)):
+            if emocion:
+                EmocionDia.objects.update_or_create(
+                    estudiante=estudiante,
+                    fecha=dia,
+                    defaults={"emocion": emocion, "registrada_el": self.momento(dia, 17, 35)},
+                )
+
+    def emociones_de_hoy(self):
+        """Con --tarea-ahora: lo mismo hoy, sin la del día (aún les quedan tareas)."""
+        hoy = timezone.localdate()
+        lucia = Estudiante.objects.get(codigo_estudiante="A01")
+        hugo = Estudiante.objects.get(codigo_estudiante="A04")
+        self.emociones_del_dia(hoy, lucia, hugo, dia_de_hugo="")
+        self.stdout.write(
+            self.style.SUCCESS(
+                "Hoy Lucía y Hugo ya han hecho algunas tareas y han dicho cómo se sentían "
+                "(seguimiento de hoy y día del familiar)."
+            )
+        )
+
     def resumen(self):
         self.stdout.write(self.style.SUCCESS("Datos de prueba cargados."))
         self.stdout.write(
@@ -562,5 +677,13 @@ class Command(BaseCommand):
             "  «Preparar la mochila» tiene 4 pasos.\n"
             f"  {Tarea.objects.count()} tareas, {Asignacion.objects.count()} asignaciones, "
             f"{HorarioClase.objects.count()} casillas de horario, "
-            f"{Ejecucion.objects.count()} ejecuciones de ayer (Lucía).\n"
+            f"{Ejecucion.objects.count()} tareas ya empezadas o hechas (Lucía y Hugo).\n"
+            "  Cómo se han sentido (HU-06-01): Lucía y Hugo, el último día lectivo; hoy,\n"
+            "  con --tarea-ahora. El familiar lo ve en «Día en el colegio» (Carmen, Lucía).\n"
         )
+        completo, incompleto = getattr(self, "dias_comedor", (None, None))
+        if completo:
+            self.stdout.write(
+                "  Listado del comedor (admin): completo el "
+                f"{completo:%d/%m/%Y}; incompleto el {incompleto:%d/%m/%Y} (falta PTVAL 2).\n"
+            )

@@ -36,6 +36,11 @@ OPCIONES_POR_ROL = {
             "centro:comedor",
         ),
         (
+            "Listado del comedor",
+            "Quién come cada día, por clase, y el PDF para la cocina.",
+            "centro:comedor_listado",
+        ),
+        (
             "Reprografía",
             "Poner a un estudiante a imprimir, fotocopiar o plastificar un trabajo.",
             "centro:reprografia",
@@ -109,6 +114,7 @@ ICONOS = {
     "horario:cargar": "reloj",
     "usuarios:vinculos": "enlace",
     "centro:comedor": "calendario",
+    "centro:comedor_listado": "lista",
     "centro:reprografia": "impresora",
     "centro:visitas": "escuela",
     "tareas:crear_tarea": "mas",
@@ -120,11 +126,21 @@ ICONOS = {
 # Opciones que ya enseñan «mis estudiantes»: quien tiene una no los ve además en el panel.
 OPCIONES_CON_ESTUDIANTES = {"perfil:lista", "usuarios:mis_estudiantes"}
 
+# Opciones que salen en las tarjetas de /panel/ pero no en el panel lateral, porque son una
+# parte de otra opción que sí está. En el lateral se marca esa otra como su sección (la
+# dirección de una empieza por la de la otra). Así el lateral del administrador no pasa de
+# ocho opciones y cabe entero con 48 px por opción y 12 px entre ellas (HU-05-05).
+SOLO_EN_EL_PANEL = {"centro:comedor_listado"}  # dentro de «Comedor y menú»
 
-def opciones_de(rol):
-    """Las opciones de un rol cuya URL existe: [{"texto", "descripcion", "url", "icono"}]."""
+
+def opciones_de(rol, lateral=False):
+    """Las opciones de un rol cuya URL existe: [{"texto", "descripcion", "url", "icono"}].
+
+    Con `lateral`, sin las de SOLO_EN_EL_PANEL."""
     opciones = []
     for texto, descripcion, nombre_url in OPCIONES_POR_ROL.get(rol, []):
+        if lateral and nombre_url in SOLO_EN_EL_PANEL:
+            continue
         try:
             opciones.append(
                 {
@@ -172,7 +188,7 @@ def navegacion_de(usuario, ruta):
     se marca también, pero sin decir que es la página actual.
     """
     inicio = reverse("usuarios:panel")
-    enlaces = [{"texto": "Inicio", "url": inicio}, *opciones_de(usuario.rol)]
+    enlaces = [{"texto": "Inicio", "url": inicio}, *opciones_de(usuario.rol, lateral=True)]
     # La sección es la opción con la dirección más larga que contiene a esta página.
     candidatas = [e for e in enlaces if e["url"] != inicio and ruta.startswith(e["url"])]
     seccion = max(candidatas, key=lambda e: len(e["url"]), default=None)

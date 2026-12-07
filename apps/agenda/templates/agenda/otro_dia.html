@@ -18,7 +18,7 @@
 </div>
 {% else %}
 <div class="encaja encaja--centro">
-  <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-max="{{ perfil_activo.max_tarjetas|default:6 }}">
+  <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-max="{{ perfil_activo.max_tarjetas_efectivo|default:6 }}">
     {% for t in tareas %}{% include "agenda/_tarjeta.html" with enlace="" %}{% endfor %}
   </ol>
 </div>

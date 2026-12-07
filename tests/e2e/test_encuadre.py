@@ -17,6 +17,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda import servicios
+from apps.agenda.models import Ejecucion, EstadoEjecucion
 from apps.centro import comedor
 from apps.centro import servicios as centro
 from apps.horario import servicios as horario
@@ -39,6 +40,7 @@ PANTALLAS_ESTUDIANTE = [
     "mi-pantalla",
     "mi-pantalla-letra",
     "mi-pantalla-colores",
+    "como-me-siento",  # B09, HU-06-01 (decisión 0010)
 ]
 # Pendiente de decidir con el dueño de la pantalla (Tomás): con letra 32 y botones de 88, la
 # parte «Hacerla» de una tarea en marcha (pasos, el paso con «Hecho», el aviso y «No puedo
@@ -69,7 +71,24 @@ def estudiante(request, datos, page, live_server, client, monkeypatch):
     return est
 
 
+def mochila_hecha(est):
+    """«Preparar la mochila» (9:00) hecha hoy, para preguntarle cómo se ha sentido (B09)."""
+    mochila = est.asignaciones.get(tarea__nombre="Preparar la mochila")
+    Ejecucion.objects.update_or_create(
+        asignacion=mochila,
+        fecha=timezone.localdate(),
+        defaults={
+            "estado": EstadoEjecucion.HECHA,
+            "inicio_real": a_las(9, 1),
+            "fin_real": a_las(9, 12),
+        },
+    )
+    return mochila
+
+
 def url_estudiante(est, pantalla):
+    if pantalla == "como-me-siento":
+        return reverse("seguimiento:emocion_tarea", args=[mochila_hecha(est).pk])
     manos = est.asignaciones.get(tarea__nombre__icontains="manos")
     cuento = est.asignaciones.get(tarea__nombre__icontains="cuento")
     mi_pantalla = reverse("perfil:mi_pantalla")
@@ -159,17 +178,29 @@ def test_pantallas_de_entrada(live_server, page, datos, tamano, pantalla):
     revisar(page)
 
 
+def dia_incompleto():
+    """El día de los datos de prueba con una sola clase terminada en el comedor."""
+    from apps.centro.models import ClaseComedorTerminada
+
+    fechas = list(ClaseComedorTerminada.objects.values_list("fecha", flat=True))
+    return next(f for f in fechas if fechas.count(f) == 1).isoformat()
+
+
 def rutas_de_adulto():
     clase = Clase.objects.order_by("pk").first()
     return {
         "comedor": ("admin", reverse("centro:comedor")),
+        # HU-05-05: el día incompleto de los datos de prueba (con «Sin terminar» y «Sin marcar»).
+        "listado-comedor": ("admin", f"{reverse('centro:comedor_listado')}?dia={dia_incompleto()}"),
         "horario-escolar": ("admin", reverse("horario:cargar") + f"?clase={clase.pk}"),
         "alumnos": ("tutor", reverse("perfil:lista")),
         "perfil-visual": ("tutor", reverse("perfil:editar", args=[PEOR_PERFIL])),
     }
 
 
-@pytest.mark.parametrize("pantalla", ["comedor", "horario-escolar", "alumnos", "perfil-visual"])
+@pytest.mark.parametrize(
+    "pantalla", ["comedor", "listado-comedor", "horario-escolar", "alumnos", "perfil-visual"]
+)
 @pytest.mark.parametrize("tamano", RESOLUCIONES)
 def test_pantallas_del_acta_de_adultos(live_server, page, client, datos, tamano, pantalla):
     usuario, ruta = rutas_de_adulto()[pantalla]

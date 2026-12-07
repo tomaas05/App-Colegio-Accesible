@@ -47,7 +47,7 @@
   <div class="perfil-tarjeta encaja" data-perfil-tarjeta
        data-tema="{{ perfil.tema }}" data-paleta="{{ perfil.paleta }}" data-fuente="{{ perfil.tipo_letra }}"
        data-letra="{{ perfil.tamano_letra }}" data-botones="{{ perfil.tamano_botones }}"
-       data-contenido-botones="{{ perfil.contenido_botones }}">
+       data-contenido-botones="{{ perfil.contenido_botones }}"{% if perfil.baja_sobrecarga_sensorial %} data-baja-sobrecarga{% endif %}>
 
     {# Paso 1 (solo con JavaScript): las categorías, cada una con lo que tiene elegido. #}
     <section class="perfil-inicio encaja" data-perfil-inicio aria-labelledby="perfil-inicio-t" hidden>
@@ -65,6 +65,7 @@
           <li><button type="button" class="perfil-categoria" data-abrir="hora"><b>Cómo se ve la hora</b><span data-valor-de="muestra_hora">{{ perfil.get_muestra_hora_display }}</span>{% include "perfil/_permiso_marca.html" with clave="hora" %}</button></li>
           {# Decisión 0009: lo decide el tutor (sin candado: no sale en «Mi pantalla»). #}
           <li><button type="button" class="perfil-categoria" data-abrir="horario"><b>Mi horario</b><span data-valor-de="horario_del_dia">{{ perfil.get_horario_del_dia_display }}</span></button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="baja_sobrecarga"><b>Baja sobrecarga</b><span data-valor-de="baja_sobrecarga_sensorial" data-si="Activada" data-no="Desactivada">{% if perfil.baja_sobrecarga_sensorial %}Activada{% else %}Desactivada{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="baja_sobrecarga" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="temporizador" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="lector" %}</button></li>
         </ul>
@@ -85,6 +86,20 @@
     {# Sesión con la profesora del 03/12 (decisión 0009): si el alumno rellena su horario de cada #}
     {# día o ve el de su clase. Lo decide el tutor: sin casilla de «puede cambiarlo».            #}
     {% include "perfil/_grupo.html" with clave="horario" titulo="Mi horario" campo=form.horario_del_dia ayuda="Si lo rellena, elige qué hace de 9:30 a 14:30. Tus tareas siguen saliendo." sin_permiso=True %}
+    {# HU-04-04 (AGENDA-245): una tarea por pantalla y sin sonidos ni animaciones. #}
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="baja_sobrecarga">
+      <legend>Baja sobrecarga</legend>
+      <p class="grupo-opciones__ayuda" data-letra="20">Una tarea por pantalla, sin sonidos ni animaciones.</p>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-baja_sobrecarga" data-paginar>
+          <label class="opcion-check">
+            {{ form.baja_sobrecarga_sensorial }}
+            <span>Activar modo</span>
+          </label>
+          {% include "perfil/_permiso.html" with clave="baja_sobrecarga" %}
+        </div>
+      </div>
+    </fieldset>
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
     {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
     {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}
@@ -125,10 +140,6 @@
             <label class="opcion-check">
               {{ form.sonidos_activos }}
               <span>Activar sonidos suaves de aviso</span>
-            </label>
-            <label class="opcion-check">
-              {{ form.baja_sobrecarga_sensorial }}
-              <span>Modo de baja sobrecarga sensorial (sin sonidos de aviso)</span>
             </label>
           </fieldset>
           <fieldset class="perfil-subgrupo">
@@ -178,6 +189,7 @@
     {% include "_paginador.html" with de="opciones-max_tarjetas" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-hora" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-horario" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-baja_sobrecarga" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-temporizador" que="Más opciones" only %}
     <button class="boton--aux" type="button" data-perfil-atras hidden><span aria-hidden="true">‹</span> Categorías</button>
     <div class="pie__acciones">

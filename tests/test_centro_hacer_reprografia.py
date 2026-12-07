@@ -252,7 +252,8 @@ def test_pa4_al_terminar_con_los_tres_pasos_pasa_a_hecha(client, trabajo, tutora
     monkeypatch.setattr(agenda, "ahora", lambda: a_las(11, 20))
     assert url("terminar", trabajo) in pantalla(client, trabajo)  # «Terminar»
     respuesta = client.post(url("terminar", trabajo))
-    assert respuesta.url == url("bravo", trabajo)
+    # HU-06-01 (decisión 0010): antes del «¡Bravo!», «¿Cómo te has sentido?».
+    assert respuesta.url == reverse("seguimiento:emocion_tarea", args=[trabajo.asignacion_id])
     e = ejecucion(trabajo)
     assert e.estado == EstadoEjecucion.HECHA and e.fin_real == a_las(11, 20)
     assert estado_para_el_tutor(tutora) == "Hecha"

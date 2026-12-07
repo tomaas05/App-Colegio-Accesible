@@ -261,6 +261,9 @@ def test_12_al_terminar_sale_bravo(client, lucia, hora):
     for p in t.pasos:
         servicios.marcar_paso_hecho(lucia, manos.pk, p.paso.pk, a_las(10, 31))
     respuesta = client.post(reverse("agenda:terminar", args=[manos.pk]))
+    # HU-06-01 (decisión 0010): antes, «¿Cómo te has sentido?»; luego, el «¡Bravo!».
+    assert respuesta["Location"] == reverse("seguimiento:emocion_tarea", args=[manos.pk])
+    respuesta = client.post(respuesta["Location"], {"emocion": "bien"})
     assert respuesta["Location"] == reverse("agenda:bravo", args=[manos.pk])
     html = client.get(respuesta["Location"]).content.decode()
     assert "¡Bravo!" in html and "Has terminado «Lavarse las manos»" in html

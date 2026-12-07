@@ -1523,6 +1523,16 @@ dialog.aviso-previo::backdrop {
   }
 }
 
+/* --- Modo de baja sobrecarga sensorial (HU-04-04): sin animaciones ni transiciones --- */
+[data-baja-sobrecarga],
+[data-baja-sobrecarga] *,
+[data-baja-sobrecarga] *::before,
+[data-baja-sobrecarga] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
+}
+
 /* --- Páginas de error 403, 404 y 500 --- */
 .error-pagina {
   width: min(40rem, 100%);

@@ -1,0 +1,101 @@
+/* B09 · ¿Cómo te has sentido? / ¿Cómo ha ido el día? (HU-06-01, Manu; decisión 0010).
+ * Tres caras grandes con su palabra y «No responder» abajo, en el centro como en el boceto.
+ * Si caben (el ancho se mide en la letra del perfil), una al lado de otra con el dibujo
+ * arriba; si no, una debajo de otra con el dibujo a la izquierda. Sin animaciones. */
+
+.sentir-pantalla .barra {
+  justify-content: center;
+  text-align: center;
+}
+.sentir-pantalla .barra__titulo {
+  flex: 1 1 auto;
+}
+
+/* De qué tarea (su pictograma y su nombre) o qué día. */
+.sentir__sub {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0;
+  font-size: var(--letra-m);
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+}
+.sentir__sub span {
+  min-width: 0;
+}
+.sentir__sub img {
+  flex: none;
+  width: 1.8em;
+  height: 1.8em;
+  object-fit: contain;
+  background: #ffffff; /* los pictogramas están hechos para fondo blanco */
+  border-radius: 0.5em;
+}
+
+.sentir-zona {
+  container: sentir / inline-size;
+}
+.sentir {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sentir__cara {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.75em;
+  width: 100%;
+  min-height: var(--toque-grande);
+  padding: 0.4rem 0.75rem;
+  color: var(--texto);
+  font: inherit;
+  font-size: var(--letra-xl);
+  font-weight: 700;
+  line-height: 1.15;
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+  cursor: pointer;
+}
+.sentir__cara:hover {
+  background: var(--menta-hover);
+}
+.sentir__img {
+  flex: none;
+  width: min(2.4em, 11dvh);
+  height: min(2.4em, 11dvh);
+  object-fit: contain;
+  background: #ffffff;
+  border-radius: 0.75rem;
+}
+
+/* Las tres a la vez, una al lado de otra, si caben con esta letra. */
+@container sentir (min-width: 27em) {
+  .sentir {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .sentir__cara {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+  }
+  .sentir__img {
+    width: min(9rem, 26dvh, 100%);
+    height: min(9rem, 26dvh);
+  }
+}
+
+.pie--sentir {
+  justify-content: center;
+}
+.pie--sentir > .sentir__no {
+  min-width: min(100%, 12em);
+}

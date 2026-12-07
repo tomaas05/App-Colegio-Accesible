@@ -411,9 +411,10 @@ def agenda_del_dia(estudiante, ahora_=None):
 
     # Ventana de tarjetas (RNF2.3.2): como mucho el máximo del perfil. Siempre entra la
     # actual (o la siguiente) y, si cabe, la anterior; si caben todas, se ven todas.
-    # Ventana de tarjetas y alcance de la agenda (RNF2.3.2, RF4.2.1, RF4.2.2, HU-04-02).
+    # Ventana de tarjetas y alcance de la agenda (RNF2.3.2, RF4.2.1, RF4.2.2, HU-04-02, HU-04-04).
     perfil = getattr(estudiante, "perfil", None)
-    maximo = perfil.max_tarjetas if perfil else 6
+    baja_sobrecarga = bool(perfil and perfil.baja_sobrecarga_sensorial)
+    maximo = perfil.max_tarjetas_efectivo if perfil else 6
     alcance = (getattr(perfil, "alcance_agenda", None) if perfil else None) or "semana"
     puede_ver_semana = alcance == "semana"
 
@@ -423,8 +424,8 @@ def agenda_del_dia(estudiante, ahora_=None):
         restantes = 0
     elif alcance == "actual_sig":
         en_alcance = [t for t in (actual, siguiente) if t]
-        visibles = list(en_alcance)
-        restantes = 0
+        visibles = en_alcance[:maximo]
+        restantes = len(en_alcance) - len(visibles)
     else:
         en_alcance = list(tareas)
         visibles, restantes = [], 0
@@ -438,6 +439,7 @@ def agenda_del_dia(estudiante, ahora_=None):
     aviso = None
     if (
         alcance != "actual"
+        and not baja_sobrecarga
         and siguiente
         and siguiente.estado == EstadoEjecucion.PENDIENTE
         and ahora_ + timedelta(minutes=AVISO_MINUTOS) >= siguiente.inicio
