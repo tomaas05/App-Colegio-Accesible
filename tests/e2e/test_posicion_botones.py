@@ -7,6 +7,7 @@ hoy»: axe sin fallos, sin desplazamiento, nada fuera de su caja y objetivos de 
 comprueban pasando todas las pruebas de navegador con DESPEGA_POSICION_BOTONES=arriba.
 """
 
+import os
 from datetime import datetime, time, timedelta
 
 import pytest
@@ -100,6 +101,8 @@ def test_en_tareas_de_hoy_el_pie_va_arriba(live_server, page, sofia_arriba, nomb
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
 def test_con_abajo_sigue_como_siempre(request, live_server, page, sofia_arriba, nombre):
+    if os.environ.get("DESPEGA_POSICION_BOTONES"):
+        pytest.skip("DESPEGA_POSICION_BOTONES fuerza la misma posición para todos")
     _pendiente(request, nombre)
     sofia = Estudiante.objects.get(codigo_estudiante=PEOR_PERFIL)
     sofia.perfil.posicion_botones = "abajo"
