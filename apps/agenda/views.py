@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from apps.centro import visitas
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
-from apps.perfil.models import Paleta
+from apps.perfil.models import Paleta, TipoAvisoTiempo
 from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
 from apps.tareas import planificacion
 from apps.tareas.models import Asignacion, Paso, Tarea
@@ -237,10 +237,13 @@ def aviso_previo(request):
     if t is None:
         return HttpResponse(status=204)
     request.session[SESION_AVISOS_PREVIOS] = [*ya, servicios.clave_aviso_previo(t)]
-    # Como los avisos del temporizador: con sonidos, y sin baja sobrecarga sensorial (ni la
-    # paleta suave, que la acompaña).
-    sonido = perfil.sonidos_activos and not (
-        perfil.baja_sobrecarga_sensorial or perfil.paleta == Paleta.SUAVE
+    # Como los avisos del temporizador (HU-07-06): según tipo_aviso y sin baja sobrecarga
+    # sensorial (ni la paleta suave, que la acompaña).
+    tipo_aviso = getattr(perfil, "tipo_aviso", None) or TipoAvisoTiempo.VISUAL_SONIDO
+    silencio = perfil.baja_sobrecarga_sensorial or perfil.paleta == Paleta.SUAVE
+    sonido = tipo_aviso == TipoAvisoTiempo.VISUAL_SONIDO and perfil.sonidos_activos and not silencio
+    voz = (
+        tipo_aviso == TipoAvisoTiempo.VISUAL_VOZ and not silencio and not perfil.usa_lector_pantalla
     )
     return render(
         request,
@@ -248,7 +251,9 @@ def aviso_previo(request):
         {
             "t": t,
             "minutos": servicios.minutos_para_empezar(t),
+            "tipo_aviso": tipo_aviso,
             "sonido": sonido,
+            "voz": voz,
             "sonido_uri": SONIDO_AVISO_WAV,
         },
     )

@@ -5,7 +5,7 @@ import math
 from django import template
 
 from apps.agenda import servicios
-from apps.perfil.models import Paleta, TipoTemporizador
+from apps.perfil.models import Paleta, TipoAvisoTiempo, TipoTemporizador
 
 register = template.Library()
 
@@ -86,10 +86,14 @@ def datos_temporizador(context, fin=None, perfil=None, inicio=None, ahora=None):
         getattr(perfil, "puede_ocultar_temporizador", False) if perfil is not None else False
     )
 
-    # HU-07-02 · Avisos de poco tiempo (5 min y 1 min) y sonido según sobrecarga sensorial.
+    # HU-07-02 y HU-07-06 · Avisos de poco tiempo y tipo de aviso (visual, sonido o voz).
+    tipo_aviso = getattr(perfil, "tipo_aviso", None) or TipoAvisoTiempo.VISUAL_SONIDO
+    if tipo_aviso not in TipoAvisoTiempo.values:
+        tipo_aviso = TipoAvisoTiempo.VISUAL_SONIDO
     aviso_5_min = getattr(perfil, "aviso_5_min", True) if perfil is not None else True
     aviso_1_min = getattr(perfil, "aviso_1_min", True) if perfil is not None else True
     sonidos_activos = getattr(perfil, "sonidos_activos", True) if perfil is not None else True
+    usa_lector = bool(getattr(perfil, "usa_lector_pantalla", False))
     baja_sobrecarga = (
         bool(
             getattr(perfil, "baja_sobrecarga_sensorial", False)
@@ -98,7 +102,12 @@ def datos_temporizador(context, fin=None, perfil=None, inicio=None, ahora=None):
         if perfil is not None
         else False
     )
-    sonido_activo = bool(sonidos_activos and not baja_sobrecarga)
+    sonido_activo = bool(
+        tipo_aviso == TipoAvisoTiempo.VISUAL_SONIDO and sonidos_activos and not baja_sobrecarga
+    )
+    voz_aviso_activa = bool(
+        tipo_aviso == TipoAvisoTiempo.VISUAL_VOZ and not baja_sobrecarga and not usa_lector
+    )
 
     mostrar_aviso = False
     texto_aviso = "¡Quedan 5 minutos!" if aviso_5_min else "¡Queda 1 minuto!"
@@ -139,8 +148,10 @@ def datos_temporizador(context, fin=None, perfil=None, inicio=None, ahora=None):
         "offset_radial": offset_radial,
         "aviso_5_min": bool(aviso_5_min),
         "aviso_1_min": bool(aviso_1_min),
+        "tipo_aviso": tipo_aviso,
         "baja_sobrecarga": baja_sobrecarga,
         "sonido_activo": sonido_activo,
+        "voz_aviso_activa": voz_aviso_activa,
         "sonido_data_uri": SONIDO_AVISO_WAV,
         "mostrar_aviso": mostrar_aviso,
         "texto_aviso": texto_aviso,

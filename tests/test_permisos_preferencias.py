@@ -375,7 +375,8 @@ def test_la_migracion_cambia_los_perfiles_guardados():
     ejecutor = MigrationExecutor(connection)
     ejecutor.loader.build_graph()
     ejecutor.migrate([("perfil", "0012_dividir_permiso_temporizador")])
-    perfiles = django_apps.get_model("perfil", "Perfil").objects
+    # Solo se pide puede_cambiar: en 0012 aún no existen las columnas de migraciones posteriores.
+    perfiles = django_apps.get_model("perfil", "Perfil").objects.only("puede_cambiar")
     lucia = perfiles.get(estudiante__codigo_estudiante="A01")
     assert lucia.puede_cambiar == ["tema", *TEMPORIZADOR]
     assert lucia.categorias_permitidas() == ["tema", *TEMPORIZADOR]

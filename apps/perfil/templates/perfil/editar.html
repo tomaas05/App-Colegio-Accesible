@@ -74,6 +74,7 @@
           {# HU-04-05 (boceto B55): el temporizador, en tres categorías que se pueden permitir una a #}
           {# una; los avisos, aparte y solo para el tutor.                                         #}
           <li><button type="button" class="perfil-categoria" data-abrir="tipo_temporizador"><b>Tipo de temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tipo_temporizador" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="tipo_aviso"><b>Tipo de aviso</b><span data-valor-de="tipo_aviso">{{ perfil.get_tipo_aviso_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tipo_aviso" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="mostrar_temporizador"><b>Mostrar u ocultar<span class="perfil-categoria__solo-ancho"> el temporizador</span></b><span data-valor-de="temporizador_visible" data-si="Visible" data-no="Escondido">{% if perfil.temporizador_visible %}Visible{% else %}Escondido{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="mostrar_temporizador" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="sonidos"><b>Sonidos</b><span data-valor-de="sonidos_activos" data-si="Con sonidos" data-no="Sin sonidos">{% if perfil.sonidos_activos %}Con sonidos{% else %}Sin sonidos{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="sonidos" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="avisos"><b>Avisos</b><span data-cuenta-de="{{ avisos }}" data-ninguno="Ninguno">{{ avisos_activos }}</span>{% include "perfil/_permiso_marca.html" with clave="avisos" %}</button></li>
@@ -133,6 +134,8 @@
         </div>
       </div>
     </fieldset>
+
+    {% include "perfil/_grupo.html" with clave="tipo_aviso" titulo="Tipo de aviso" campo=form.tipo_aviso %}
 
     <fieldset class="perfil-panel grupo-opciones encaja" data-panel="mostrar_temporizador">
       <legend>Mostrar u ocultar el temporizador</legend>
@@ -222,6 +225,7 @@
     {% include "_paginador.html" with de="opciones-horario" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-baja_sobrecarga" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-tipo_temporizador" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-tipo_aviso" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-mostrar_temporizador" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-sonidos" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-avisos" que="Más opciones" only %}

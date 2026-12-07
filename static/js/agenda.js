@@ -168,25 +168,43 @@
     var aviso5 = cajaTiempo.getAttribute("data-aviso-5") !== "false";
     var aviso1 = cajaTiempo.getAttribute("data-aviso-1") !== "false";
     var sonidoActivo = cajaTiempo.dataset.sonidoActivo === "true";
+    var vozAvisoActiva = cajaTiempo.dataset.vozAviso === "true";
     var ultimoUmbralSonado = 0;
     var enTiempoExtra = false;
     var circunferencia = 226.19;
 
-    var reproducirSonidoAviso = function () {
-      if (!sonidoActivo) {
-        cajaTiempo.dataset.sonidoReproducido = "false";
-        return;
-      }
-      cajaTiempo.dataset.sonidoReproducido = "true";
-      if (nodoAudio && typeof nodoAudio.play === "function") {
-        try {
-          var p = nodoAudio.play();
-          if (p && p.catch) {
-            p.catch(function () {});
+    var emitirAviso = function (textoAviso) {
+      if (sonidoActivo) {
+        cajaTiempo.dataset.sonidoReproducido = "true";
+        if (nodoAudio && typeof nodoAudio.play === "function") {
+          try {
+            var p = nodoAudio.play();
+            if (p && p.catch) {
+              p.catch(function () {});
+            }
+          } catch (error) {
+            // Navegador sin reproducción automática permitida.
           }
-        } catch (error) {
-          // Navegador sin reproducción automática permitida.
         }
+      } else {
+        cajaTiempo.dataset.sonidoReproducido = "false";
+      }
+
+      if (vozAvisoActiva && textoAviso && "speechSynthesis" in window) {
+        cajaTiempo.dataset.vozReproducida = "true";
+        if (window.Despega && window.Despega.voz && typeof window.Despega.voz.hablar === "function") {
+          window.Despega.voz.hablar(textoAviso, null, true);
+        } else if (typeof window.SpeechSynthesisUtterance === "function") {
+          try {
+            var fraseAviso = new SpeechSynthesisUtterance(textoAviso);
+            fraseAviso.lang = "es-ES";
+            window.speechSynthesis.speak(fraseAviso);
+          } catch (error) {
+            // Sin síntesis de voz disponible.
+          }
+        }
+      } else {
+        cajaTiempo.dataset.vozReproducida = "false";
       }
     };
 
@@ -248,9 +266,10 @@
         }
         if (mostrar && umbral !== ultimoUmbralSonado) {
           ultimoUmbralSonado = umbral;
-          reproducirSonidoAviso();
+          emitirAviso(textoUmbral);
         } else if (!mostrar) {
           cajaTiempo.dataset.sonidoReproducido = "false";
+          cajaTiempo.dataset.vozReproducida = "false";
         }
         if (cambioVisibilidad && window.Despega && window.Despega.paginar) {
           window.Despega.paginar.reajustar();
