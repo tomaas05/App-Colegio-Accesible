@@ -1671,3 +1671,90 @@ dialog.confirmar::backdrop {
     display: none;
   }
 }
+
+/* --- HU-05-08 · Aulas de mi visita (boceto B65) ---
+ * El embajador ve las aulas de su visita en el orden del recorrido. Las aulas no tienen
+ * dibujo: el número de orden, grande y en un círculo, hace de imagen. Rejilla con el ancho
+ * mínimo en em: con letra 32 hay menos columnas, no nombres partidos. */
+.visita__ir {
+  align-self: flex-start;
+}
+.aulas-visita {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  gap: var(--separacion);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.aulas-visita > li {
+  display: flex;
+}
+.aula-visita {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--toque-grande);
+  padding: 0.5rem 0.75rem;
+  color: var(--petroleo);
+  text-decoration: none;
+  background: var(--blanco);
+  border: 3px solid var(--petroleo);
+  border-radius: var(--radio-tarjeta);
+}
+.aula-visita:hover {
+  background: var(--menta-hover);
+}
+.aula-visita__numero {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2em;
+  height: 2em;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-l);
+  font-weight: 800;
+  color: var(--blanco);
+  background: var(--petroleo);
+  border-radius: 50%;
+}
+.aula-visita__nombre {
+  min-width: 0;
+  font-family: var(--fuente-titulos);
+  font-size: var(--letra-m);
+  font-weight: 800;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+/* En la tableta, cada aula como una loseta: el número arriba y el nombre debajo. */
+@media (min-width: 48rem) {
+  .aula-visita {
+    flex-direction: column;
+    justify-content: center;
+    padding: 0.75rem 0.5rem;
+    text-align: center;
+  }
+  .aula-visita__numero {
+    width: 2.4em;
+    height: 2.4em;
+  }
+}
+
+/* Un aula: su número y, debajo, la descripción con «Escuchar» (como «Qué es» en la tarea). */
+.aula-ver {
+  display: grid;
+  justify-items: center;
+  gap: var(--separacion);
+  width: 100%;
+}
+.aula-ver__numero {
+  width: 2.6em;
+  height: 2.6em;
+}
+.aula-ver__desc {
+  width: 100%;
+  font-size: var(--letra-l);
+}

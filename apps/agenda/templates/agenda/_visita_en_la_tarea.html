@@ -1,0 +1,4 @@
+{# HU-05-08 · En la tarea «Visita guiada» del embajador: ir a las aulas de su visita (B65).   #}
+{# Antes de empezar (para prepararla) y con la visita en marcha. Recibe t y visita.          #}
+{# Un enlace mediano, no el principal: «Empezar» y «Terminar» siguen siendo lo más grande.   #}
+<a class="boton boton--mediano visita__ir" href="{% url 'agenda:visita_aulas' t.asignacion.pk %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="escuela" only %}</span> Ver las aulas</a>

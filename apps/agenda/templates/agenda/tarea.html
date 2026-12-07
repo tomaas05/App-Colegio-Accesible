@@ -128,6 +128,7 @@
     {% endif %}
 
     {% include "centro/_en_la_tarea.html" %}
+    {% if visita %}{% include "agenda/_visita_en_la_tarea.html" with t=t visita=visita only %}{% endif %}
 
     {# Botón principal: siempre en este sitio y lo más grande de la pantalla (RNF4.1.7).     #}
     {# Si aún no se puede empezar, HTMX vuelve a pedir esta zona cada 30 s para que «Empezar» #}

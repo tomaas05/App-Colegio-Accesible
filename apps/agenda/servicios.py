@@ -355,12 +355,33 @@ def _registrar_tiempo_agotado(estudiante, t):
             avisar(tutor, mensaje, tipo=TipoAviso.CAMBIO, tarea=t.tarea)
 
 
+def _sin_visitas_vacias(ocurrencias):
+    """HU-05-08, PA3: una visita guiada sin aulas no aparece en la agenda del embajador.
+
+    Al crearla ya se exigen aulas (HU-05-07), pero un aula se puede borrar desde /admin/ y la
+    visita se quedaría vacía: el embajador no tendría nada que enseñar.
+    """
+    if not ocurrencias:
+        return ocurrencias
+    # Aquí y no arriba: apps.centro.visitas importa este módulo.
+    from apps.centro.models import EmbajadorVisita
+
+    vacias = set(
+        EmbajadorVisita.objects.filter(
+            asignacion__in=[o.asignacion for o in ocurrencias], visita__aulas__isnull=True
+        ).values_list("asignacion_id", flat=True)
+    )
+    if not vacias:
+        return ocurrencias
+    return [o for o in ocurrencias if o.asignacion.pk not in vacias]
+
+
 def tareas_del_dia(estudiante, fecha, ahora_):
     """Las tareas de un día con su ejecución, ordenadas por la hora de ese día.
 
     Incluye las canceladas que el estudiante aún tiene que ver tachadas (HU-03-05, PA1).
     """
-    ocurrencias = planificacion.ocurrencias_del_dia(estudiante, fecha)
+    ocurrencias = _sin_visitas_vacias(planificacion.ocurrencias_del_dia(estudiante, fecha))
     ejecuciones = {
         e.asignacion_id: e
         for e in Ejecucion.objects.filter(

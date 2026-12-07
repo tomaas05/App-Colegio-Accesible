@@ -1,0 +1,33 @@
+{% extends "base_estudiante.html" %}
+{% load static %}
+
+{% block titulo %}Aulas de la visita · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
+
+{# Boceto B65 · HU-05-08. El embajador ve las aulas de su visita en el orden del recorrido   #}
+{# (PA1): cada una con su número de orden, que se ve y se lee («1. Biblioteca»), y su nombre. #}
+{# Al tocar una se abre su descripción (PA2). Las aulas no tienen dibujo: el número hace de   #}
+{# imagen y dice el orden sin tener que leer. Lo que no cabe pasa con las flechas (0005).     #}
+{% block pantalla %}pantalla--ancha agenda{% endblock %}
+{% block volver %}{% url 'agenda:detalle' t.asignacion.pk as atras %}{% include "_volver_picto.html" with url=atras texto="Tarea" picto="tareas" etiqueta="Tarea, volver a la tarea Visita guiada" only %}{% endblock %}
+{% block h1 %}Aulas de la visita{% endblock %}
+
+{% block contenido %}
+<div class="con-flechas">
+  {% include "_flecha.html" with de="aulas-visita" sentido="antes" nombre="Aulas de antes" only %}
+  <div class="encaja encaja--centro">
+    <ol class="aulas-visita" id="aulas-visita" role="list" aria-labelledby="titulo" data-paginar data-estado="Aulas {desde} a {hasta} de {de}">
+      {% for aula in aulas %}
+      <li>
+        <a class="aula-visita" href="{% url 'agenda:visita_aula' t.asignacion.pk aula.pk %}">
+          <span class="aula-visita__numero">{{ forloop.counter }}<span class="visualmente-oculto">.</span></span>
+          <span class="aula-visita__nombre">{{ aula.nombre }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+  {% include "_flecha.html" with de="aulas-visita" sentido="despues" nombre="Aulas de después" only %}
+</div>
+<p class="visualmente-oculto" data-pag-estado-de="aulas-visita"></p>
+{% endblock %}

@@ -14,6 +14,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from apps.centro import visitas
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
 from apps.perfil.models import Paleta
 from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
@@ -114,6 +115,72 @@ def detalle(request, pk):
             "estudiante": request.estudiante,
             "perfil": getattr(request.estudiante, "perfil", None),
             # Con lector de pantalla la app no pone su propia voz (para no solaparse).
+            "ofrecer_voz": not _usa_lector(request.estudiante),
+            # HU-05-08: en la tarea «Visita guiada» del embajador, ir a las aulas.
+            "visita": _visita_de_la_tarea(t),
+        },
+    )
+
+
+# --- HU-05-08 · Consultar las aulas de mi visita (boceto B65) ------------------------------
+# Las visitas y sus aulas las crea el administrador (HU-05-07, Javi). Aquí solo se leen, con
+# la API que deja Javi en apps/centro/visitas.py: visita_de() y aulas_de().
+
+
+def _visita_de_la_tarea(t):
+    """La visita que guía el estudiante en esta tarea de hoy, o None.
+
+    Si la ha cambiado por una del plan B o se ha cancelado, ya no hay aulas que enseñar.
+    """
+    if t.es_plan_b or t.cancelada:
+        return None
+    return visitas.visita_de(t.asignacion)
+
+
+def _visita_de_hoy(request, pk):
+    """La tarea «Visita guiada» de hoy del estudiante, su visita y sus aulas (404 si no)."""
+    try:
+        t = servicios.tarea_del_dia(request.estudiante, pk)
+    except Asignacion.DoesNotExist:
+        raise Http404 from None
+    visita = _visita_de_la_tarea(t)
+    aulas = visitas.aulas_de(visita) if visita else []
+    # PA3: una visita sin aulas no se enseña (no aparece en su agenda: ver servicios).
+    if not aulas:
+        raise Http404
+    return t, visita, aulas
+
+
+@estudiante_requerido
+@require_GET
+def visita_aulas(request, pk):
+    """PA1: las aulas de mi visita, en el orden del recorrido (B65, la rejilla)."""
+    t, visita, aulas = _visita_de_hoy(request, pk)
+    return render(
+        request,
+        "agenda/visita_aulas.html",
+        {"t": t, "visita": visita, "aulas": aulas, "estudiante": request.estudiante},
+    )
+
+
+@estudiante_requerido
+@require_GET
+def visita_aula(request, pk, aula_pk):
+    """PA2: un aula de mi visita con su nombre y su descripción, y «Escuchar» (B65)."""
+    t, visita, aulas = _visita_de_hoy(request, pk)
+    numero = next((i for i, a in enumerate(aulas, start=1) if a.pk == aula_pk), None)
+    if numero is None:
+        raise Http404  # no es un aula de esta visita
+    aula = aulas[numero - 1]
+    return render(
+        request,
+        "agenda/visita_aula.html",
+        {
+            "t": t,
+            "aula": aula,
+            "numero": numero,
+            "total": len(aulas),
+            "estudiante": request.estudiante,
             "ofrecer_voz": not _usa_lector(request.estudiante),
         },
     )
