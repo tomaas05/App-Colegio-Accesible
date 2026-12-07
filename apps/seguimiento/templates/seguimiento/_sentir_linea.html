@@ -1,0 +1,6 @@
+{% load static %}
+{# Una línea de «Cómo se ha sentido»: r es emociones.Respuesta. #}
+<li class="sentir-linea{% if not r.emocion %} sentir-linea--sin{% endif %}">
+  {% if r.emocion %}<img class="sentir-linea__cara" src="{% static r.pictograma %}" alt="" width="40" height="40">{% else %}<span class="sentir-linea__cara sentir-linea__cara--sin" aria-hidden="true">–</span>{% endif %}
+  <span class="sentir-linea__texto">{{ r.que }}: <b>{{ r.texto }}</b></span>
+</li>

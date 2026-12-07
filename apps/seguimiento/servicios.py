@@ -1,5 +1,7 @@
 """HU-06-02 · Ver el estado de las tareas de mis estudiantes (Manu).
 
+HU-06-01: además, cómo se ha sentido hoy en cada tarea hecha y en el día (decisión 0010).
+
 El panel «Seguimiento de hoy» del tutor y del profesional: de cada estudiante suyo, cuántas
 tareas lleva hechas, cuántas le quedan, cuáles no ha podido hacer y cuáles ha cambiado por
 una del plan B. Si alguna no se ha podido hacer, un aviso con la tarea y el plan B elegido o
@@ -17,6 +19,8 @@ from apps.agenda import servicios
 from apps.agenda.models import EstadoEjecucion
 from apps.horario import del_alumno
 from apps.usuarios.vinculos import estudiantes_de
+
+from . import emociones
 
 POR_HACER = (EstadoEjecucion.PENDIENTE, EstadoEjecucion.EN_CURSO, EstadoEjecucion.TIEMPO_AGOTADO)
 SIN_HACER = (EstadoEjecucion.VENCIDA, EstadoEjecucion.NO_REALIZABLE)
@@ -80,6 +84,8 @@ class EstadoDeHoy:
     avisos: list = field(default_factory=list)
     # Decisión 0009: si rellena su horario, cuánto ha puesto hoy (del_alumno.Resumen).
     horario: object = None
+    # HU-06-01: cómo se ha sentido hoy (emociones.ComoSeHaSentido).
+    sentir: object = None
 
     @property
     def total(self):
@@ -89,7 +95,8 @@ class EstadoDeHoy:
 def estado_de_hoy(estudiante, ahora_):
     """Las tareas de hoy del estudiante, contadas. Las canceladas no cuentan."""
     estado = EstadoDeHoy(estudiante)
-    for t in servicios.tareas_del_dia(estudiante, ahora_.date(), ahora_):
+    tareas = servicios.tareas_del_dia(estudiante, ahora_.date(), ahora_)
+    for t in tareas:
         if t.estado == EstadoEjecucion.CANCELADA:
             continue
         if t.estado == EstadoEjecucion.HECHA:
@@ -103,6 +110,8 @@ def estado_de_hoy(estudiante, ahora_):
         if t.ejecucion and t.ejecucion.no_realizable_el:
             estado.avisos.append(Aviso(t))
     estado.avisos.sort(key=lambda a: a.cuando, reverse=True)
+    hoy = ahora_.date()
+    estado.sentir = emociones.de_un_dia(estudiante, hoy, hoy, tareas_de_hoy=tareas, ahora_=ahora_)
     perfil = getattr(estudiante, "perfil", None)
     if perfil is not None and perfil.rellena_su_horario and ahora_.weekday() < 5:
         estado.horario = del_alumno.resumen(estudiante, ahora_.date())

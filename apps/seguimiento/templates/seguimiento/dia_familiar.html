@@ -7,8 +7,8 @@
 {# Bocetos B34 (Día del estudiante) y B35 (Comedor) · Familiar. HU-06-03 (AGENDA-69).       #}
 {# Reutiliza la agenda en modo consulta de B27 (HU-01-09): el mismo cambio de día y la      #}
 {# misma lista de tareas, sin botones de cambiar nada (PA1 y PA2). Al lado, el comedor y   #}
-{# el menú (PA3 y PA4). Sin desplazamiento (0005): dos partes, una al lado de la otra si   #}
-{# caben y, si no, una cada vez. Las emociones de B35 no son de esta historia.             #}
+{# el menú (PA3 y PA4). Sin desplazamiento (0005): las partes, una al lado de la otra si  #}
+{# caben y, si no, una cada vez. La tercera, «Cómo se ha sentido» (B35), es de HU-06-01.    #}
 {% block volver %}{% if varios %}{% url 'seguimiento:familiar' as atras %}{% include "_volver.html" with url=atras texto="Estudiantes" etiqueta="Volver a elegir estudiante" only %}{% else %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endif %}{% endblock %}
 {% block h1 %}Día de {{ estudiante.usuario.first_name }}{% endblock %}
 {% block sub %}<span class="barra__sub barra__persona"><img src="{{ estudiante.avatar.url }}" alt="" width="40" height="40"> {{ estudiante.clase.nombre }} · Solo consulta</span>{% endblock %}
@@ -17,7 +17,8 @@
 {% include "usuarios/_consulta_dias.html" %}
 
 <div class="encaja">
-  <div class="partes" id="partes" data-paginar data-estado="Parte {n} de {total}">
+  {# Como mucho dos partes a la vez: la tercera («Cómo se ha sentido») no cabe debajo. #}
+  <div class="partes" id="partes" data-paginar data-max="2" data-estado="Parte {n} de {total}">
     {% include "usuarios/_consulta_tareas.html" %}
 
     <section class="parte parte--caja dia-comedor" aria-labelledby="dia-comedor-t" data-titulo="Comedor y menú">
@@ -36,7 +37,20 @@
       <p>El colegio todavía no ha subido el menú de {{ menu.mes }}.</p>
       {% endif %}
     </section>
+
+    {# HU-06-01 (decisión 0010): la cara de cada tarea hecha y la del día, con su palabra. #}
+    <section class="parte parte--caja parte--lista dia-sentir" aria-labelledby="dia-sentir-t" data-titulo="Cómo se ha sentido">
+      <h2 id="dia-sentir-t">Cómo se ha sentido</h2>
+      <div class="encaja">
+        {% if sentir.hay_algo %}
+        {% include "seguimiento/_como_se_ha_sentido.html" with sentir=sentir id="sentir-dia" only %}
+        {% else %}
+        <p>{{ sin_sentir }}</p>
+        {% endif %}
+      </div>
+      {% if sentir.hay_algo %}<div class="parte__pie">{% include "_paginador.html" with de="sentir-dia" que="Más de cómo se ha sentido" anterior="Antes" siguiente="Después" only %}</div>{% endif %}
+    </section>
   </div>
 </div>
-{% include "_paginador.html" with de="partes" que="Partes del día" anterior="Tareas" siguiente="Comedor y menú" sin_estado=True only %}
+{% include "_paginador.html" with de="partes" que="Partes del día" only %}
 {% endblock %}

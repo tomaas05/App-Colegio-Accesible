@@ -4,10 +4,9 @@ Lo usan la ventana «¿Eliminar la cuenta?» (B24, en «Editar cuenta») y su p�
 JavaScript. Aquí está qué se borra con cada cuenta y qué impide borrarla.
 
 Qué se borra con un estudiante (PA3): su perfil, su agenda (las tareas que tiene
-puestas), lo que ha hecho cada día (ejecuciones y pasos marcados) y los profesionales
-que lo atendían. Todo cuelga de él en cascada en la base de datos. Las comprobaciones del
-tutor y las emociones (área 6, iteración 2) se borrarán igual si sus modelos apuntan al
-estudiante con on_delete=CASCADE, como pide el diccionario de datos.
+puestas), lo que ha hecho cada día (ejecuciones y pasos marcados), sus emociones (HU-06-01:
+cómo se ha sentido en cada tarea y cada día) y los profesionales que lo atendían. Todo
+cuelga de él en cascada en la base de datos.
 
 Qué impide borrar a un adulto: que tenga estudiantes vinculados (PA4) o tareas creadas o
 puestas en agendas. La base de datos lo protege (on_delete=PROTECT) para que ningún
@@ -20,6 +19,7 @@ from dataclasses import dataclass, field
 from django.db import transaction
 
 from apps.agenda.models import Ejecucion
+from apps.seguimiento.models import EmocionDia, EmocionTarea
 
 from .models import Estudiante
 
@@ -58,6 +58,13 @@ def baja_de(cuenta, quien):
         if dias:
             hecho = _plural(dias, "tarea empezada o terminada", "tareas empezadas o terminadas")
             baja.se_borra.append(f"lo que ha hecho: {hecho}")
+        emociones = (
+            EmocionTarea.objects.filter(ejecucion__asignacion__estudiante=estudiante).count()
+            + EmocionDia.objects.filter(estudiante=estudiante).count()
+        )
+        if emociones:
+            veces = _plural(emociones, "vez", "veces")
+            baja.se_borra.append(f"sus emociones: {veces} ha dicho cómo se sentía")
         atendido = estudiante.atenciones.count()
         if atendido:
             baja.se_borra.append(

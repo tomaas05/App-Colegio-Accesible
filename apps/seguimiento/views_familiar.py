@@ -13,7 +13,7 @@ from apps.usuarios.models import Rol
 from apps.usuarios.views import _fecha_pedida
 from apps.usuarios.vinculos import estudiantes_de
 
-from . import dia
+from . import dia, emociones
 
 
 def _solo_familiar(request):
@@ -36,7 +36,8 @@ def elegir(request):
 @login_required
 @require_GET
 def dia_del_estudiante(request, codigo):
-    """B34 + B35 · El día del estudiante: tareas (solo consulta), comedor y menú.
+    """B34 + B35 · El día del estudiante: tareas (solo consulta), comedor y menú y cómo se
+    ha sentido (HU-06-01).
 
     Se pasa de un día a otro con ?dia=AAAA-MM-DD, como en la agenda del profesional. Si no
     es su estudiante, 404: no se dice si existe (PA5).
@@ -60,6 +61,9 @@ def dia_del_estudiante(request, codigo):
             "tareas": consulta.tareas_del_dia(estudiante, fecha, request.user),
             "comedor": dia.comedor(estudiante, fecha, hoy),
             "menu": dia.menu(fecha),
+            # HU-06-01: cómo se ha sentido ese día (B35, decisión 0010).
+            "sentir": emociones.de_un_dia(estudiante, fecha, hoy),
+            "sin_sentir": emociones.texto_sin_respuestas(fecha, hoy),
             "varios": suyos.count() > 1,
         },
     )
