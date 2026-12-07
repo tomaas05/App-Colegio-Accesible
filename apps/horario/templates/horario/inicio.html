@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Esta semana · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}"><link rel="stylesheet" href="{% static 'css/horario.css' %}">{% endblock %}
@@ -14,6 +14,7 @@
 {% block h1 %}{% if fin_de_semana %}La semana que viene{% else %}Esta semana{% endif %}{% endblock %}
 
 {% block contenido %}
+{% zona_botones %}
 <nav class="encaja semana-inicio" aria-labelledby="titulo">
   <ul class="semana-inicio__dias">
     {% for d in dias %}
@@ -27,10 +28,12 @@
     {% endfor %}
   </ul>
 </nav>
+{% botones %}
 {% if puede_personalizar %}
 {# El tutor le deja cambiar cómo ve la pantalla (decisión 0008, HU-04-05). #}
 <div class="pie pie--inicio">
   <a class="boton boton--aux volver-picto" href="{% url 'perfil:mi_pantalla' %}"><img class="volver-picto__img" src="{% static 'img/pictogramas/mi-pantalla.png' %}" alt="" width="64" height="64"> Mi pantalla</a>
 </div>
 {% endif %}
+{% endzona_botones %}
 {% endblock %}

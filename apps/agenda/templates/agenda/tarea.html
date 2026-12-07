@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static reloj %}
+{% load static reloj botones %}
 
 {% block titulo %}{{ t.tarea.nombre }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -23,6 +23,8 @@
 {# Las dos partes caben juntas casi siempre. Si no (letra y botones muy grandes en un móvil), #}
 {# paginar.js enseña una cada vez: primero «qué es» y después «hacerla» (o al revés si ya  #}
 {# está en marcha), con los mismos botones de pasar página que el resto de pantallas.      #}
+{# HU-04-06: el paso entre «Qué es» y «Hacerla», arriba o abajo como los demás botones. #}
+{% zona_botones %}
 <div class="encaja">
 {# data-pag-variable: las dos partes miden muy distinto («Hacerla» es mucho más alta) y cada #}
 {# una se mide por separado; si una no cabe sola, se desplaza <main> en vez de solaparse.   #}
@@ -65,6 +67,8 @@
   {% endif %}
 
   <div class="col col--hacer" data-titulo="Hacerla"{% if t.en_curso %} data-pag-inicio{% endif %}>
+    {# HU-04-06: Empezar, Terminar y No puedo, arriba o abajo según su perfil. #}
+    {% zona_botones %}
     {% if modo_pasos and t.pasos %}
       {% include "perfil/_temporizador.html" with fin=t.fin_tarea inicio=t.inicio_tarea perfil=perfil %}
     {% endif %}
@@ -134,6 +138,7 @@
     {# Si aún no se puede empezar, HTMX vuelve a pedir esta zona cada 30 s para que «Empezar» #}
     {# aparezca sin recargar. Aquí no hay nada enfocable, así que no se pierde el foco; la     #}
     {# zona exterior es aria-live para que el lector anuncie el botón cuando aparece.          #}
+    {% botones %}
     <div class="zona-botones" aria-live="polite">
     <div class="botones-tarea" id="botones-tarea"{% if t.aun_no_es_la_hora or t.esperando %} hx-get="{{ request.path }}" hx-select=".botones-tarea" hx-trigger="every 30s" hx-swap="outerHTML"{% endif %}>
       {% if t.puede_empezar %}
@@ -171,11 +176,14 @@
     <a class="boton boton--decidir boton--no-puedo" href="{% url 'agenda:no_puedo' t.asignacion.pk %}" data-confirmar="confirmar-no-puedo"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="x" only %}</span> No puedo hacerla</a>
     {% endif %}
     </div>
+    {% endzona_botones %}
   </div>
 </div>
 {% endwith %}
 </div>
+{% botones %}
 {% include "_paginador.html" with de="partes" que="Partes de la tarea" anterior="Qué es" siguiente="Hacerla" only %}
+{% endzona_botones %}
 
 {# #confirmar-zona siempre está: al hacer el último paso, HTMX mete aquí el <dialog>. #}
 <div id="confirmar-zona" class="confirmar-zona">{% if t.puede_terminar %}

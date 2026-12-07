@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Tareas de hoy · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/agenda.css' %}">{% endblock %}
@@ -15,6 +15,7 @@
 {% block h1 %}Tareas de hoy{% endblock %}
 
 {% block contenido %}
+{% zona_botones %}
 {% if not agenda.en_alcance %}
 <div class="encaja encaja--centro">
   <p class="vacio">{% include "agenda/_imagen_vacia.html" %} <span>Hoy no tienes tareas.</span></p>
@@ -40,6 +41,7 @@
 {% endif %}
 
 {# La siguiente tarea, 10 minutos antes de que empiece (RF2.10.1). Solo aquí, no dentro de otra tarea. #}
+{% botones %}
 <div class="pie pie--agenda">
   <div id="siguiente" class="pie-siguiente" role="status">{% include "agenda/_aviso_siguiente.html" %}</div>
   {# HU-03-09 (RF2.13.1): solo si su tutor le ha dado permiso para crear tareas de ocio. #}
@@ -47,6 +49,7 @@
   <a class="boton boton--aux pie-agenda__ocio" href="{% url 'tareas:mis_tareas_ocio' %}">Mi ocio</a>
   {% endif %}
 </div>
+{% endzona_botones %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/agenda.js' %}" defer></script>{% endblock %}

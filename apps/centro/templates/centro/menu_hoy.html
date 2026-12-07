@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Reparto del menú · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
@@ -15,6 +15,7 @@
 
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
+{% zona_botones %}
 <div class="con-flechas">
   {% include "_flecha.html" with de="clases-menu" sentido="antes" nombre="Clases de antes" only %}
   <div class="encaja encaja--centro">
@@ -38,6 +39,7 @@
   {% include "_flecha.html" with de="clases-menu" sentido="despues" nombre="Clases de después" only %}
 </div>
 <p class="visualmente-oculto" data-pag-estado-de="clases-menu"></p>
+{% botones %}
 <div class="pie comedor__pie">
   {# En el móvil, con letra grande no cabe una clase entera si el pie ocupa tres líneas: se ve  #}
   {# solo lo que falta («Te faltan 5.»); el resto se sigue leyendo.                             #}
@@ -47,4 +49,5 @@
     <a class="boton {% if resumen.faltan %}boton--mediano{% else %}boton--principal{% endif %} comedor__volver" href="{{ volver }}"><span aria-hidden="true">‹</span> Volver a la tarea</a>
   </p>
 </div>
+{% endzona_botones %}
 {% endblock %}

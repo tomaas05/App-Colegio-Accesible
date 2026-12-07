@@ -64,3 +64,18 @@ def horario_de_clase(datos):
     from apps.perfil.models import HorarioDelDia, Perfil
 
     Perfil.objects.update(horario_del_dia=HorarioDelDia.CLASE)
+
+
+@pytest.fixture(autouse=True)
+def _posicion_de_los_botones(monkeypatch):
+    """HU-04-06: con DESPEGA_POSICION_BOTONES=arriba, todas las pruebas ven a todos los
+    estudiantes con los botones arriba. Así las de navegador que ya hay (axe, encuadre,
+    tamaños, sin desplazamiento) comprueban también esa posición:
+
+        DESPEGA_POSICION_BOTONES=arriba pytest -m e2e
+    """
+    posicion = os.environ.get("DESPEGA_POSICION_BOTONES")
+    if posicion:
+        from apps.perfil.models import Perfil
+
+        monkeypatch.setattr(Perfil, "posicion_efectiva", property(lambda self: posicion))

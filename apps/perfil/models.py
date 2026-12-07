@@ -57,6 +57,16 @@ class PosicionBotones(models.TextChoices):
     DERECHA = "derecha", "Derecha"
 
 
+# HU-04-06: al estudiante y al tutor solo se les ofrece arriba o abajo, lo más sencillo para
+# los alumnos: los botones siempre de todo el ancho y en el mismo sitio en el móvil y en la
+# tableta. «Izquierda» y «derecha» siguen en el modelo (iteración 1); quien las tenga ve
+# arriba o abajo (Perfil.posicion_efectiva), que es el mismo orden del HTML.
+POSICIONES_OFRECIDAS = [
+    (PosicionBotones.ABAJO.value, PosicionBotones.ABAJO.label),
+    (PosicionBotones.ARRIBA.value, PosicionBotones.ARRIBA.label),
+]
+
+
 class ContenidoBotones(models.TextChoices):
     IMAGEN = "imagen", "Imagen"
     TEXTO = "texto", "Texto"
@@ -163,6 +173,7 @@ CATEGORIAS_PERFIL = {
     "tamano_letra": ("Tamaño de letra", ["tamano_letra"]),
     "tamano_botones": ("Botones", ["tamano_botones"]),
     "contenido_botones": ("Contenido de los botones", ["contenido_botones"]),
+    "posicion_botones": ("Posición de los botones", ["posicion_botones"]),  # HU-04-06
     "alcance_agenda": ("Qué tareas ve", ["alcance_agenda"]),
     "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
     "hora": ("Cómo se ve la hora", ["muestra_hora"]),
@@ -343,6 +354,17 @@ class Perfil(models.Model):
     @property
     def rellena_su_horario(self):
         return self.horario_del_dia == HorarioDelDia.ALUMNO
+
+    @property
+    def posicion_efectiva(self):
+        """HU-04-06: «arriba» o «abajo», dónde van los botones de cada pantalla del alumno.
+
+        Izquierda cuenta como arriba y derecha como abajo: en el HTML van antes o después del
+        contenido, que es el orden en que se ven y se recorren con el pulsador.
+        """
+        if self.posicion_botones in (PosicionBotones.ARRIBA, PosicionBotones.IZQUIERDA):
+            return PosicionBotones.ARRIBA.value
+        return PosicionBotones.ABAJO.value
 
     @property
     def letra_grande(self):

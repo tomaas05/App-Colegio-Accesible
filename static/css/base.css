@@ -491,6 +491,11 @@ html[data-escuchando] main :is(button, .boton, .tarjeta, a[href]):focus-visible 
   .pantalla > :is(.pie, .paginador) {
     margin-top: calc(var(--separacion) - 0.5rem);
   }
+  /* HU-04-06: con los botones arriba, el pie va entre la barra y la lista: los 12 px, debajo. */
+  html[data-posicion-botones="arriba"] .pantalla > :is(.pie, .paginador) {
+    margin-top: 0;
+    margin-bottom: calc(var(--separacion) - 0.5rem);
+  }
   .barra__fecha-larga {
     display: none;
   }
