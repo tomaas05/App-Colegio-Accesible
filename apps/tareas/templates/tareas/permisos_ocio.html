@@ -4,7 +4,7 @@
 {% block titulo %}Permisos de ocio · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
-{% block volver %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endblock %}
+{% block volver %}{% url 'tareas:tareas_ocio_pendientes' as atras %}{% include "_volver.html" with url=atras texto="Tareas de ocio" only %}{% endblock %}
 {% block h1 %}Permisos de ocio{% endblock %}
 
 {% block contenido %}

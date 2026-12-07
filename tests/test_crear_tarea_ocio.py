@@ -1,6 +1,7 @@
 from datetime import date, time
 from unittest.mock import patch
 
+import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
@@ -172,3 +173,31 @@ class CrearTareaOcioTests(TestCase):
         self.assertContains(response, "horario escolar")
         self.assertFalse(Asignacion.objects.filter(estudiante=self.estudiante).exists())
         print("FORM ERRORS:", response.context["form"].errors if response.context else None)
+
+
+# --- El buscador de pictogramas en «Crear tarea de ocio» (revisión de la PR #55) ----------
+# Los resultados llevan el nombre del campo de la página: si el de ocio no estuviera en la
+# lista, saldrían como «arasaac_id_tarea» y el pictograma elegido no llegaría al formulario.
+
+BUSCAR_PICTO = reverse("pictogramas:buscar")
+
+
+@pytest.mark.django_db
+def test_el_buscador_devuelve_el_campo_de_la_tarea_de_ocio(client, datos, arasaac):
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    PermisoOcio.objects.update_or_create(estudiante=lucia, defaults={"permitido": True})
+    client.force_login(lucia.usuario)
+    html = client.get(BUSCAR_PICTO, {"q_picto": "perro", "campo": "arasaac_id_ocio"})
+    html = html.content.decode()
+    assert 'name="arasaac_id_ocio" value="2349"' in html
+    assert 'id="estado-arasaac_id_ocio"' in html
+    assert "arasaac_id_tarea" not in html
+
+
+@pytest.mark.django_db
+def test_sin_permiso_de_ocio_el_estudiante_no_busca_pictogramas(client, datos, arasaac):
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    client.force_login(lucia.usuario)
+    respuesta = client.get(BUSCAR_PICTO, {"q_picto": "perro", "campo": "arasaac_id_ocio"})
+    assert respuesta.status_code == 403
+    assert arasaac.pedidas == []

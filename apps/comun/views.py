@@ -20,12 +20,10 @@ from . import pictogramas
 BUSQUEDAS_POR_MINUTO = 30
 IMAGENES_POR_MINUTO = 240  # cada búsqueda enseña hasta 12 vistas previas
 UN_ANO = 365 * 24 * 60 * 60
-# El nombre del campo del formulario al que irá el pictograma elegido.
-CAMPOS = "arasaac_id_ocio"
-
 # Los campos de formulario a los que puede ir el pictograma elegido: el de la tarea, el de una
-# actividad nueva del plan B y, por su patrón, el de cada paso («pasos-N-arasaac_id_paso»).
-CAMPOS_FIJOS = ("arasaac_id_tarea", "arasaac_id_alternativa")
+# actividad nueva del plan B, el de la tarea de ocio del estudiante (HU-03-09) y, por su
+# patrón, el de cada paso («pasos-N-arasaac_id_paso»).
+CAMPOS_FIJOS = ("arasaac_id_tarea", "arasaac_id_alternativa", "arasaac_id_ocio")
 CAMPO_PASO = "arasaac_id_paso"
 
 

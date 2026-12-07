@@ -10,6 +10,10 @@
 {% block contenido %}
 {% include "usuarios/_mensajes.html" %}
 
+{% if puede_dar_permiso %}
+<p class="ocio-permisos"><a class="boton boton--aux" href="{% url 'tareas:permisos_ocio' %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="personas" only %}</span> Permisos de ocio</a></p>
+{% endif %}
+
 <div class="encaja">
   {% if pendientes %}
   <ul class="catalogo" id="ocio-pendientes" aria-labelledby="titulo" data-paginar data-estado="{desde} a {hasta} de {de}">

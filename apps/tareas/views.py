@@ -1175,7 +1175,12 @@ def tareas_ocio_pendientes(request):
         )
         .order_by("vigencia_desde", "hora_inicio")
     )
-    return render(request, "tareas/ocio_pendientes.html", {"pendientes": pendientes})
+    return render(
+        request,
+        "tareas/ocio_pendientes.html",
+        # Solo el tutor da y quita el permiso (RF3.3.3): el familiar no ve el enlace.
+        {"pendientes": pendientes, "puede_dar_permiso": request.user.rol == Rol.TUTOR},
+    )
 
 
 @tutor_o_familiar

@@ -145,8 +145,6 @@ _ENCUADRE = """({letra}) => {
       // Las muestras de «Mi pantalla» y del perfil enseñan otro tamaño a propósito (y son
       // decorativas): la de la letra y la de la hora.
       if (el.closest('.muestra-letra, .muestra-hora')) continue;
-      // Los números pintados dentro de la esfera del reloj escalan con el dibujo.
-      if (el.closest('.reloj-agujas__dibujo')) continue;
       let fs = parseFloat(getComputedStyle(el).fontSize);
       // Dentro de un dibujo SVG (los números del reloj) la letra crece o encoge con el
       // dibujo: se mide la que se ve de verdad.

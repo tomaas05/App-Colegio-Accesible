@@ -1,7 +1,7 @@
 /*
-- Despega · Estilos base comunes a todas las pantallas.
-- Solo reglas generales de accesibilidad y maquetación; los estilos de cada
-- pantalla irán en su propio archivo o en el de su app.
+ * Despega · Estilos base comunes a todas las pantallas.
+ * Solo reglas generales de accesibilidad y maquetación; los estilos de cada
+ * pantalla irán en su propio archivo o en el de su app.
  */
 
 *,
@@ -86,9 +86,9 @@ button:hover,
 }
 
 /* --- Estructura general (decisión 0003): cabecera, panel lateral, contenido y pie ---
-- Primero el móvil: todo en una columna. A partir de 64rem el panel lateral de los
-- adultos va a la izquierda. El corte está en rem: con la letra del navegador a 32 px
-- equivale a 2048 px, así que el panel no quita sitio al contenido cuando la letra es grande. */
+ * Primero el móvil: todo en una columna. A partir de 64rem el panel lateral de los
+ * adultos va a la izquierda. El corte está en rem: con la letra del navegador a 32 px
+ * equivale a 2048 px, así que el panel no quita sitio al contenido cuando la letra es grande. */
 .cabecera {
   display: flex;
   flex-wrap: wrap;
@@ -173,20 +173,20 @@ main {
   max-width: 80rem;
   margin-inline: auto;
   padding: 0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom))
-  max(1rem, env(safe-area-inset-left));
+    max(1rem, env(safe-area-inset-left));
 }
 main:focus {
   outline: none; /* recibe el foco desde «Saltar al contenido»; no es un control */
 }
 
 /* --- Pantallas sin desplazamiento (revisión con la profesora, noviembre de 2026) ---
-- Cada pantalla ocupa justo la pantalla del dispositivo: barra de título arriba, el cuerpo
-- en lo que queda y, si hace falta, un pie con «Anterior / Siguiente». Lo que no cabe pasa
-- a otra página (static/js/paginar.js), no más abajo.
-- Solo con JavaScript (html.js, lo pone base.js antes de pintar): sin él no hay con qué
-- pasar de página, así que todo se enseña seguido y la página se desplaza como siempre.
-- Último recurso: si ni un solo elemento cabe (letra de 32 px en un móvil pequeño), se
-- desplaza <main>; el texto nunca se corta (RNF4.1.6). */
+ * Cada pantalla ocupa justo la pantalla del dispositivo: barra de título arriba, el cuerpo
+ * en lo que queda y, si hace falta, un pie con «Anterior / Siguiente». Lo que no cabe pasa
+ * a otra página (static/js/paginar.js), no más abajo.
+ * Solo con JavaScript (html.js, lo pone base.js antes de pintar): sin él no hay con qué
+ * pasar de página, así que todo se enseña seguido y la página se desplaza como siempre.
+ * Último recurso: si ni un solo elemento cabe (letra de 32 px en un móvil pequeño), se
+ * desplaza <main>; el texto nunca se corta (RNF4.1.6). */
 [hidden] {
   display: none !important;
 }
@@ -243,8 +243,8 @@ main:focus {
 }
 
 /* --- Barra de título de todas las pantallas (templates/base.html) ---
-- Dice dónde estoy: botón para volver, título, fecha de hoy y, si soy estudiante, mi avatar,
-- mi nombre y la hora. Siempre en el mismo sitio y con el mismo orden. */
+ * Dice dónde estoy: botón para volver, título, fecha de hoy y, si soy estudiante, mi avatar,
+ * mi nombre y la hora. Siempre en el mismo sitio y con el mismo orden. */
 .barra {
   display: flex;
   flex: none;
@@ -502,7 +502,7 @@ button:disabled,
 }
 
 /* --- Paginador: «Anterior / Siguiente» en lugar de desplazarse (templates/_paginador.html) ---
-- Siempre al pie y con «Anterior» a la izquierda y «Siguiente» a la derecha. */
+ * Siempre al pie y con «Anterior» a la izquierda y «Siguiente» a la derecha. */
 .paginador {
   display: flex;
   flex: none;
@@ -644,9 +644,9 @@ button:disabled,
 }
 
 /* --- Partes de una pantalla ---
-- Una pantalla con dos o tres bloques (una lista y un formulario, dos listas…). Si caben, se
-- ven uno al lado del otro; si no (móvil), paginar.js enseña uno cada vez. Cada parte puede
-- tener dentro su propia lista paginada: por eso las de lista reservan un alto mínimo. */
+ * Una pantalla con dos o tres bloques (una lista y un formulario, dos listas…). Si caben, se
+ * ven uno al lado del otro; si no (móvil), paginar.js enseña uno cada vez. Cada parte puede
+ * tener dentro su propia lista paginada: por eso las de lista reservan un alto mínimo. */
 .partes {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
@@ -780,8 +780,8 @@ fieldset.parte:not(.parte--caja) {
 }
 
 /* --- Línea de tiempo: tareas y horario en una sola fila o una sola columna ---
-- Nunca partida en varias filas. En vertical en el móvil; en horizontal desde 48rem
-- (tableta y ordenador). Lo que no cabe pasa a otra página con «Antes / Después». */
+ * Nunca partida en varias filas. En vertical en el móvil; en horizontal desde 48rem
+ * (tableta y ordenador). Lo que no cabe pasa a otra página con «Antes / Después». */
 .linea {
   position: relative;
   display: flex;
@@ -865,11 +865,11 @@ fieldset.parte:not(.parte--caja) {
 }
 
 /* --- Flecha «Ahora» (retrospectiva del 19/11) ---
-- En la línea de «Tareas de hoy» y de «Mi horario» (de hoy), una flecha marca la hora: dentro
-- de la tarjeta de ahora avanza según lo que lleva (agenda.js pone --avance de 0 a 1) y, entre
-- dos tarjetas, se queda en el hueco. Es decorativa (aria-hidden): la hora está en la barra y
-- la tarjeta de ahora ya dice «Ahora». La línea deja sitio para la flecha (en em, crece con la
-- letra) y la flecha no tapa nada que se pulse (pointer-events: none). */
+ * En la línea de «Tareas de hoy» y de «Mi horario» (de hoy), una flecha marca la hora: dentro
+ * de la tarjeta de ahora avanza según lo que lleva (agenda.js pone --avance de 0 a 1) y, entre
+ * dos tarjetas, se queda en el hueco. Es decorativa (aria-hidden): la hora está en la barra y
+ * la tarjeta de ahora ya dice «Ahora». La línea deja sitio para la flecha (en em, crece con la
+ * letra) y la flecha no tapa nada que se pulse (pointer-events: none). */
 .linea[data-ahora] {
   --alto-flecha: 0rem;
 }
@@ -971,9 +971,9 @@ fieldset.parte:not(.parte--caja) {
 }
 
 /* --- Momento de cada tarjeta (decisión 0008) ---
-- «Ahora» y «Después» como texto: sin borde ni forma de píldora, para que no parezcan botones
-- (los niños pulsaban el «▶ Ahora» esperando que pasara algo). La tarjeta de ahora se distingue
-- además por su borde grueso y su fondo; las que ya han pasado, en gris y con ✓. */
+ * «Ahora» y «Después» como texto: sin borde ni forma de píldora, para que no parezcan botones
+ * (los niños pulsaban el «▶ Ahora» esperando que pasara algo). La tarjeta de ahora se distingue
+ * además por su borde grueso y su fondo; las que ya han pasado, en gris y con ✓. */
 .momento {
   display: inline-flex;
   align-items: center;
@@ -996,9 +996,9 @@ fieldset.parte:not(.parte--caja) {
 }
 
 /* --- Flechas a los lados de una lista (templates/_flecha.html, decisión 0008) ---
-- En lugar de «Antes / Después» al pie: una flecha grande a cada lado de las tarjetas. En el
-- DOM van antes y después de la lista, que es como se ven y como se recorren con el pulsador.
-- En el móvil (línea vertical) van arriba y abajo y apuntan hacia arriba y hacia abajo. */
+ * En lugar de «Antes / Después» al pie: una flecha grande a cada lado de las tarjetas. En el
+ * DOM van antes y después de la lista, que es como se ven y como se recorren con el pulsador.
+ * En el móvil (línea vertical) van arriba y abajo y apuntan hacia arriba y hacia abajo. */
 .con-flechas {
   display: flex;
   flex-direction: column;
@@ -1047,19 +1047,6 @@ fieldset.parte:not(.parte--caja) {
 .flecha--despues .flecha__dibujo {
   transform: rotate(90deg);
 }
-@media (max-width: 47.99rem) {
-  html[data-letra-grande] .con-flechas {
-    gap: 0.2rem;
-  }
-  html[data-letra-grande] .con-flechas > .flecha {
-    min-height: var(--toque-grande);
-    padding-block: 0.1rem;
-  }
-  html[data-letra-grande] .con-flechas > .flecha .flecha__dibujo {
-    width: calc(var(--toque-grande) * 0.58);
-    height: calc(var(--toque-grande) * 0.58);
-  }
-}
 /* En el móvil van arriba y abajo y ocupan todo el ancho: un objetivo muy grande aunque no
    sea tan alto como los botones del perfil (nunca menos de 48 px). Así las dos flechas no
    se comen el alto de la pantalla con la letra y los botones más grandes. */
@@ -1091,8 +1078,8 @@ fieldset.parte:not(.parte--caja) {
 }
 
 /* --- Reloj de agujas (templates/_reloj.html, decisión 0008) ---
-- La franja, en verde sobre la esfera blanca (3:1); las agujas, en petróleo (3,4:1 sobre el
-- verde). Crece con la letra (em). El texto de al lado, más pequeño. */
+ * La franja, en verde sobre la esfera blanca (3:1); las agujas, en petróleo (3,4:1 sobre el
+ * verde). Crece con la letra (em). El texto de al lado, más pequeño. */
 .reloj-agujas {
   display: inline-flex;
   flex-wrap: wrap;
@@ -1228,8 +1215,8 @@ dialog.reloj-grande::backdrop {
 }
 
 /* --- «En 5 minutos: <tarea>» (decisión 0009, C) ---
-- Una ventana tranquila: el pictograma, la frase y «Entendido», grande y a todo el ancho.
-- Sin animación ni parpadeo. La zona que la recibe (base.html) no ocupa sitio. */
+ * Una ventana tranquila: el pictograma, la frase y «Entendido», grande y a todo el ancho.
+ * Sin animación ni parpadeo. La zona que la recibe (base.html) no ocupa sitio. */
 .aviso-previo-zona {
   display: contents;
 }
@@ -1457,23 +1444,8 @@ dialog.aviso-previo::backdrop {
     flex: none;
     flex-direction: column;
     width: 16rem;
-    padding-block: 0.5rem;
     border-right: 2px solid var(--petroleo);
     border-bottom: 0;
-  }
-  .lateral .lateral__lista {
-    gap: 0.35rem;
-  }
-  .lateral .lateral__enlace {
-    min-height: var(--toque);
-    padding: 0.35rem 0.65rem;
-  }
-  .lateral .lateral__salir {
-    margin-top: 0.5rem;
-    padding-top: 0.5rem;
-  }
-  .lateral .lateral__credito {
-    margin-top: 0.5rem;
   }
   .con-lateral main {
     min-width: 0;
@@ -1547,9 +1519,9 @@ dialog.aviso-previo::backdrop {
 }
 
 /* --- Buscadores de las listas de los adultos (decisión 0008) ---
-- templates/_buscador.html (la lista de una página) y templates/_filtrar.html (un desplegable
-- o una lista de casillas dentro de un formulario). El campo y los botones toman el estilo de
-- los formularios (.campo, .admin__filtros); aquí, cuántos salen, en su propia fila. */
+ * templates/_buscador.html (la lista de una página) y templates/_filtrar.html (un desplegable
+ * o una lista de casillas dentro de un formulario). El campo y los botones toman el estilo de
+ * los formularios (.campo, .admin__filtros); aquí, cuántos salen, en su propia fila. */
 .buscador__cuantos {
   grid-column: 1 / -1;
   margin: 0;

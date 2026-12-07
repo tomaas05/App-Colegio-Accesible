@@ -59,14 +59,12 @@ OPCIONES_POR_ROL = {
             "Modificar o cancelar una tarea, en un día o en toda la serie.",
             "tareas:tareas_planificadas",
         ),
+        # HU-03-10: una sola entrada, para que el panel lateral quepa en un ordenador de 768 px
+        # de alto con 12 px entre enlaces. Los permisos se abren desde ella (y el boceto los
+        # pone en la ficha del alumno, no en el menú).
         (
-            "Permisos de ocio",
-            "Elegir qué estudiantes pueden crear sus tareas de ocio.",
-            "tareas:permisos_ocio",
-        ),
-        (
-            "Tareas de ocio por aprobar",
-            "Aprobar o rechazar las tareas de ocio propuestas.",
+            "Tareas de ocio",
+            "Aprobar las que proponen tus estudiantes y darles permiso para crearlas.",
             "tareas:tareas_ocio_pendientes",
         ),
         (
@@ -134,7 +132,6 @@ ICONOS = {
     "tareas:crear_tarea": "mas",
     "tareas:catalogo": "archivo",
     "tareas:tareas_planificadas": "reloj",
-    "tareas:permisos_ocio": "personas",
     "tareas:tareas_ocio_pendientes": "archivo",
     "perfil:lista": "personas",
     "usuarios:mis_estudiantes": "personas",

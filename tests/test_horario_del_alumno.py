@@ -17,7 +17,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from apps.agenda import servicios as agenda_servicios
+from apps.agenda import servicios as agenda
 from apps.horario import del_alumno
 from apps.horario import servicios as horario
 from apps.horario.models import ActividadDelDia, Asignatura, TipoAsignatura
@@ -41,7 +41,7 @@ def a_las(hora, minuto=0, dia=DIA):
 def lucia(datos, client, monkeypatch):
     """Lucía, con sesión, un día lectivo a las 10:00."""
     monkeypatch.setattr(horario, "ahora", lambda: a_las(10, 0))
-    monkeypatch.setattr(agenda_servicios, "ahora", lambda: a_las(10, 0))
+    monkeypatch.setattr(agenda, "ahora", lambda: a_las(10, 0))
     est = Estudiante.objects.get(codigo_estudiante="A01")
     client.force_login(est.usuario)
     return est
