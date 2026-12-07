@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}¿Cambiar el tutor de {{ estudiante.usuario.get_full_name }}? · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">{% endblock %}
+
+{# HU-01-05 · ¿Cambiar el tutor? (AGENDA-140). Con JavaScript es una ventana dentro de      #}
+{# «Vínculos» (B25); esta página es la misma pregunta sin él, como la de eliminar una cuenta #}
+{# (B24). «Cancelar» a la izquierda y con el foco (vuelve sin guardar nada); «Sí, cambiar»  #}
+{# manda lo mismo que se había elegido, ya confirmado.                                       #}
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% include "_volver.html" with url=volver texto="Vínculos" etiqueta="Volver a Vínculos sin cambiar nada" only %}{% endblock %}
+{% block h1 %}Vínculos{% endblock %}
+{% block sub %}<span class="barra__sub barra__persona"><img src="{{ estudiante.avatar.url }}" alt="" width="40" height="40"> {{ estudiante.usuario.get_full_name }} · {{ estudiante.codigo_estudiante }} · {{ estudiante.clase.nombre }}</span>{% endblock %}
+
+{% block contenido %}
+<section class="baja" aria-labelledby="cambiar-tutor-titulo" aria-describedby="cambiar-tutor-texto">
+  {% include "usuarios/_cambiar_tutor.html" with estudiante=estudiante nuevo=nuevo pasan=pasan id="cambiar-tutor" only %}
+  <div class="baja__botones">
+    <a class="boton boton--aux" href="{{ volver }}" autofocus>Cancelar</a>
+    <form method="post" action="{{ volver }}">
+      {% csrf_token %}
+      <input type="hidden" name="tutor" value="{{ nuevo.pk|default:'' }}">
+      <input type="hidden" name="familiar" value="{{ form.cleaned_data.familiar.pk|default:'' }}">
+      <input type="hidden" name="accion" value="guardar">
+      <button class="boton boton--principal" type="submit" name="confirmado" value="1">Sí, cambiar</button>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -50,7 +50,7 @@
 </form>
 {% else %}
 {# Solo ?estudiante= en la dirección: así se guarda siempre el estudiante que se ve. #}
-<form class="formulario encaja" method="post" action="?estudiante={{ estudiante.codigo_estudiante|urlencode }}" novalidate data-vinculos data-estudiante="{{ estudiante.usuario.get_full_name }}" data-tutor-actual="{{ estudiante.tutor.get_full_name }}" data-tutor-actual-id="{{ estudiante.tutor_id|default:'' }}">
+<form class="formulario encaja" id="form-vinculos" method="post" action="?estudiante={{ estudiante.codigo_estudiante|urlencode }}" novalidate data-vinculos data-estudiante="{{ estudiante.usuario.get_full_name }}" data-tutor-actual="{{ estudiante.tutor.get_full_name }}" data-tutor-actual-id="{{ estudiante.tutor_id|default:'' }}">
   {% csrf_token %}
   {{ form.familiar }}
   <div class="encaja">
@@ -103,6 +103,19 @@
     </div>
   </div>
 </form>
+
+{# HU-01-05: si ya tenía tutor y se elige otro, al guardar se pregunta antes (usuarios.js).  #}
+{# «Cancelar» tiene el foco y no guarda nada; «Sí, cambiar» manda el formulario confirmado.  #}
+{# Sin JavaScript no se abre: el servidor hace la misma pregunta en una página.              #}
+{% if estudiante.tutor %}
+<dialog class="baja baja--ventana" id="confirmar-tutor" aria-labelledby="confirmar-tutor-titulo" aria-describedby="confirmar-tutor-texto">
+  {% include "usuarios/_cambiar_tutor.html" with estudiante=estudiante pasan=pasan id="confirmar-tutor" ventana=True only %}
+  <div class="baja__botones">
+    <form method="dialog"><button class="boton boton--aux" type="submit" autofocus>Cancelar</button></form>
+    <button class="boton boton--principal" type="submit" form="form-vinculos" name="confirmado" value="1">Sí, cambiar</button>
+  </div>
+</dialog>
+{% endif %}
 {% endif %}
 {% endblock %}
 
