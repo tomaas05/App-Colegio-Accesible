@@ -111,6 +111,7 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
 - **«Ahora» / «Después»:** `.momento` en texto llano, nunca una píldora: parecía un botón.
 - **Botones de decidir** (Empezar, Terminar, No puedo): `.boton--decidir`. Las ventanas de confirmar no llevan «Sí / No»: cada botón dice lo que hace y el foco empieza en el seguro.
 - **Muestras** (vista previa de un tamaño, un tema…): decorativas (`aria-hidden`). Una muestra de letra lleva `.muestra-letra` y el nombre de la opción va en la letra del alumno.
+- **Perfil visual del tutor** (`perfil/editar.html`): la tarjeta lleva la letra del alumno; lo que es para el tutor (título, `legend`, ayudas, casillas de sí o no y «puede cambiarlo») va con `var(--letra-tutor)` o `data-letra="20"`. Las listas de opciones, con `data-pag-variable`.
 
 ### Buscar en las listas de los adultos (decisión 0008)
 

@@ -122,17 +122,3 @@ def test_baja_sobrecarga_sin_sonidos_ni_animaciones_y_vuelve_al_desactivar(
     monkeypatch.setattr(servicios, "ahora", lambda: a_las(10, 35))
     page.goto(live_server.url + reverse("agenda:dia"))
     assert page.locator("#tareas > li:visible").count() == 3
-
-
-def test_mi_pantalla_baja_sobrecarga_encuadra_con_peor_perfil(live_server, page, client, datos):
-    """El alumno con permiso abre «Baja sobrecarga» en «Mi pantalla» sin fallos de encuadre."""
-    sofia = Estudiante.objects.get(codigo_estudiante=PEOR_PERFIL)
-    sofia.perfil.puede_cambiar = ["baja_sobrecarga"]
-    sofia.perfil.save(update_fields=["puede_cambiar"])
-
-    con_sesion(page, live_server, client, sofia.usuario)
-    page.set_viewport_size({"width": 360, "height": 640})
-    page.goto(live_server.url + reverse("perfil:mi_pantalla") + "?categoria=baja_sobrecarga")
-    expect(page.get_by_role("button", name="Sí")).to_be_visible()
-    expect(page.get_by_role("button", name="No")).to_be_visible()
-    revisar(page, letra=True)

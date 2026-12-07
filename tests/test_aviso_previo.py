@@ -17,7 +17,7 @@ from django.utils import timezone
 from apps.agenda import servicios as agenda
 from apps.agenda.models import EstadoEjecucion
 from apps.agenda.views import SESION_AVISOS_PREVIOS
-from apps.perfil.models import Paleta
+from apps.perfil.models import CATEGORIAS_PERFIL, Paleta
 from apps.tareas.models import ExcepcionAsignacion, TipoExcepcion
 from apps.usuarios.models import Estudiante, Usuario
 
@@ -205,26 +205,19 @@ def test_el_estado_pendiente_es_el_de_las_tareas_sin_empezar(lucia):
     assert t.estado == EstadoEjecucion.PENDIENTE and t.ejecucion is None
 
 
-# --- «Mi pantalla» (si el tutor deja cambiar el temporizador) --------------------------------
+# --- «Mi pantalla»: el aviso lo cambia solo el tutor (HU-04-05) ----------------------------
 
 
-def test_el_alumno_lo_cambia_en_mi_pantalla_si_se_le_permite(client, lucia):
+def test_el_alumno_no_lo_cambia_ni_con_todo_permitido(client, lucia):
     mi_pantalla = reverse("perfil:mi_pantalla")
-    lucia.perfil.puede_cambiar = ["temporizador"]
+    lucia.perfil.puede_cambiar = list(CATEGORIAS_PERFIL)
     lucia.perfil.save()
-    html = client.get(mi_pantalla, {"categoria": "temporizador"}).content.decode()
-    assert "Aviso 5 minutos antes de una tarea" in html
-    datos_post = {"categoria": "temporizador", "campo": "aviso_antes_de_empezar", "valor": "0"}
-    assert client.post(mi_pantalla, datos_post).status_code == 302
-    lucia.perfil.refresh_from_db()
-    assert lucia.perfil.aviso_antes_de_empezar is False
-    assert client.get(AVISO).status_code == 204
-
-
-def test_sin_permiso_no_lo_cambia(client, lucia):
-    lucia.perfil.puede_cambiar = ["tema"]
-    lucia.perfil.save()
-    datos_post = {"categoria": "temporizador", "campo": "aviso_antes_de_empezar", "valor": "0"}
-    assert client.post(reverse("perfil:mi_pantalla"), datos_post).status_code == 403
+    for clave in CATEGORIAS_PERFIL:
+        html = client.get(mi_pantalla, {"categoria": clave}).content.decode()
+        assert "aviso_antes_de_empezar" not in html and "Aviso 5 minutos" not in html, clave
+    for clave in [*CATEGORIAS_PERFIL, "temporizador", "avisos"]:
+        datos_post = {"categoria": clave, "campo": "aviso_antes_de_empezar", "valor": "0"}
+        assert client.post(mi_pantalla, datos_post).status_code == 403, clave
     lucia.perfil.refresh_from_db()
     assert lucia.perfil.aviso_antes_de_empezar is True
+    assert client.get(AVISO).status_code == 200  # el aviso sigue saliendo

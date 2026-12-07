@@ -149,6 +149,13 @@ class MetodoAcceso(models.TextChoices):
 # tutor, nunca algo que pueda cambiar el propio estudiante en «Mi pantalla».
 # Visita al colegio (decisión 0008, HU-04-05): el tutor decide, una por una, cuáles puede
 # cambiar el propio estudiante (Perfil.puede_cambiar).
+# HU-04-05 (AGENDA-250), como en el boceto B55: el temporizador son tres categorías (qué tipo,
+# verlo o esconderlo, y los sonidos). Los avisos y la baja sobrecarga sensorial no están aquí:
+# solo los cambia el tutor (AJUSTES_DEL_TUTOR). Quien tenía la antigua «temporizador» tiene
+# las tres nuevas (migración 0012).
+# Para que una preferencia nueva se pueda permitir (por ejemplo, la posición de los botones de
+# HU-04-06): una entrada aquí, su campo en PerfilVisualForm y su panel en perfil/editar.html,
+# con su tarjeta y su paginador (lo comprueba tests/test_permisos_preferencias.py).
 CATEGORIAS_PERFIL = {
     "tema": ("Tema", ["tema"]),
     "paleta": ("Colores", ["paleta"]),
@@ -159,26 +166,26 @@ CATEGORIAS_PERFIL = {
     "alcance_agenda": ("Qué tareas ve", ["alcance_agenda"]),
     "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
     "hora": ("Cómo se ve la hora", ["muestra_hora"]),
-    "baja_sobrecarga": ("Baja sobrecarga", ["baja_sobrecarga_sensorial"]),
-    "temporizador": (
-        "Temporizador",
-        [
-            "tipo_temporizador",
-            "temporizador_visible",
-            "puede_ocultar_temporizador",
-            "aviso_5_min",
-            "aviso_1_min",
-            "aviso_antes_de_empezar",
-            "sonidos_activos",
-        ],
+    "tipo_temporizador": ("Tipo de temporizador", ["tipo_temporizador"]),
+    "mostrar_temporizador": (
+        "Mostrar u ocultar el temporizador",
+        ["temporizador_visible", "puede_ocultar_temporizador"],
     ),
+    "sonidos": ("Sonidos", ["sonidos_activos"]),
     "lector": ("Lector de pantalla", ["usa_lector_pantalla"]),
 }
 
+# La antigua categoría «Temporizador» y las tres en que se ha dividido (migración 0012).
+TEMPORIZADOR_ANTES = "temporizador"
+TEMPORIZADOR_AHORA = ["tipo_temporizador", "mostrar_temporizador", "sonidos"]
+
 # Ajustes del perfil que solo cambia el tutor (no salen en «Mi pantalla» ni llevan casilla de
-# «puede cambiarlo»): qué ve en «Mi horario» es una decisión de clase, no de gusto.
+# «puede cambiarlo»): qué ve en «Mi horario» es una decisión de clase, no de gusto; los avisos
+# y la baja sobrecarga sensorial (HU-04-05) los decide quien conoce al alumno.
 AJUSTES_DEL_TUTOR = {
     "horario": ("Mi horario", ["horario_del_dia"]),
+    "avisos": ("Avisos", ["aviso_5_min", "aviso_1_min", "aviso_antes_de_empezar"]),
+    "baja_sobrecarga": ("Baja sobrecarga sensorial", ["baja_sobrecarga_sensorial"]),
 }
 
 

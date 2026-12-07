@@ -53,7 +53,9 @@
     <section class="perfil-inicio encaja" data-perfil-inicio aria-labelledby="perfil-inicio-t" hidden>
       <h2 id="perfil-inicio-t">¿Qué quieres cambiar?</h2>
       <div class="encaja">
-        <ul class="perfil-categorias" id="categorias" data-paginar>
+        {# data-pag-variable: con la letra grande, una tarjeta de nombre largo hace más alta su #}
+        {# fila; cada pantalla se llena midiendo las suyas, no con el alto de la primera.       #}
+        <ul class="perfil-categorias" id="categorias" data-paginar data-pag-variable>
           <li><button type="button" class="perfil-categoria" data-abrir="tema"><b>Tema</b><span data-valor-de="tema">{{ perfil.get_tema_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tema" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="paleta"><b>Colores</b><span data-valor-de="paleta">{{ perfil.get_paleta_display }}</span>{% include "perfil/_permiso_marca.html" with clave="paleta" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="tipo_letra"><b>Tipo de letra</b><span data-valor-de="tipo_letra">{{ perfil.get_tipo_letra_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tipo_letra" %}</button></li>
@@ -63,10 +65,16 @@
           <li><button type="button" class="perfil-categoria" data-abrir="alcance_agenda"><b>Qué tareas ve</b><span data-valor-de="alcance_agenda">{{ perfil.alcance_texto }}</span>{% include "perfil/_permiso_marca.html" with clave="alcance_agenda" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="max_tarjetas"><b>Tarjetas a la vez</b><span data-valor-de="max_tarjetas">{{ perfil.get_max_tarjetas_display }}</span>{% include "perfil/_permiso_marca.html" with clave="max_tarjetas" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="hora"><b>Cómo se ve la hora</b><span data-valor-de="muestra_hora">{{ perfil.get_muestra_hora_display }}</span>{% include "perfil/_permiso_marca.html" with clave="hora" %}</button></li>
-          {# Decisión 0009: lo decide el tutor (sin candado: no sale en «Mi pantalla»). #}
-          <li><button type="button" class="perfil-categoria" data-abrir="horario"><b>Mi horario</b><span data-valor-de="horario_del_dia">{{ perfil.get_horario_del_dia_display }}</span></button></li>
+          {# Decisión 0009 y HU-04-05: los ajustes que solo cambia el tutor (AJUSTES_DEL_TUTOR) no #}
+          {# tienen casilla ni salen en «Mi pantalla»; su tarjeta dice siempre «Solo el tutor».   #}
+          <li><button type="button" class="perfil-categoria" data-abrir="horario"><b>Mi horario</b><span data-valor-de="horario_del_dia">{{ perfil.get_horario_del_dia_display }}</span>{% include "perfil/_permiso_marca.html" with clave="horario" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="baja_sobrecarga"><b>Baja sobrecarga</b><span data-valor-de="baja_sobrecarga_sensorial" data-si="Activada" data-no="Desactivada">{% if perfil.baja_sobrecarga_sensorial %}Activada{% else %}Desactivada{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="baja_sobrecarga" %}</button></li>
-          <li><button type="button" class="perfil-categoria" data-abrir="temporizador"><b>Temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="temporizador" %}</button></li>
+          {# HU-04-05 (boceto B55): el temporizador, en tres categorías que se pueden permitir una a #}
+          {# una; los avisos, aparte y solo para el tutor.                                         #}
+          <li><button type="button" class="perfil-categoria" data-abrir="tipo_temporizador"><b>Tipo de temporizador</b><span data-valor-de="tipo_temporizador">{{ perfil.get_tipo_temporizador_display }}</span>{% include "perfil/_permiso_marca.html" with clave="tipo_temporizador" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="mostrar_temporizador"><b>Mostrar u ocultar<span class="perfil-categoria__solo-ancho"> el temporizador</span></b><span data-valor-de="temporizador_visible" data-si="Visible" data-no="Escondido">{% if perfil.temporizador_visible %}Visible{% else %}Escondido{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="mostrar_temporizador" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="sonidos"><b>Sonidos</b><span data-valor-de="sonidos_activos" data-si="Con sonidos" data-no="Sin sonidos">{% if perfil.sonidos_activos %}Con sonidos{% else %}Sin sonidos{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="sonidos" %}</button></li>
+          <li><button type="button" class="perfil-categoria" data-abrir="avisos"><b>Avisos</b><span data-cuenta-de="{{ avisos }}" data-ninguno="Ninguno">{{ avisos_activos }}</span>{% include "perfil/_permiso_marca.html" with clave="avisos" %}</button></li>
           <li><button type="button" class="perfil-categoria" data-abrir="lector"><b>Lector de pantalla</b><span data-valor-de="usa_lector_pantalla" data-si="Lo usa" data-no="No lo usa">{% if perfil.usa_lector_pantalla %}Lo usa{% else %}No lo usa{% endif %}</span>{% include "perfil/_permiso_marca.html" with clave="lector" %}</button></li>
         </ul>
       </div>
@@ -86,87 +94,106 @@
     {# Sesión con la profesora del 03/12 (decisión 0009): si el alumno rellena su horario de cada #}
     {# día o ve el de su clase. Lo decide el tutor: sin casilla de «puede cambiarlo».            #}
     {% include "perfil/_grupo.html" with clave="horario" titulo="Mi horario" campo=form.horario_del_dia ayuda="Si lo rellena, elige qué hace de 9:30 a 14:30. Tus tareas siguen saliendo." sin_permiso=True %}
-    {# HU-04-04 (AGENDA-245): una tarea por pantalla y sin sonidos ni animaciones. #}
-    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="baja_sobrecarga">
-      <legend>Baja sobrecarga</legend>
-      <p class="grupo-opciones__ayuda" data-letra="20">Una tarea por pantalla, sin sonidos ni animaciones.</p>
-      <div class="encaja">
-        <div class="opciones-lista" id="opciones-baja_sobrecarga" data-paginar>
-          <label class="opcion-check">
-            {{ form.baja_sobrecarga_sensorial }}
-            <span>Activar modo</span>
-          </label>
-          {% include "perfil/_permiso.html" with clave="baja_sobrecarga" %}
-        </div>
-      </div>
-    </fieldset>
     {# Revisión con la profesora: el tutor decide si el estudiante crea tareas y con qué pantallas. #}
     {# «Crear tareas de ocio» (creacion_tareas) vuelve en la iteración 3, con sus pantallas del  #}
     {# estudiante (HU-03-09 y HU-03-10): hasta entonces no se ofrece, porque no haría nada.      #}
 
-    {# Temporizador en tres grupos con su título (acta del 19/11, d): qué tipo, qué avisos y qué #}
-    {# ve el estudiante. Cada grupo es un fieldset con legend (el lector de pantalla dice el    #}
-    {# grupo al entrar). Se pagina por opciones; el título de un grupo sale en cada pantalla    #}
-    {# donde hay una opción suya (perfil.css).                                                  #}
-    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="temporizador">
-      <legend>Temporizador</legend>
+    {# HU-04-04 · Baja sobrecarga sensorial. Solo la cambia el tutor (HU-04-05): sin casilla. #}
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="baja_sobrecarga">
+      <legend>Baja sobrecarga sensorial</legend>
+      <p class="grupo-opciones__ayuda" data-letra="20">Una tarea por pantalla, sin sonidos ni animaciones. Solo la cambias tú: {{ estudiante.usuario.first_name }} no la ve en «Mi pantalla».</p>
       <div class="encaja">
-        <div class="opciones-lista" id="opciones-temporizador" data-paginar data-items=".opcion-radio, .opcion-check">
-          <fieldset class="perfil-subgrupo">
-            <legend>Tipo de temporizador</legend>
-            {% for radio in form.tipo_temporizador %}
-            {# Cada tipo lleva un dibujo de cómo lo verá el estudiante (como cada tipo de letra #}
-            {# se enseña escrito con esa letra). Es un adorno: el nombre ya dice cuál es.      #}
-            <label class="opcion-radio opcion-radio--muestra">{{ radio.tag }} <span>{{ radio.choice_label }}</span>
-              <span class="muestra-temp muestra-temp--{{ radio.data.value }}" aria-hidden="true">{% if radio.data.value == "lineal" %}<span class="muestra-temp__relleno"></span>{% elif radio.data.value == "radial" %}<svg viewBox="0 0 88 88" focusable="false"><circle class="muestra-temp__fondo" cx="44" cy="44" r="36"></circle><circle class="muestra-temp__arco" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="85"></circle></svg>{% endif %}</span>
-            </label>
-            {% endfor %}
-          </fieldset>
-          <fieldset class="perfil-subgrupo">
-            <legend>Avisos</legend>
-            <label class="opcion-check">
-              {{ form.aviso_5_min }}
-              <span>Aviso cuando quedan 5 minutos</span>
-            </label>
-            <label class="opcion-check">
-              {{ form.aviso_1_min }}
-              <span>Aviso cuando queda 1 minuto</span>
-            </label>
-            {# Decisión 0009: «En 5 minutos: <tarea>», una sola vez y con un botón para cerrarlo. #}
-            <label class="opcion-check">
-              {{ form.aviso_antes_de_empezar }}
-              <span>Aviso 5 minutos antes de empezar una tarea</span>
-            </label>
-            <label class="opcion-check">
-              {{ form.sonidos_activos }}
-              <span>Activar sonidos suaves de aviso</span>
-            </label>
-          </fieldset>
-          <fieldset class="perfil-subgrupo">
-            <legend>Qué ve el estudiante</legend>
-            <label class="opcion-check">
-              {{ form.temporizador_visible }}
-              <span>Mostrar el temporizador visible al abrir una tarea</span>
-            </label>
-            <label class="opcion-check">
-              {{ form.puede_ocultar_temporizador }}
-              <span>Permitir que el estudiante oculte y muestre el temporizador</span>
-            </label>
-          </fieldset>
-          {# Al final de la lista paginada, como en las demás categorías (decisión 0008). #}
-          {% include "perfil/_permiso.html" with clave="temporizador" %}
+        <div class="opciones-lista" id="opciones-baja_sobrecarga" data-paginar data-pag-variable>
+          <label class="opcion-check">
+            {{ form.baja_sobrecarga_sensorial }}
+            <span>Activar modo</span>
+          </label>
+        </div>
+      </div>
+    </fieldset>
+
+    {# Temporizador (HU-07-01). Acta del 19/11 (d): cada grupo con su título, en un fieldset     #}
+    {# con legend. HU-04-05 (boceto B55): cada grupo es ahora su propia categoría, con su        #}
+    {# casilla de «puede cambiarlo» al final; los avisos, solo para el tutor.                    #}
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="tipo_temporizador">
+      <legend>Tipo de temporizador</legend>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-tipo_temporizador" data-paginar data-pag-variable>
+          {% for radio in form.tipo_temporizador %}
+          {# Cada tipo lleva un dibujo de cómo lo verá el estudiante (como cada tipo de letra #}
+          {# se enseña escrito con esa letra). Es un adorno: el nombre ya dice cuál es.      #}
+          <label class="opcion-radio opcion-radio--muestra">{{ radio.tag }} <span>{{ radio.choice_label }}</span>
+            <span class="muestra-temp muestra-temp--{{ radio.data.value }}" aria-hidden="true">{% if radio.data.value == "lineal" %}<span class="muestra-temp__relleno"></span>{% elif radio.data.value == "radial" %}<svg viewBox="0 0 88 88" focusable="false"><circle class="muestra-temp__fondo" cx="44" cy="44" r="36"></circle><circle class="muestra-temp__arco" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="85"></circle></svg>{% endif %}</span>
+          </label>
+          {% endfor %}
+          {% include "perfil/_permiso.html" with clave="tipo_temporizador" %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="mostrar_temporizador">
+      <legend>Mostrar u ocultar el temporizador</legend>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-mostrar_temporizador" data-paginar data-pag-variable>
+          <label class="opcion-check">
+            {{ form.temporizador_visible }}
+            <span>Mostrar el temporizador visible al abrir una tarea</span>
+          </label>
+          <label class="opcion-check">
+            {{ form.puede_ocultar_temporizador }}
+            <span>Permitir que el estudiante oculte y muestre el temporizador</span>
+          </label>
+          {% include "perfil/_permiso.html" with clave="mostrar_temporizador" %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="sonidos">
+      <legend>Sonidos</legend>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-sonidos" data-paginar data-pag-variable>
+          <label class="opcion-check">
+            {{ form.sonidos_activos }}
+            <span>Activar sonidos suaves de aviso</span>
+          </label>
+          {% include "perfil/_permiso.html" with clave="sonidos" %}
+        </div>
+      </div>
+    </fieldset>
+
+    <fieldset class="perfil-panel grupo-opciones encaja" data-panel="avisos">
+      <legend>Avisos</legend>
+      <p class="grupo-opciones__ayuda" data-letra="20">Solo los cambias tú: {{ estudiante.usuario.first_name }} no los ve en «Mi pantalla».</p>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-avisos" data-paginar data-pag-variable>
+          <label class="opcion-check">
+            {{ form.aviso_5_min }}
+            <span>Aviso cuando quedan 5 minutos</span>
+          </label>
+          <label class="opcion-check">
+            {{ form.aviso_1_min }}
+            <span>Aviso cuando queda 1 minuto</span>
+          </label>
+          {# Decisión 0009: «En 5 minutos: <tarea>», una sola vez y con un botón para cerrarlo. #}
+          <label class="opcion-check">
+            {{ form.aviso_antes_de_empezar }}
+            <span>Aviso 5 minutos antes de empezar una tarea</span>
+          </label>
         </div>
       </div>
     </fieldset>
 
     <fieldset class="perfil-panel grupo-opciones encaja" data-panel="lector">
       <legend>Lector de pantalla</legend>
-      <div class="opciones-lista">
-        <label class="opcion-check">
-          {{ form.usa_lector_pantalla }}
-          <span>El estudiante usa lector de pantalla (la aplicación no reproduce su propia voz)</span>
-        </label>
-        {% include "perfil/_permiso.html" with clave="lector" %}
+      <p class="grupo-opciones__ayuda" data-letra="20">Si lo usa, la aplicación no reproduce su propia voz.</p>
+      <div class="encaja">
+        <div class="opciones-lista" id="opciones-lector" data-paginar data-pag-variable>
+          <label class="opcion-check">
+            {{ form.usa_lector_pantalla }}
+            <span>Usa lector de pantalla</span>
+          </label>
+          {% include "perfil/_permiso.html" with clave="lector" %}
+        </div>
       </div>
     </fieldset>
   </div>
@@ -190,7 +217,11 @@
     {% include "_paginador.html" with de="opciones-hora" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-horario" que="Más opciones" only %}
     {% include "_paginador.html" with de="opciones-baja_sobrecarga" que="Más opciones" only %}
-    {% include "_paginador.html" with de="opciones-temporizador" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-tipo_temporizador" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-mostrar_temporizador" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-sonidos" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-avisos" que="Más opciones" only %}
+    {% include "_paginador.html" with de="opciones-lector" que="Más opciones" only %}
     <button class="boton--aux" type="button" data-perfil-atras hidden><span aria-hidden="true">‹</span> Categorías</button>
     <div class="pie__acciones">
       <button class="boton boton--principal boton--mediano" type="submit">Guardar<span class="visualmente-oculto"> perfil visual</span></button>

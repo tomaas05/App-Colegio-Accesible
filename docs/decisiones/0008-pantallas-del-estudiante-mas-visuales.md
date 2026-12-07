@@ -142,6 +142,40 @@ una forma distinta.
   - lo no permitido da 403;
   - una opción que no existe da 400.
 
+#### Cierre en la iteración 3 (HU-04-05, AGENDA-250)
+
+- **El temporizador son tres categorías,** como en el boceto B55:
+  - «Tipo de temporizador»;
+  - «Mostrar u ocultar el temporizador» (verlo al abrir una tarea y poder esconderlo);
+  - «Sonidos».
+- **Solo el tutor** cambia los avisos (5 minutos, 1 minuto y antes de empezar) y la baja sobrecarga
+  sensorial (`AJUSTES_DEL_TUTOR`), como «Mi horario»:
+  - no tienen casilla y su tarjeta dice «Solo el tutor»;
+  - no salen en «Mi pantalla», tampoco con «Permitir todo»;
+  - un envío a mano da 403.
+- **Quien podía cambiar «Temporizador»** puede cambiar las tres nuevas (migración `perfil 0012`,
+  que se puede deshacer).
+- **Una preferencia nueva** se puede permitir (por ejemplo, la posición de los botones de HU-04-06)
+  con tres cosas:
+  - una entrada en `CATEGORIAS_PERFIL`;
+  - su campo en el formulario;
+  - su panel, su tarjeta y su paginador en `perfil/editar.html`.
+
+  Una prueba avisa si falta alguna.
+- **En el perfil del tutor, cada cosa con su letra.** La vista previa son las tarjetas de las
+  categorías y las opciones con muestra: van con la letra del alumno. Lo que es para el tutor va
+  con la suya (`--letra-tutor` en `perfil.css` y `data-letra="20"`):
+  - el título y el nombre de cada grupo;
+  - las ayudas;
+  - las casillas de sí o no;
+  - «puede cambiarlo».
+
+  Con la letra 32 de Sofía en un móvil de 360 px, un título en tres líneas no dejaba sitio ni
+  para una opción. La prueba e2e recorre cada pantalla de categorías y cada panel en los 7
+  tamaños.
+- **En «Mi pantalla»,** al elegir una opción la pantalla vuelve a la página de esa opción, para
+  que el alumno vea su ✓.
+
 ### Comedor del encargado (HU-05-04)
 
 - **Dos botones por compañero,** «Come» y «No come», con su pictograma y `aria-pressed`, en lugar
