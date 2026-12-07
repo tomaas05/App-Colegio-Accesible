@@ -319,6 +319,19 @@ html[data-contenido-botones="texto"] .volver-picto__img {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+  /* HU-04-03: en el móvil el botón «Escuchar» de la barra se queda con el icono SVG (el texto
+     se sigue leyendo); con «solo texto» se muestra siempre la palabra. */
+  html:not([data-contenido-botones="texto"]) .boton-voz {
+    padding: 0.25rem 0.5rem;
+  }
+  html:not([data-contenido-botones="texto"]) .boton-voz__texto {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 /* Los adultos ya tienen la barra del logotipo encima: aquí basta una línea. */
 .con-lateral .barra {
@@ -377,6 +390,28 @@ html[data-contenido-botones="texto"] .volver-picto__img {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--separacion);
+}
+/* HU-04-03 (AGENDA-240): botón de modo escucha en la barra del estudiante. */
+.boton-voz {
+  flex: none;
+  padding: 0.25rem 0.75rem;
+  white-space: nowrap;
+}
+.boton-voz[aria-pressed="true"] {
+  color: var(--blanco);
+  background: var(--petroleo);
+  border-width: 3px;
+}
+.boton-voz[aria-pressed="true"]:hover {
+  background: var(--verde-oscuro);
+}
+html[data-escuchando] main :is(button, .boton, .tarjeta, a[href]):not([data-modo-voz]) {
+  outline: 2px dashed var(--petroleo);
+  outline-offset: 2px;
+}
+html[data-escuchando] main :is(button, .boton, .tarjeta, a[href]):focus-visible {
+  outline: var(--foco-grosor) solid var(--focus);
+  outline-offset: var(--foco-separacion);
 }
 .barra__datos {
   display: flex;
