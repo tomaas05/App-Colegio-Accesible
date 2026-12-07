@@ -12,9 +12,11 @@
 {% load reloj %}
 <fieldset class="perfil-panel grupo-opciones encaja" data-panel="{{ clave }}">
   <legend>{{ titulo }}</legend>
-  {% if ayuda %}<p class="grupo-opciones__ayuda">{{ ayuda }}</p>{% endif %}
+  {% if ayuda %}<p class="grupo-opciones__ayuda" data-letra="20">{{ ayuda }}</p>{% endif %}
   <div class="encaja">
-    <div class="opciones-lista" id="opciones-{{ clave }}" data-paginar>
+    {# data-pag-variable: las opciones con muestra y la casilla del permiso miden distinto; #}
+    {# cada pantalla se llena midiendo las suyas.                                          #}
+    <div class="opciones-lista" id="opciones-{{ clave }}" data-paginar data-pag-variable>
       {% for radio in campo %}
       <label class="opcion-radio{% if clave == 'contenido_botones' or clave == 'tamano_botones' or clave == 'tema' or clave == 'paleta' or clave == 'hora' %} opcion-radio--muestra{% endif %}">{{ radio.tag }}
         <span{% if clave == "tipo_letra" %} class="opcion__fuente" data-fuente="{{ radio.data.value }}"{% elif clave == "tamano_letra" %} class="opcion__letra" data-letra="{{ radio.data.value }}"{% endif %}>{{ radio.choice_label }}</span>

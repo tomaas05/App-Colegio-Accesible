@@ -22,21 +22,24 @@ from apps.comun.buscar import filtrar
 from apps.usuarios.models import Estudiante, Rol
 
 from .forms import PerfilVisualForm
-from .models import CATEGORIAS_PERFIL, Perfil, alcances_disponibles
+from .models import AJUSTES_DEL_TUTOR, CATEGORIAS_PERFIL, Perfil, alcances_disponibles
 
 # Lo que pregunta «Mi pantalla» al estudiante en cada campo de una categoría con varios
-# (temporizador). En las de un solo campo, la pregunta es el nombre de la categoría.
+# («Mostrar u ocultar el temporizador»). En las de un solo campo, la pregunta es el nombre de
+# la categoría. Los avisos y la baja sobrecarga no están: solo los cambia el tutor (HU-04-05).
 PREGUNTAS = {
-    "tipo_temporizador": "Cómo se ve el tiempo",
     "temporizador_visible": "Ver el tiempo al abrir una tarea",
     "puede_ocultar_temporizador": "Poder esconder el tiempo",
-    "aviso_5_min": "Aviso cuando quedan 5 minutos",
-    "aviso_1_min": "Aviso cuando queda 1 minuto",
-    "aviso_antes_de_empezar": "Aviso 5 minutos antes de una tarea",
-    "sonidos_activos": "Sonidos de aviso",
-    "baja_sobrecarga_sensorial": "Modo de baja sobrecarga sensorial",
-    "usa_lector_pantalla": "Uso un lector de pantalla",
 }
+
+# HU-04-05: los avisos del temporizador, que solo cambia el tutor (AJUSTES_DEL_TUTOR).
+AVISOS = AJUSTES_DEL_TUTOR["avisos"][1]
+
+
+def _avisos_activos(perfil):
+    """Lo que dice la tarjeta «Avisos» del tutor (perfil.js lo cambia al marcar)."""
+    activos = sum(bool(getattr(perfil, campo)) for campo in AVISOS)
+    return f"{activos} de {len(AVISOS)} activados" if activos else "Ninguno"
 
 
 def tutor_requerido(vista):
@@ -118,6 +121,8 @@ def editar_perfil(request, codigo):
             "perfil": perfil,
             "form": form,
             "permitidas": form["puede_cambiar"].value() or [],
+            "avisos": " ".join(AVISOS),
+            "avisos_activos": _avisos_activos(perfil),
             "estudiantes": _mis_estudiantes(request.user),
         },
     )
@@ -185,13 +190,17 @@ def mi_pantalla(request):
         perfil.save(update_fields=[campo])
         elegida = next((texto for _, texto, si in _opciones(perfil, campo) if si), "")
         messages.success(request, f"Hecho: {elegida}.")
-        return redirect(f"{reverse('perfil:mi_pantalla')}?categoria={clave}")
+        # Vuelve a la misma categoría y, si las opciones no caben en una pantalla, a la página
+        # de la que acaba de elegir: que vea su ✓ sin tener que buscarla.
+        return redirect(f"{reverse('perfil:mi_pantalla')}?categoria={clave}&campo={campo}")
 
     if clave:
         nombre, campos = CATEGORIAS_PERFIL[clave]
+        recien = request.GET.get("campo", "")
         grupos = [
             {
                 "campo": campo,
+                "recien": campo == recien,
                 "pregunta": PREGUNTAS.get(campo, nombre) if len(campos) > 1 else nombre,
                 "opciones": _opciones(perfil, campo),
             }

@@ -50,23 +50,38 @@ def test_el_alto_de_pantalla_es_dvh_con_respaldo_vh():
     assert "height: 100vh; /* respaldo */\n  height: 100dvh;" in base
 
 
-# --- d · Temporizador del perfil visual en tres grupos con título ---
+# --- d · Temporizador del perfil visual en grupos con título ---
+# HU-04-05 (AGENDA-250, boceto B55): cada grupo es ya su propia categoría, con su legend; los
+# avisos y la baja sobrecarga, aparte y sin casilla de «puede cambiarlo».
 
 
-def test_d_el_temporizador_va_en_tres_grupos_con_legend(client, datos):
+def test_d_el_temporizador_va_en_grupos_con_legend(client, datos):
     client.force_login(Usuario.objects.get(username="tutor"))
     html = client.get(reverse("perfil:editar", args=["A01"])).content.decode()
-    panel = html[html.index('data-panel="temporizador"') :]
-    panel = panel[: panel.index('data-panel="lector"')]
-    legends = re.findall(r'<fieldset class="perfil-subgrupo">\s*<legend>([^<]+)</legend>', panel)
-    assert legends == ["Tipo de temporizador", "Avisos", "Qué ve el estudiante"]
-    tipo, avisos, que_ve = panel.split('<fieldset class="perfil-subgrupo">')[1:]
-    assert tipo.count('type="radio"') == 3
-    for campo in ["aviso_5_min", "aviso_1_min", "sonidos_activos"]:
-        assert f'name="{campo}"' in avisos
-    for campo in ["temporizador_visible", "puede_ocultar_temporizador"]:
-        assert f'name="{campo}"' in que_ve
-    assert 'role="radiogroup"' not in panel  # el fieldset ya agrupa los radios
+
+    def panel(clave):
+        trozo = html[html.index(f'data-panel="{clave}"') :]
+        return trozo[: trozo.index("</fieldset>")]
+
+    grupos = {
+        "tipo_temporizador": ("Tipo de temporizador", ["tipo_temporizador"]),
+        "mostrar_temporizador": (
+            "Mostrar u ocultar el temporizador",
+            ["temporizador_visible", "puede_ocultar_temporizador"],
+        ),
+        "sonidos": ("Sonidos", ["sonidos_activos"]),
+        "avisos": ("Avisos", ["aviso_5_min", "aviso_1_min", "aviso_antes_de_empezar"]),
+        "baja_sobrecarga": ("Baja sobrecarga sensorial", ["baja_sobrecarga_sensorial"]),
+    }
+    for clave, (legend, campos) in grupos.items():
+        trozo = panel(clave)
+        assert f"<legend>{legend}</legend>" in trozo, clave
+        for campo in campos:
+            assert f'name="{campo}"' in trozo, (clave, campo)
+        con_casilla = clave not in ("avisos", "baja_sobrecarga")
+        assert (f'name="puede_cambiar" value="{clave}"' in trozo) is con_casilla, clave
+    assert panel("tipo_temporizador").count('type="radio"') == 3
+    assert 'role="radiogroup"' not in panel("tipo_temporizador")  # el fieldset ya agrupa
 
 
 # --- g · «Salir» del estudiante con un SVG, no con un glifo que en Android no existe ---

@@ -14,6 +14,7 @@ from django.utils import timezone
 from apps.agenda import servicios
 from apps.horario import servicios as horario_servicios
 from apps.perfil.models import (
+    AJUSTES_DEL_TUTOR,
     CATEGORIAS_PERFIL,
     AlcanceAgenda,
     MaxTarjetas,
@@ -206,26 +207,26 @@ def test_pa4_el_modo_afecta_solo_a_ese_estudiante(client, datos, monkeypatch):
     assert "data-baja-sobrecarga" not in html_hugo
 
 
-# --- Categoría propia en el perfil y en «Mi pantalla» (HU-04-05) ---
+# --- Su propia tarjeta en el perfil, y solo la cambia el tutor (HU-04-05) ---
 
 
-def test_baja_sobrecarga_tiene_categoria_propia_y_se_puede_cambiar_en_mi_pantalla(client, datos):
-    assert "baja_sobrecarga" in CATEGORIAS_PERFIL
-    assert CATEGORIAS_PERFIL["baja_sobrecarga"][1] == ["baja_sobrecarga_sensorial"]
-    assert "baja_sobrecarga_sensorial" not in CATEGORIAS_PERFIL["temporizador"][1]
+def test_baja_sobrecarga_tiene_tarjeta_propia_y_solo_la_cambia_el_tutor(client, datos):
+    assert "baja_sobrecarga" not in CATEGORIAS_PERFIL
+    assert AJUSTES_DEL_TUTOR["baja_sobrecarga"][1] == ["baja_sobrecarga_sensorial"]
 
     client.force_login(Usuario.objects.get(username="tutor"))
     html_tutor = client.get(url_editar("A01")).content.decode()
     assert 'data-abrir="baja_sobrecarga"' in html_tutor
     assert 'data-panel="baja_sobrecarga"' in html_tutor
+    assert 'name="puede_cambiar" value="baja_sobrecarga"' not in html_tutor
 
     lucia = Estudiante.objects.get(codigo_estudiante="A01")
-    lucia.perfil.puede_cambiar = ["baja_sobrecarga"]
+    lucia.perfil.puede_cambiar = ["baja_sobrecarga", "tema"]
     lucia.perfil.save(update_fields=["puede_cambiar"])
 
     client.force_login(lucia.usuario)
     mi_pantalla = reverse("perfil:mi_pantalla")
-    assert "?categoria=baja_sobrecarga" in client.get(mi_pantalla).content.decode()
+    assert "?categoria=baja_sobrecarga" not in client.get(mi_pantalla).content.decode()
 
     respuesta = client.post(
         mi_pantalla,
@@ -235,6 +236,6 @@ def test_baja_sobrecarga_tiene_categoria_propia_y_se_puede_cambiar_en_mi_pantall
             "valor": "1",
         },
     )
-    assert respuesta.status_code == 302
+    assert respuesta.status_code == 403
     lucia.perfil.refresh_from_db()
-    assert lucia.perfil.baja_sobrecarga_sensorial is True
+    assert lucia.perfil.baja_sobrecarga_sensorial is False

@@ -389,12 +389,16 @@ def test_tocar_una_opcion_la_guarda_al_momento(client, datos):
         MI_PANTALLA, {"categoria": "tamano_letra", "campo": "tamano_letra", "valor": "32"}
     )
     assert respuesta.status_code == 302
-    assert respuesta["Location"] == f"{MI_PANTALLA}?categoria=tamano_letra"
+    assert respuesta["Location"] == f"{MI_PANTALLA}?categoria=tamano_letra&campo=tamano_letra"
     estudiante.perfil.refresh_from_db()
     assert estudiante.perfil.tamano_letra == 32 and estudiante.perfil.tema == antes
     html = client.get(respuesta["Location"]).content.decode()
     assert "Hecho: Muy grande (32 px)." in html and 'data-letra="32"' in html
     assert 'value="32" class="mi-pantalla__opcion mi-pantalla__opcion--elegida"' in html
+    # Vuelve a la página de la opción que acaba de elegir (si no caben todas en una).
+    inicio = html[html.index("data-pag-inicio") :]
+    assert html.count("data-pag-inicio") == 1
+    assert inicio.index('value="32"') < inicio.index("</button>")
 
 
 def test_un_campo_de_otra_categoria_no_se_cambia(client, datos):
@@ -412,13 +416,19 @@ def test_una_opcion_que_no_existe_no_se_guarda(client, datos):
 
 
 def test_el_temporizador_se_cambia_pregunta_a_pregunta(client, datos):
-    estudiante = con_permiso(client, "temporizador")
-    html = client.get(MI_PANTALLA, {"categoria": "temporizador"}).content.decode()
-    assert "Aviso cuando quedan 5 minutos" in html and "Cómo se ve el tiempo" in html
-    datos_post = {"categoria": "temporizador", "campo": "aviso_5_min", "valor": "0"}
+    # HU-04-05: «Mostrar u ocultar el temporizador» tiene dos preguntas; los avisos no salen.
+    estudiante = con_permiso(client, "mostrar_temporizador")
+    html = client.get(MI_PANTALLA, {"categoria": "mostrar_temporizador"}).content.decode()
+    assert "Ver el tiempo al abrir una tarea" in html and "Poder esconder el tiempo" in html
+    assert "Aviso cuando quedan 5 minutos" not in html
+    datos_post = {
+        "categoria": "mostrar_temporizador",
+        "campo": "temporizador_visible",
+        "valor": "0",
+    }
     assert client.post(MI_PANTALLA, datos_post).status_code == 302
     estudiante.perfil.refresh_from_db()
-    assert estudiante.perfil.aviso_5_min is False
+    assert estudiante.perfil.temporizador_visible is False
 
 
 def test_un_adulto_no_entra_en_mi_pantalla(client, datos):

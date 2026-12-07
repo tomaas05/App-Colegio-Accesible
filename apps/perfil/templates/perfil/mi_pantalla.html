@@ -44,7 +44,8 @@
           <input type="hidden" name="categoria" value="{{ clave }}">
           <input type="hidden" name="campo" value="{{ g.campo }}">
           {% for valor, texto, elegida in g.opciones %}
-          <div class="mi-pantalla__opcion-hueco">
+          {# Recién elegida: paginar.js empieza en su página (data-pag-inicio). #}
+          <div class="mi-pantalla__opcion-hueco"{% if g.recien and elegida %} data-pag-inicio{% endif %}>
             <button type="submit" name="valor" value="{{ valor }}" class="mi-pantalla__opcion{% if elegida %} mi-pantalla__opcion--elegida{% endif %}" aria-pressed="{% if elegida %}true{% else %}false{% endif %}">
               {% if elegida %}<span class="icono-boton mi-pantalla__marca" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span>{% endif %}
               <span{% if g.campo == "tipo_letra" %} class="opcion__fuente" data-fuente="{{ valor }}"{% endif %}>{{ texto }}</span>
