@@ -465,6 +465,12 @@ html[data-contenido-botones="texto"] .comedor__picto {
     width: 2.25em;
     font-size: 1em;
   }
+  /* «Comen hoy… / Te faltan…» y «Marcados N de M», de dos o tres líneas con la letra 32: con
+     el interlineado normal, en un móvil de 360 × 640 no cabían la lista, sus flechas y el pie
+     (la flecha de abajo se montaba sobre el pie). Con 1,2 se leen igual y caben. */
+  html[data-letra-grande] :is(.comedor__total, .comedor__cuenta) {
+    line-height: 1.2;
+  }
 }
 
 /* --- HU-05-01 · Reprografía (tutor y administrador, B66) --- */

@@ -1757,6 +1757,7 @@ dialog.confirmar::backdrop {
 .aula-ver__desc {
   width: 100%;
   font-size: var(--letra-l);
+}
 
 /* --- HU-04-06 · Botones arriba ---
  * Con «arriba» en el perfil, la zona de botones va antes del contenido en el HTML
@@ -1765,4 +1766,27 @@ dialog.confirmar::backdrop {
  * coincidiría con el orden del barrido. */
 html[data-posicion-botones="arriba"] .col--hacer .zona-botones {
   margin-block: 0;
+}
+
+/* --- Aviso de la siguiente tarea con letra grande (28 o 32) ---
+ * El nombre de la tarea ocupa dos líneas: con el interlineado normal, el aviso medía 148 px
+ * con la letra 32 y, en un móvil de 360 × 640, la tarjeta de la tarea ya no cabía. Con 1,2
+ * (como los demás títulos grandes) se lee igual y ocupa unos 30 px menos. */
+html[data-letra-grande] .siguiente {
+  line-height: 1.2;
+}
+
+/* --- Botones de decidir con letra grande en el móvil (confirmar, quitar, «No puedo») ---
+ * Con la letra 28 o 32 en un móvil, el icono le quitaba el sitio al texto: «Dejarla» salía
+ * partido («Dejarl / a») y «Quitar Música» se salía de la ventana. Ahí, el botón lleva solo
+ * la palabra, como el pie de la agenda (no en el perfil «solo imagen», donde el icono es lo
+ * que se ve). La pregunta y el nombre, con 1,2 de interlineado, como los demás textos
+ * grandes. */
+@media (max-width: 30rem) {
+  html[data-letra-grande]:not([data-contenido-botones="imagen"]) .fila-botones--decidir .icono-boton {
+    display: none;
+  }
+}
+html[data-letra-grande] .confirmar :is(.confirmar__pregunta, .confirmar__nombre, h2) {
+  line-height: 1.2;
 }
