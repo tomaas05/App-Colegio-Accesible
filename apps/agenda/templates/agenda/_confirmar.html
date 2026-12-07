@@ -1,3 +1,4 @@
+{% load botones %}
 {# HU-02-07 · Confirmar una acción importante (RF2.5.1): «Terminar» (B08) y «No puedo   #}
 {# hacerla». La única ventana emergente que se permite al estudiante (RNF2.3.3).        #}
 {# Visita al colegio (decisión 0008): con «¿No puedes hacerla? Sí / No» los niños pulsaban #}
@@ -9,9 +10,11 @@
 {# Recibe: id, pregunta (la lee el lector de pantalla), boton (texto de la acción),       #}
 {# icono (de _icono.html), peligro (si la acción deja la tarea), accion (URL) y t.       #}
 <dialog class="confirmar" id="{{ id }}" aria-labelledby="{{ id }}-titulo" aria-describedby="{{ id }}-pregunta">
+  {% zona_botones %}
   <img src="{{ t.tarea.imagen.url }}" alt="{{ t.tarea.descripcion_imagen }}" width="96" height="96">
   <h2 id="{{ id }}-titulo">{{ t.tarea.nombre }}</h2>
   <p class="visualmente-oculto" id="{{ id }}-pregunta">{{ pregunta }}</p>
+  {% botones %}
   <div class="fila-botones fila-botones--decidir">
     <form method="dialog"><button type="submit" class="boton boton--decidir boton--seguir" autofocus><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="seguir" only %}</span> Seguir con la tarea</button></form>
     <form method="post" action="{{ accion }}">
@@ -19,4 +22,5 @@
       <button type="submit" class="boton boton--decidir {% if peligro %}boton--no-puedo{% else %}boton--principal{% endif %}"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre=icono only %}</span> {{ boton }}</button>
     </form>
   </div>
+  {% endzona_botones %}
 </dialog>

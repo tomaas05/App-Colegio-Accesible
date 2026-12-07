@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}Reparto del menú · {{ dia.clase.nombre }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/centro.css' %}">{% endblock %}
@@ -19,6 +19,7 @@
 
 {% block contenido %}
 {% include "centro/_mensajes.html" %}
+{% zona_botones %}
 <div class="con-flechas">
   {% include "_flecha.html" with de="companeros" sentido="antes" nombre="Compañeros de antes" only %}
   <div class="encaja encaja--centro">
@@ -56,12 +57,14 @@
   {% include "_flecha.html" with de="companeros" sentido="despues" nombre="Compañeros de después" only %}
 </div>
 <p class="visualmente-oculto" data-pag-estado-de="companeros"></p>
+{% botones %}
 <div class="pie comedor__pie">
   {# Lo que acaba de pasar y el recuento, para el lector de pantalla y para todos. #}
   <p class="comedor__cuenta" id="menu-cuenta" role="status">{% if anuncio %}<span class="visualmente-oculto">{{ anuncio }} </span>{% endif %}Entregados {{ dia.entregados }} de {{ dia.total }}</p>
   {# Con todos entregados, la clase está terminada: volver a las clases es lo que toca. #}
   <p class="pie__acciones" id="menu-acciones">{% if dia.terminada %}{% url 'centro:menu_hoy' as clases %}<a class="boton boton--principal comedor__volver" href="{{ clases }}"><span aria-hidden="true">‹</span> Volver a las clases</a>{% endif %}</p>
 </div>
+{% endzona_botones %}
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/centro.js' %}" defer></script>{% endblock %}

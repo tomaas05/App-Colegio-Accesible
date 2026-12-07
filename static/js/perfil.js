@@ -35,6 +35,7 @@
     tamano_letra: "letra",
     tamano_botones: "botones",
     contenido_botones: "contenidoBotones",
+    posicion_botones: "posicionBotones", // HU-04-06
   };
 
   function elegido(nombre) {

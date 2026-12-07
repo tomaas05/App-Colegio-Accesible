@@ -10,5 +10,5 @@
 {% block h1 %}¿La quitas?{% endblock %}
 
 {% block contenido %}
-{% include "horario/_quitar.html" with actividad=actividad id="quitar" ventana=False csrf_token=csrf_token only %}
+{% include "horario/_quitar.html" with actividad=actividad id="quitar" ventana=False csrf_token=csrf_token perfil_activo=perfil_activo only %}
 {% endblock %}

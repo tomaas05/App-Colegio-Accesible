@@ -22,7 +22,13 @@ from apps.comun.buscar import filtrar
 from apps.usuarios.models import Estudiante, Rol
 
 from .forms import PerfilVisualForm
-from .models import AJUSTES_DEL_TUTOR, CATEGORIAS_PERFIL, Perfil, alcances_disponibles
+from .models import (
+    AJUSTES_DEL_TUTOR,
+    CATEGORIAS_PERFIL,
+    POSICIONES_OFRECIDAS,
+    Perfil,
+    alcances_disponibles,
+)
 
 # Lo que pregunta «Mi pantalla» al estudiante en cada campo de una categoría con varios
 # («Mostrar u ocultar el temporizador»). En las de un solo campo, la pregunta es el nombre de
@@ -135,13 +141,18 @@ def _elecciones(campo):
     """Las opciones que se ofrecen de un campo: «La semana completa», solo con «Mi semana»."""
     if campo == "alcance_agenda":
         return alcances_disponibles()
+    if campo == "posicion_botones":
+        return POSICIONES_OFRECIDAS  # HU-04-06: solo arriba o abajo
     return Perfil._meta.get_field(campo).choices
 
 
 def _opciones(perfil, campo):
     """[(valor, texto, elegida)] de un campo del perfil: sus opciones o Sí / No."""
     modelo = Perfil._meta.get_field(campo)
-    actual = perfil.alcance_efectivo if campo == "alcance_agenda" else getattr(perfil, campo)
+    actual = {
+        "alcance_agenda": perfil.alcance_efectivo,
+        "posicion_botones": perfil.posicion_efectiva,
+    }.get(campo, getattr(perfil, campo, None))
     if isinstance(modelo, models.BooleanField):
         return [("1", "Sí", actual is True), ("0", "No", actual is False)]
     return [(str(valor), texto, valor == actual) for valor, texto in _elecciones(campo)]

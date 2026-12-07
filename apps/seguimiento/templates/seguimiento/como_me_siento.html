@@ -1,5 +1,5 @@
 {% extends "base_estudiante.html" %}
-{% load static %}
+{% load static botones %}
 
 {% block titulo %}{{ pregunta }} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/como-me-siento.css' %}">{% endblock %}
@@ -22,6 +22,7 @@
   <span>{{ fecha_texto }}</span>
   {% endif %}
 </p>
+{% zona_botones %}
 <form class="encaja encaja--centro sentir-zona" id="sentir" method="post" aria-labelledby="titulo sentir-sub">
   {% csrf_token %}
   <ul class="sentir" id="caras" data-paginar>
@@ -35,8 +36,10 @@
     {% endfor %}
   </ul>
 </form>
+{% botones %}
 <div class="pie pie--sentir">
   {% include "_paginador.html" with de="caras" que="Más caras" only %}
   <button type="submit" class="boton boton--aux sentir__no" form="sentir" name="emocion" value="{{ no_responder }}">No responder</button>
 </div>
+{% endzona_botones %}
 {% endblock %}

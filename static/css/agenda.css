@@ -1655,3 +1655,12 @@ dialog.confirmar::backdrop {
     transform: scale(1);
   }
 }
+
+/* --- HU-04-06 · Botones arriba ---
+ * Con «arriba» en el perfil, la zona de botones va antes del contenido en el HTML
+ * ({% zona_botones %}). Aquí solo se quita lo que la empujaba al final de la columna
+ * «Hacerla» (margin-top: auto): sin esto, siendo la primera, se iría abajo y lo que se ve no
+ * coincidiría con el orden del barrido. */
+html[data-posicion-botones="arriba"] .col--hacer .zona-botones {
+  margin-block: 0;
+}

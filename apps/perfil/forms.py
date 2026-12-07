@@ -4,12 +4,14 @@ from django import forms
 
 from .models import (
     CATEGORIAS_PERFIL,
+    POSICIONES_OFRECIDAS,
     AlcanceAgenda,
     ContenidoBotones,
     HorarioDelDia,
     MaxTarjetas,
     MuestraHora,
     Perfil,
+    PosicionBotones,
     TipoTemporizador,
     alcances_disponibles,
 )
@@ -35,6 +37,7 @@ class PerfilVisualForm(forms.ModelForm):
             "tamano_letra",
             "tamano_botones",
             "contenido_botones",
+            "posicion_botones",
             "alcance_agenda",
             "max_tarjetas",
             "muestra_hora",
@@ -57,6 +60,7 @@ class PerfilVisualForm(forms.ModelForm):
             "tamano_letra": forms.RadioSelect,
             "tamano_botones": forms.RadioSelect,
             "contenido_botones": forms.RadioSelect,
+            "posicion_botones": forms.RadioSelect,
             "alcance_agenda": forms.RadioSelect,
             "max_tarjetas": forms.RadioSelect,
             "muestra_hora": forms.RadioSelect,
@@ -77,6 +81,7 @@ class PerfilVisualForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for campo in (
             "contenido_botones",
+            "posicion_botones",
             "alcance_agenda",
             "max_tarjetas",
             "muestra_hora",
@@ -84,11 +89,23 @@ class PerfilVisualForm(forms.ModelForm):
             "tipo_temporizador",
         ):
             self.fields[campo].required = False
+        # HU-04-06: solo arriba o abajo; quien tenía izquierda o derecha ve la que le toca.
+        self.fields["posicion_botones"].choices = POSICIONES_OFRECIDAS
+        if self.instance and self.instance.pk:
+            self.initial["posicion_botones"] = self.instance.posicion_efectiva
         # «La semana completa» solo si «Mi semana» está activa; si no, quien la tenía ve
         # elegido «Todo el día», que es lo que ve (revisión del 01/12).
         self.fields["alcance_agenda"].choices = alcances_disponibles()
         if self.instance and self.instance.pk:
             self.initial["alcance_agenda"] = self.instance.alcance_efectivo
+
+    def clean_posicion_botones(self):
+        valor = self.cleaned_data.get("posicion_botones")
+        if valor:
+            return valor
+        if self.instance and self.instance.pk and self.instance.posicion_botones:
+            return self.instance.posicion_botones
+        return PosicionBotones.ABAJO
 
     def clean_contenido_botones(self):
         valor = self.cleaned_data.get("contenido_botones")
