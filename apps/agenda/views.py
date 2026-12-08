@@ -12,6 +12,7 @@ from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.centro import visitas
@@ -79,8 +80,9 @@ def dia(request):
 @estudiante_requerido
 @require_POST
 def aviso_visto(request, pk):
-    """«Entendido» en un aviso de cambio: queda registrado que lo ha visto y vuelve a la
-    agenda (que enseña el siguiente aviso, si hay más)."""
+    """«Entendido» en un aviso de cambio: queda registrado que lo ha visto (HU-07-05, PA4) y
+    vuelve a la agenda, que enseña el siguiente aviso si hay más. Si lo ha visto en la ventana
+    de otra pantalla (`_aviso_cambio.html`), vuelve a esa pantalla (`volver`)."""
     aviso = get_object_or_404(Notificacion, pk=pk, destinatario=request.user)
     aviso.marcar_vista()
     # HU-07-04: si un adulto ha dicho que hoy no se puede hacer una tarea con plan B, de
@@ -90,7 +92,37 @@ def aviso_visto(request, pk):
         for t in agenda.tareas:
             if t.tarea_original.pk == aviso.tarea_id and t.debe_elegir_plan_b:
                 return redirect("agenda:plan_b", pk=t.asignacion.pk)
+    volver = request.POST.get("volver", "")
+    if volver.startswith("/") and url_has_allowed_host_and_scheme(
+        volver, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        return redirect(volver)
     return redirect("agenda:dia")
+
+
+@estudiante_requerido
+@require_GET
+def aviso_cambio(request):
+    """HU-07-05 (PA1). Si un adulto le ha cambiado o cancelado una tarea, lo ve en la pantalla
+    en la que esté, no solo al abrir «Tareas de hoy». Lo pide HTMX desde todas las pantallas
+    del alumno (base.html) al cargar y cada 30 s.
+
+    Responde 204 (HTMX no toca nada) si no hay avisos sin ver. Si hay, la ventana con el
+    primero: el pictograma de la tarea, una frase con lo que cambia y qué hará en su lugar
+    (PA2, PA3) y «Entendido», que lo deja apuntado (PA4) y vuelve a la misma pantalla.
+    """
+    aviso = pendientes(request.user).first()
+    if aviso is None:
+        return HttpResponse(status=204)
+    return render(
+        request,
+        "agenda/_aviso_cambio.html",
+        {
+            "aviso": aviso,
+            "quedan": pendientes(request.user).count() - 1,
+            "volver": request.GET.get("volver", ""),
+        },
+    )
 
 
 @estudiante_requerido

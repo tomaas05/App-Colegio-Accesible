@@ -32,6 +32,10 @@
   {# «En 5 minutos: <tarea>» (decisión 0009): abre el aviso que trae #aviso-previo. #}
   <script src="{% static 'js/aviso_previo.js' %}" defer></script>
   {% endif %}
+  {% if perfil_activo %}
+  {# HU-07-05: abre el aviso de un cambio en su agenda que trae #aviso-cambio. #}
+  <script src="{% static 'js/aviso_cambio.js' %}" defer></script>
+  {% endif %}
 </head>
 {# hx-headers envía el token CSRF en todas las peticiones HTMX #}
 <body{% if nav_principal %} class="con-lateral"{% endif %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
@@ -76,6 +80,13 @@
   {% if perfil_activo.aviso_antes_de_empezar %}
   <div id="aviso-previo" class="aviso-previo-zona" hx-get="{% url 'agenda:aviso_previo' %}{% block aviso_previo_abierta %}{% endblock %}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
   {% endif %}
+  {# HU-07-05 (PA1): si un adulto le cambia o cancela una tarea, lo ve en la pantalla en la   #}
+  {# que esté, antes de que llegue el cambio. HTMX lo pide al cargar y cada 30 s; si no hay   #}
+  {# avisos sin ver, la vista responde 204. «Tareas de hoy» ya lo enseña como página (y sin    #}
+  {# JavaScript), así que allí se quita (block aviso_cambio_zona). No ocupa sitio.             #}
+  {% if perfil_activo %}{% block aviso_cambio_zona %}
+  <div id="aviso-cambio" class="aviso-previo-zona" hx-get="{% url 'agenda:aviso_cambio' %}?volver={{ request.get_full_path|urlencode:'' }}" hx-trigger="load, every 30s" hx-swap="innerHTML"></div>
+  {% endblock %}{% endif %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

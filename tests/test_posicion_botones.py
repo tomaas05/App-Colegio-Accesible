@@ -103,6 +103,7 @@ def test_todas_las_pantallas_del_alumno_con_botones_marcan_su_zona():
         "apps/agenda/templates/agenda/plan_b.html",
         "apps/agenda/templates/agenda/bravo.html",
         "apps/agenda/templates/agenda/aviso_cambio.html",
+        "apps/agenda/templates/agenda/_aviso_cambio.html",
         "apps/centro/templates/centro/comedor_hoy.html",
         "apps/centro/templates/centro/comedor_clase.html",
         "apps/centro/templates/centro/menu_hoy.html",

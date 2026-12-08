@@ -86,7 +86,7 @@ def test_cancelar_la_serie(client, lucia):
 
     aviso = avisos_de(lucia).get()
     assert aviso.tipo == TipoAviso.CANCELACION and aviso.tarea == regar.tarea
-    assert aviso.mensaje == "«Regar las plantas» se ha cancelado. Ya no la tienes que hacer."
+    assert aviso.mensaje == "«Regar las plantas» se cancela: ya no la tienes que hacer."
 
 
 def test_la_serie_cancelada_sale_como_cancelada_en_la_agenda(client, lucia):
@@ -171,8 +171,11 @@ def test_cancelar_solo_un_dia(client, lucia):
         o.asignacion: o for o in planificacion.ocurrencias_del_dia(lucia, dia + timedelta(days=1))
     }
     assert ese[regar].cancelada and not otro[regar].cancelada
+    # HU-07-05: una frase, con lo que tiene después (Regar es a las 12:00 y lo siguiente que
+    # tiene ese día en los datos de prueba es «Leer un cuento» a las 17:00).
     assert avisos_de(lucia).get().mensaje == (
-        f"«Regar las plantas» del {planificacion.fecha_en_texto(dia)} se ha cancelado."
+        f"«Regar las plantas» del {planificacion.fecha_en_texto(dia)} se cancela: "
+        "después tienes «Leer un cuento» a las 17:00."
     )
 
 
@@ -275,7 +278,7 @@ def test_el_estudiante_ve_el_aviso_antes_que_la_agenda(client, lucia):
     html = client.get(reverse("agenda:dia")).content.decode()
     aviso = avisos_de(lucia).get()
     assert "Tarea cancelada" in html
-    assert "«Regar las plantas» se ha cancelado. Ya no la tienes que hacer." in html
+    assert "«Regar las plantas» se cancela: ya no la tienes que hacer." in html
     assert regar.tarea.imagen.url in html and "Entendido" in html
     # Verlo no basta: el aviso sigue sin ver hasta que pulsa «Entendido».
     aviso.refresh_from_db()

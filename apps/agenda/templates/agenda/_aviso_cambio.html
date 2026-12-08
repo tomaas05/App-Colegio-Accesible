@@ -1,0 +1,21 @@
+{% load botones %}
+{# HU-07-05 · Recibir un aviso de un cambio en mi agenda. Lo trae HTMX a #aviso-cambio      #}
+{# (base.html) en cualquier pantalla del alumno y aviso_cambio.js lo abre como ventana, con #}
+{# el foco en «Entendido». Como la página de aviso de la agenda (aviso_cambio.html): el     #}
+{# pictograma de la tarea y una sola frase con lo que cambia y qué hará en su lugar (PA2,   #}
+{# PA3). «Entendido» lo deja apuntado (PA4) y vuelve a la misma pantalla; si hay más avisos, #}
+{# sale el siguiente. Sin JavaScript se ve igual al abrir «Tareas de hoy».                  #}
+<dialog class="aviso-previo aviso-cambio" id="aviso-cambio-ventana" aria-labelledby="aviso-cambio-titulo" aria-describedby="aviso-cambio-texto" data-aviso-cambio>
+  {% zona_botones %}
+  {% if aviso.tarea %}<img class="aviso-previo__imagen" src="{{ aviso.tarea.imagen.url }}" alt="" width="96" height="96">{% endif %}
+  <h2 class="aviso-previo__titulo" id="aviso-cambio-titulo">{% if aviso.tipo == "cancelacion" %}Tarea cancelada{% elif aviso.tipo == "no_se_puede" %}Hoy no se puede{% else %}Tarea cambiada{% endif %}</h2>
+  <p class="aviso-previo__hora" id="aviso-cambio-texto">{{ aviso.mensaje }}</p>
+  {% if quedan %}<p class="aviso-cambio__quedan">{% if quedan == 1 %}Tienes otro aviso.{% else %}Tienes {{ quedan }} avisos más.{% endif %}</p>{% endif %}
+  {% botones %}
+  <form method="post" action="{% url 'agenda:aviso_visto' aviso.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="volver" value="{{ volver }}">
+    <button type="submit" class="boton boton--principal aviso-previo__entendido" data-entendido autofocus><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="check" only %}</span> Entendido</button>
+  </form>
+  {% endzona_botones %}
+</dialog>
