@@ -151,7 +151,8 @@ def test_pa2_con_dos_avisos_se_ve_el_ultimo_y_cuantos_mas(client, lucia, hora):
     html = como(client, "tutor").get(URL).content.decode()
     assert "No ha podido hacer «Regar las plantas»" in html
     assert "«Preparar la mochila»" not in html
-    assert "Y 1 aviso más de hoy: en «Ver su día»." in html
+    # En el móvil solo se ve «Y 1 aviso más»: el resto se sigue leyendo.
+    assert 'Y 1 aviso más<span class="seg-est__mas-resto"> de hoy: en «Ver su día»</span>.' in html
 
 
 def test_pa2_quien_tiene_avisos_sale_el_primero(client, lucia, hora):
