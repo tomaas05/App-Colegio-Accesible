@@ -30,9 +30,14 @@ def sin_pregunta_del_dia(request, monkeypatch):
     `pregunta_del_dia`) dejan la pregunta, y ellas fijan la hora."""
     if request.node.get_closest_marker("pregunta_del_dia"):
         return
-    from apps.seguimiento.middleware import PreguntarComoHaIdoElDia
+    from types import SimpleNamespace
 
-    monkeypatch.setattr(PreguntarComoHaIdoElDia, "process_view", lambda *a, **k: None)
+    from apps.seguimiento import middleware
+
+    # Se cambia el nombre que mira el middleware en cada petición (no el método: el servidor
+    # de las pruebas e2e monta la cadena de middlewares una vez por sesión).
+    nunca = SimpleNamespace(hay_que_preguntar_el_dia=lambda *a, **k: False)
+    monkeypatch.setattr(middleware, "emociones", nunca)
 
 
 @pytest.fixture(autouse=True)
