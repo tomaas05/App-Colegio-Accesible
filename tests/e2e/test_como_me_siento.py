@@ -21,7 +21,7 @@ from apps.usuarios.models import Estudiante, Usuario
 from tests.e2e.ayudas import PEOR_PERFIL, RESOLUCIONES, con_sesion, revisar
 from tests.test_como_me_siento import DIA, a_las, de, hacer, un_dia_contestado
 
-pytestmark = pytest.mark.e2e
+pytestmark = [pytest.mark.e2e, pytest.mark.pregunta_del_dia]
 
 # Los 6 tamaños comunes y la tableta en vertical.
 TAMANOS = {**RESOLUCIONES, "tablet-vertical": (768, 1024)}

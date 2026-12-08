@@ -31,7 +31,7 @@ from apps.tareas.models import Tarea
 from apps.usuarios import bajas
 from apps.usuarios.models import Estudiante, Usuario
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.pregunta_del_dia]
 
 
 def proximo_lectivo(dia):
