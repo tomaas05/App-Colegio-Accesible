@@ -22,6 +22,25 @@ def datos(db):
 
 
 @pytest.fixture(autouse=True)
+def sin_pregunta_del_dia(request, monkeypatch):
+    """HU-06-01: cuando al estudiante ya no le queda nada por hacer hoy, su inicio y «Tareas de
+    hoy» llevan antes a «¿Cómo ha ido el día?». Los datos de prueba son de hoy: pasada la última
+    tarea, el día sale acabado y esas pantallas redirigen, así que las pruebas fallaban según la
+    hora a la que se pasaran (la CI, por la tarde). Solo las de HU-06-01 (marca
+    `pregunta_del_dia`) dejan la pregunta, y ellas fijan la hora."""
+    if request.node.get_closest_marker("pregunta_del_dia"):
+        return
+    from types import SimpleNamespace
+
+    from apps.seguimiento import middleware
+
+    # Se cambia el nombre que mira el middleware en cada petición (no el método: el servidor
+    # de las pruebas e2e monta la cadena de middlewares una vez por sesión).
+    nunca = SimpleNamespace(hay_que_preguntar_el_dia=lambda *a, **k: False)
+    monkeypatch.setattr(middleware, "emociones", nunca)
+
+
+@pytest.fixture(autouse=True)
 def cache_limpia():
     """La caché (búsquedas de pictogramas, límite de peticiones) empieza vacía en cada prueba."""
     from django.core.cache import cache
