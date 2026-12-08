@@ -282,7 +282,11 @@
     items.forEach(function (it, i) {
       it.hidden = i < desde || i >= hasta;
     });
-    e.primero = desde;
+    // El elemento de referencia (el de aria-current o data-pag-inicio, el que tenía el foco) se
+    // conserva mientras siga a la vista: si al cargar el reloj o las imágenes caben menos por
+    // página, al volver a repartir se sigue viendo su página (la clase de «Ahora») y no la
+    // primera. Al pasar de página, la referencia es el primero de la nueva.
+    if (!(e.primero >= desde && e.primero < hasta)) e.primero = desde;
     var hayMasEnElServidor = Boolean(e.nav.dataset.urlAnterior || e.nav.dataset.urlSiguiente);
     ocultarNav(e, e.paginas <= 1 && !hayMasEnElServidor);
     e.botones.forEach(function (b) {
