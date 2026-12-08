@@ -101,7 +101,7 @@
     }
   }
 
-  function hablar(texto, alTerminar) {
+  function hablar(texto, alTerminar, esAutomatico) {
     var limpio = String(texto || "").replace(/\s+/g, " ").trim();
     if (!limpio) {
       return false;
@@ -124,12 +124,14 @@
     frase.onstart = function () {
       haEmpezado = true;
     };
-    window.setTimeout(function () {
-      if (mensajeActual !== frase || haEmpezado || sintesis.speaking) {
-        return;
-      }
-      marcarSinVoz();
-    }, 4000);
+    if (!esAutomatico) {
+      window.setTimeout(function () {
+        if (mensajeActual !== frase || haEmpezado || sintesis.speaking) {
+          return;
+        }
+        marcarSinVoz();
+      }, 4000);
+    }
     frase.onend = frase.onerror = function () {
       if (mensajeActual === frase) {
         mensajeActual = null;

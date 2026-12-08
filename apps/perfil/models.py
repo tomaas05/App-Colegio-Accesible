@@ -135,6 +135,12 @@ class TipoTemporizador(models.TextChoices):
     NUMERICO = "numerico", "Numérico"
 
 
+class TipoAvisoTiempo(models.TextChoices):
+    VISUAL_SONIDO = "visual_sonido", "Visual y sonido"
+    VISUAL = "visual", "Solo visual"
+    VISUAL_VOZ = "visual_voz", "Visual y voz"
+
+
 class CreacionTareas(models.TextChoices):
     """Cómo crea tareas el estudiante (RF3.3.3, revisión con la profesora, decisión 0005).
 
@@ -178,6 +184,7 @@ CATEGORIAS_PERFIL = {
     "max_tarjetas": ("Tarjetas a la vez", ["max_tarjetas"]),
     "hora": ("Cómo se ve la hora", ["muestra_hora"]),
     "tipo_temporizador": ("Tipo de temporizador", ["tipo_temporizador"]),
+    "tipo_aviso": ("Tipo de aviso", ["tipo_aviso"]),  # HU-07-06
     "mostrar_temporizador": (
         "Mostrar u ocultar el temporizador",
         ["temporizador_visible", "puede_ocultar_temporizador"],
@@ -256,6 +263,12 @@ class Perfil(models.Model):
     )
     tipo_temporizador = models.CharField(
         max_length=10, choices=TipoTemporizador.choices, default=TipoTemporizador.LINEAL
+    )
+    tipo_aviso = models.CharField(
+        "tipo de aviso",
+        max_length=15,
+        choices=TipoAvisoTiempo.choices,
+        default=TipoAvisoTiempo.VISUAL_SONIDO,
     )
     temporizador_visible = models.BooleanField(default=True)
     puede_ocultar_temporizador = models.BooleanField(default=False)

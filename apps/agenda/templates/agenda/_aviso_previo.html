@@ -3,7 +3,7 @@
 {# y el foco vuelve a donde estaba. Tranquila: el pictograma, una frase y un botón; sin      #}
 {# parpadeos ni animación. Si suena, una vez y bajito: solo con «Sonidos de aviso» y sin     #}
 {# «Baja sobrecarga sensorial».                                                              #}
-<dialog class="aviso-previo" id="aviso-previo-ventana" aria-labelledby="aviso-previo-titulo" aria-describedby="aviso-previo-hora" data-aviso-previo>
+<dialog class="aviso-previo" id="aviso-previo-ventana" aria-labelledby="aviso-previo-titulo" aria-describedby="aviso-previo-hora" data-aviso-previo data-tipo-aviso="{{ tipo_aviso|default:'visual_sonido' }}"{% if voz %} data-voz-aviso="En {{ minutos }} minuto{{ minutos|pluralize }}: {{ t.tarea.nombre }}"{% endif %}>
   <img class="aviso-previo__imagen" src="{{ t.tarea.imagen.url }}" alt="" width="96" height="96">
   <h2 class="aviso-previo__titulo" id="aviso-previo-titulo"><span class="aviso-previo__cuando">En {{ minutos }} minuto{{ minutos|pluralize }}:</span> {{ t.tarea.nombre }}</h2>
   <p class="aviso-previo__hora" id="aviso-previo-hora">Empieza a las {{ t.inicio|time:"H:i" }}.</p>

@@ -54,5 +54,19 @@
       // Si el navegador no deja sonar sin tocar antes la pantalla, no pasa nada: se ve.
       if (sonando && sonando.catch) sonando.catch(function () {});
     }
+    var textoVoz = ventana.dataset.vozAviso;
+    if (textoVoz && "speechSynthesis" in window) {
+      if (window.Despega && window.Despega.voz && typeof window.Despega.voz.hablar === "function") {
+        window.Despega.voz.hablar(textoVoz, null, true);
+      } else if (typeof window.SpeechSynthesisUtterance === "function") {
+        try {
+          var frase = new SpeechSynthesisUtterance(textoVoz);
+          frase.lang = "es-ES";
+          window.speechSynthesis.speak(frase);
+        } catch (error) {
+          // Sin síntesis de voz disponible.
+        }
+      }
+    }
   });
 })();

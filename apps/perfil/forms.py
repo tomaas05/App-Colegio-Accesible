@@ -12,6 +12,7 @@ from .models import (
     MuestraHora,
     Perfil,
     PosicionBotones,
+    TipoAvisoTiempo,
     TipoTemporizador,
     alcances_disponibles,
 )
@@ -43,6 +44,7 @@ class PerfilVisualForm(forms.ModelForm):
             "muestra_hora",
             "horario_del_dia",
             "tipo_temporizador",
+            "tipo_aviso",
             "temporizador_visible",
             "puede_ocultar_temporizador",
             "aviso_5_min",
@@ -66,6 +68,7 @@ class PerfilVisualForm(forms.ModelForm):
             "muestra_hora": forms.RadioSelect,
             "horario_del_dia": forms.RadioSelect,
             "tipo_temporizador": forms.RadioSelect,
+            "tipo_aviso": forms.RadioSelect,
         }
 
     def clean_puede_cambiar(self):
@@ -87,6 +90,7 @@ class PerfilVisualForm(forms.ModelForm):
             "muestra_hora",
             "horario_del_dia",
             "tipo_temporizador",
+            "tipo_aviso",
         ):
             self.fields[campo].required = False
         # HU-04-06: solo arriba o abajo; quien tenía izquierda o derecha ve la que le toca.
@@ -154,6 +158,14 @@ class PerfilVisualForm(forms.ModelForm):
         if self.instance and self.instance.pk and self.instance.tipo_temporizador:
             return self.instance.tipo_temporizador
         return TipoTemporizador.LINEAL
+
+    def clean_tipo_aviso(self):
+        valor = self.cleaned_data.get("tipo_aviso")
+        if valor:
+            return valor
+        if self.instance and self.instance.pk and self.instance.tipo_aviso:
+            return self.instance.tipo_aviso
+        return TipoAvisoTiempo.VISUAL_SONIDO
 
     def clean_temporizador_visible(self):
         if (
