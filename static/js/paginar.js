@@ -282,11 +282,7 @@
     items.forEach(function (it, i) {
       it.hidden = i < desde || i >= hasta;
     });
-    // El elemento de referencia (el de aria-current o data-pag-inicio, el que tenía el foco) se
-    // conserva mientras siga a la vista: si al cargar el reloj o las imágenes caben menos por
-    // página, al volver a repartir se sigue viendo su página (la clase de «Ahora») y no la
-    // primera. Al pasar de página, la referencia es el primero de la nueva.
-    if (!(e.primero >= desde && e.primero < hasta)) e.primero = desde;
+    e.primero = desde;
     var hayMasEnElServidor = Boolean(e.nav.dataset.urlAnterior || e.nav.dataset.urlSiguiente);
     ocultarNav(e, e.paginas <= 1 && !hayMasEnElServidor);
     e.botones.forEach(function (b) {
@@ -355,6 +351,7 @@
     pagina = Math.max(0, Math.min(e.paginas - 1, pagina));
     if (pagina === e.pagina) return;
     e.pagina = pagina;
+    e.movido = true;
     // Desde ahora el texto del centro se anuncia al lector de pantalla (no al cargar).
     if (e.estado) e.estado.setAttribute("role", "status");
     pintar(e);
@@ -385,6 +382,7 @@
           var pagina = paginaDe(e, i);
           if (pagina !== e.pagina) {
             e.pagina = pagina;
+            e.movido = true;
             pintar(e, items);
             cambiado = true;
           }
@@ -412,13 +410,23 @@
     });
   }
 
+  // Mientras la página termina de cargar (las letras, las imágenes, el reloj o la flecha de
+  // «Ahora» que ponen otros scripts) cambia lo que cabe. Hasta que el usuario pasa de página,
+  // se vuelve a empezar por la del elemento marcado (aria-current o data-pag-inicio): si no,
+  // «Mi horario» en un móvil se abría por la primera clase y no por la de ahora.
+  function asentar() {
+    listas.forEach(function (e) {
+      ajustar(e, !e.movido && !e.lista.contains(document.activeElement));
+    });
+  }
+
   window.Despega = window.Despega || {};
   window.Despega.paginar = { preparar: todas, reajustar: reajustar, mostrar: mostrar };
 
   function iniciar() {
     todas(document);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustar);
-    window.addEventListener("load", reajustar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(asentar);
+    window.addEventListener("load", asentar);
     // Contenido que trae HTMX (resultados, un paso nuevo): puede traer listas nuevas.
     // Un <details> que se abre o se cierra cambia lo que cabe. Solo los <details>: Chrome
     // lanza también «toggle» al abrir y cerrar un <dialog>, que no cambia nada de la página
