@@ -2,7 +2,7 @@
 
 Aplicación web para que el alumnado del Colegio de Educación Especial Purísima Concepción organice su tiempo y sus tareas, y para que tutores, profesionales y familias la configuren y la sigan. Proyecto de DGP y MDA (Universidad de Granada) de **Despega Team**.
 
-> **Estado: iteración 1 (implementación).** Están en `main` la base de datos, los datos de prueba y las primeras historias de usuario. La Entrega 1 vence el miércoles 11/11/2026 a las 23:59.
+> **Estado: iteración 3.** Están en `main` todas las historias de usuario de las iteraciones 1, 2 y 3, con sus pruebas unitarias y de navegador (axe y sin desplazamiento en 6 tamaños).
 
 ### Qué funciona ya
 
@@ -15,11 +15,12 @@ Aplicación web para que el alumnado del Colegio de Educación Especial Purísim
 | `/panel/` | Pantalla principal del adulto, con su nombre y sus opciones (B13) | HU-01-07 | Manu |
 | `/usuarios/` | Cuentas con filtros (B20), crear cuenta (B21) y cargar una lista de estudiantes desde un CSV. Solo el administrador | HU-01-01 | Manu |
 | `/usuarios/vinculos/` | Tutor y familiar de cada estudiante (B25). Solo el administrador. Cada adulto ve a sus estudiantes en su panel. Si se cambia un tutor que ya tenía, antes pregunta (quién será, cuántas tareas pasan, que el anterior deja de verlo) y las tareas vigentes que le puso el anterior pasan al nuevo | HU-01-04 · HU-01-05 | Manu |
-| `/agenda/` | Agenda del día del estudiante y modo «Escuchar» para oír el nombre de botones y tareas | HU-02-01 a HU-02-04 · HU-04-03 | Tomás · Jorge |
+| `/agenda/` | Agenda del día del estudiante y modo «Escuchar» para oír el nombre de botones y tareas. Si un adulto le cambia o le cancela una tarea, lo ve como una ventana en la pantalla en la que esté, con el pictograma y una frase con lo que hará en su lugar. Los botones de todas sus pantallas van arriba o abajo, según su perfil | HU-02-01 a HU-02-04 · HU-04-03 · HU-04-06 · HU-07-05 | Tomás · Jorge |
 | `/agenda/tarea/<id>/` | Detalle de una tarea: pasos, temporizador, avisos y opciones al agotarse el tiempo, Empezar y Terminar | HU-02-02 a HU-02-04 · HU-07-01 a HU-07-03 | Tomás · Jorge |
-| `/tareas/crear/` · `/tareas/catalogo/` · `/tareas/asignar/` | Crear una tarea, ver las creadas y asignarlas a mis estudiantes. Solo tutor, profesional y familiar | HU-03-01 · HU-03-03 | Úrsula |
+| `/tareas/crear/` · `/tareas/catalogo/` · `/tareas/asignar/` | Crear una tarea, ver las creadas y asignarlas a mis estudiantes; cambiar y borrar solo las propias. El familiar crea tareas para casa, fuera del horario escolar. Solo tutor, profesional y familiar | HU-03-01 · HU-03-03 · HU-03-07 | Úrsula |
+| `/tareas/ocio/` · `/tareas/ocio/permisos/` · `/tareas/ocio/pendientes/` | El estudiante con permiso de su tutor crea, cambia y borra sus tareas de ocio (B31, B32); el tutor da el permiso y las aprueba | HU-03-09 · HU-03-10 | Úrsula |
 | `/pictogramas/buscar/` · `/pictogramas/<id>.png` | Buscador de pictogramas de ARASAAC en el servidor y copia local de cada uno. Solo adultos ([decisión 0004](docs/decisiones/0004-pictogramas-arasaac.md)) | HU-03-01 | Úrsula |
-| `/perfil/` · `/perfil/<codigo>/` | «Alumnos» del tutor; al pulsar uno, su perfil visual, qué tareas ve, baja sobrecarga sensorial y temporizador y tipo de aviso (B52, B53, B54), con vista previa en cada opción, cómo se ve la hora (reloj, números, los dos o ninguno) y qué categorías puede cambiar el alumno. El temporizador, por categorías (tipo, tipo de aviso, verlo o esconderlo y sonidos); los avisos y la baja sobrecarga, solo el tutor | HU-04-01 · HU-04-02 · HU-04-04 · HU-04-05 · HU-07-01 a HU-07-03 · HU-07-06 | Jorge |
+| `/perfil/` · `/perfil/<codigo>/` | «Alumnos» del tutor; al pulsar uno, su perfil visual, qué tareas ve, baja sobrecarga sensorial y temporizador y tipo de aviso (B52, B53, B54), con vista previa en cada opción, cómo se ve la hora (reloj, números, los dos o ninguno) la posición de los botones (arriba o abajo) y qué categorías puede cambiar el alumno. El temporizador, por categorías (tipo, tipo de aviso, verlo o esconderlo y sonidos); los avisos y la baja sobrecarga, solo el tutor | HU-04-01 · HU-04-02 · HU-04-04 · HU-04-05 · HU-04-06 · HU-07-01 a HU-07-03 · HU-07-06 | Jorge |
 | `/perfil/mi-pantalla/` | El estudiante cambia cómo ve su pantalla, solo en lo que su tutor le deja; cada opción se guarda al tocarla | HU-04-05 | Jorge · Manu |
 | `/horario/` · `/horario/mi-horario/` | El administrador carga el horario de cada clase (B37); el estudiante ve el de su clase, un día cada vez, con un reloj de agujas en cada clase | HU-03-11 | Javi |
 | `/panel/mis-estudiantes/` | El profesional elige en la lista del centro los estudiantes que atiende (B26) | HU-01-08 | Javi |

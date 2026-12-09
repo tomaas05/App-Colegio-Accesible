@@ -51,7 +51,10 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-@media (min-width: 80rem) {
+/* Tres columnas solo si además la pantalla es alta: en 1280×800, con el menú lateral, cada
+   tarjeta medía 323 px de ancho y la de un estudiante con avisos y «Cómo se ha sentido» no
+   cabía entera ni sola (al acabar el día). */
+@media (min-width: 80rem) and (min-height: 56rem) {
   .seg__lista {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -326,11 +329,15 @@
   gap: 0.35rem;
 }
 /* Con el ▸ / ▾ de .plegable (base.css), en la letra de la tarjeta. */
-.seg-sentir > .seg-sentir__t {
+.seg-sentir > .seg-sentir__t,
+.seg-sentir--solo-dia > .seg-sentir__t {
   font-family: var(--fuente-texto);
   font-size: var(--letra-xs);
   font-weight: 700;
   color: var(--texto);
+}
+.seg-sentir--solo-dia {
+  margin: 0;
 }
 .seg-sentir__dia {
   font-weight: 400;
@@ -419,6 +426,21 @@
    sentido» sin que la tarjeta pase de la pantalla. */
 @media (max-width: 47.99rem) {
   .seg-est--aviso:has(.seg-sentir) .seg-cuenta--plan-b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* En el móvil, «Y 1 aviso más»: lo demás («de hoy: en Ver su día») se sigue leyendo, y el
+   botón «Ver su día» está justo debajo. «Cómo se ha sentido: el día, sin contestar» (sin caras
+   de tareas), como «Su horario»: se sigue leyendo, pero no se ve; si ha contestado, sí. */
+@media (max-width: 47.99rem) {
+  .seg-est__mas-resto,
+  .seg-sentir--sin {
     position: absolute;
     width: 1px;
     height: 1px;

@@ -155,6 +155,10 @@
 
   // Cuántos elementos caben: se enseñan todos y se van quitando del final hasta que entren.
   function ajustar(e, inicial) {
+    // El foco, antes de medir: al enseñar y esconder elementos para ver cuántos caben, el que
+    // lo tiene puede quedar escondido un momento y el navegador lo pierde (con pulsador, el
+    // alumno tendría que volver a empezar el barrido). Al acabar se le devuelve.
+    var activo = document.activeElement;
     var items = hijos(e.lista);
     var total = items.length;
     var zona = e.zona;
@@ -247,7 +251,6 @@
     }
     // Al volver a repartir (llegan resultados, cambia el tamaño), la pantalla que se ve es la
     // del elemento que tiene el foco: así el foco nunca se queda en algo escondido.
-    var activo = document.activeElement;
     if (!inicial && activo && activo !== document.body && e.lista.contains(activo)) {
       for (var a = 0; a < total; a++) {
         if (items[a].contains(activo)) {
@@ -264,6 +267,9 @@
     e.ancho = zona.clientWidth;
     e.alto = zona.clientHeight;
     pintar(e, items);
+    if (activo && activo !== document.body && activo !== document.activeElement && e.lista.contains(activo) && !activo.closest("[hidden]")) {
+      activo.focus({ preventScroll: true });
+    }
   }
 
   // La zona lleva «sin-encaje» si alguna de sus listas no cabe ni con un elemento.
@@ -351,6 +357,7 @@
     pagina = Math.max(0, Math.min(e.paginas - 1, pagina));
     if (pagina === e.pagina) return;
     e.pagina = pagina;
+    e.movido = true;
     // Desde ahora el texto del centro se anuncia al lector de pantalla (no al cargar).
     if (e.estado) e.estado.setAttribute("role", "status");
     pintar(e);
@@ -381,6 +388,7 @@
           var pagina = paginaDe(e, i);
           if (pagina !== e.pagina) {
             e.pagina = pagina;
+            e.movido = true;
             pintar(e, items);
             cambiado = true;
           }
@@ -408,13 +416,23 @@
     });
   }
 
+  // Mientras la página termina de cargar (las letras, las imágenes, el reloj o la flecha de
+  // «Ahora» que ponen otros scripts) cambia lo que cabe. Hasta que el usuario pasa de página,
+  // se vuelve a empezar por la del elemento marcado (aria-current o data-pag-inicio): si no,
+  // «Mi horario» en un móvil se abría por la primera clase y no por la de ahora.
+  function asentar() {
+    listas.forEach(function (e) {
+      ajustar(e, !e.movido && !e.lista.contains(document.activeElement));
+    });
+  }
+
   window.Despega = window.Despega || {};
   window.Despega.paginar = { preparar: todas, reajustar: reajustar, mostrar: mostrar };
 
   function iniciar() {
     todas(document);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(reajustar);
-    window.addEventListener("load", reajustar);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(asentar);
+    window.addEventListener("load", asentar);
     // Contenido que trae HTMX (resultados, un paso nuevo): puede traer listas nuevas.
     // Un <details> que se abre o se cierra cambia lo que cabe. Solo los <details>: Chrome
     // lanza también «toggle» al abrir y cerrar un <dialog>, que no cambia nada de la página

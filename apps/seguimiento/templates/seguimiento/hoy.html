@@ -63,17 +63,21 @@
           </span>
         </p>
         {% endif %}{% endwith %}
-        {% if e.avisos|length > 1 %}{% with mas=e.avisos|length|add:"-1" %}<p class="seg-est__mas">Y {{ mas }} aviso{{ mas|pluralize }} más de hoy: en «Ver su día».</p>{% endwith %}{% endif %}
+        {# En el móvil se ve «Y 1 aviso más»; el resto se sigue leyendo («Ver su día» va debajo). #}
+        {% if e.avisos|length > 1 %}{% with mas=e.avisos|length|add:"-1" %}<p class="seg-est__mas">Y {{ mas }} aviso{{ mas|pluralize }} más<span class="seg-est__mas-resto"> de hoy: en «Ver su día»</span>.</p>{% endwith %}{% endif %}
         {# Decisión 0009: si rellena su horario, cuánto ha puesto hoy y el enlace para verlo. #}
         {% if e.horario %}<p class="seg-est__horario"><span class="icono-boton" aria-hidden="true">{% include "_icono.html" with nombre="calendario" only %}</span> Su horario: {{ e.horario.texto }}</p>{% endif %}
         {# HU-06-01 (decisión 0010): cómo se ha sentido hoy. Plegado, con la cara del día a la #}
         {# vista; al abrirlo, la de cada tarea hecha ocupa el sitio de las cuentas y el aviso   #}
         {# (como los pasos en «Ver su día»), para que la tarjeta siga cabiendo en el móvil.     #}
-        {% if e.sentir.hay_algo %}
+        {# Sin caras de tareas no hay nada que desplegar: solo la línea del día, sin botón.     #}
+        {% if e.sentir.tareas %}
         <details class="plegable seg-sentir">
-          <summary class="seg-sentir__t"><span>Cómo se ha sentido{% with d=e.sentir.dia %}{% if d %}<span class="seg-sentir__dia">: {% if d.emocion %}<img src="{% static d.pictograma %}" alt="" width="32" height="32"> {% endif %}el día, <b>{{ d.texto|lower }}</b></span>{% endif %}{% endwith %}</span></summary>
+          <summary class="seg-sentir__t"><span>Cómo se ha sentido{% include "seguimiento/_sentir_dia.html" with d=e.sentir.dia only %}</span></summary>
           {% include "seguimiento/_como_se_ha_sentido.html" with sentir=e.sentir sin_dia=True only %}
         </details>
+        {% elif e.sentir.dia %}
+        <p class="seg-sentir seg-sentir--solo-dia{% if not e.sentir.dia.emocion %} seg-sentir--sin{% endif %}"><span class="seg-sentir__t">Cómo se ha sentido{% include "seguimiento/_sentir_dia.html" with d=e.sentir.dia only %}</span></p>
         {% endif %}
         <div class="seg-est__acciones">
           <a class="boton boton--aux boton--mediano seg-est__ver" href="{% url 'usuarios:agenda_estudiante' est.codigo_estudiante %}">Ver su día<span class="visualmente-oculto"> de {{ est.usuario.first_name }}</span></a>

@@ -1,10 +1,13 @@
 """HU-06-02 · Seguimiento de hoy (B50) en el navegador: axe WCAG 2.2 AA, sin desplazarse y
 con el teclado, con avisos de plan B a la vista. Mismas resoluciones que el resto."""
 
+from datetime import datetime, time
+
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 
+from apps.agenda import servicios as agenda
 from apps.agenda.models import Ejecucion, EstadoEjecucion
 from apps.tareas.models import Tarea
 from apps.usuarios.models import Estudiante, Usuario
@@ -43,7 +46,12 @@ def con_avisos():
 
 @pytest.mark.parametrize("quien", ["tutor", "profesional"])
 @pytest.mark.parametrize("nombre", RESOLUCIONES)
-def test_seguimiento_con_avisos(live_server, page, client, datos, quien, nombre):
+def test_seguimiento_con_avisos(live_server, page, client, datos, quien, nombre, monkeypatch):
+    # A las 23:30, con el día acabado, la tarjeta de Lucía es la más alta: lleva además
+    # «Cómo se ha sentido: el día, sin contestar». Antes la hora era la real y esta prueba
+    # solo fallaba por la noche.
+    noche = datetime.combine(timezone.localdate(), time(23, 30))
+    monkeypatch.setattr(agenda, "ahora", lambda: timezone.make_aware(noche))
     con_avisos()
     con_sesion(page, live_server, client, Usuario.objects.get(username=quien))
     page.set_viewport_size(dict(zip(("width", "height"), RESOLUCIONES[nombre], strict=True)))

@@ -1,0 +1,2 @@
+{% load static %}{# HU-06-01: «: (cara) el día, mal» tras «Cómo se ha sentido», en el seguimiento de hoy. #}
+{% if d %}<span class="seg-sentir__dia">: {% if d.emocion %}<img src="{% static d.pictograma %}" alt="" width="32" height="32"> {% endif %}el día, <b>{{ d.texto|lower }}</b></span>{% endif %}
