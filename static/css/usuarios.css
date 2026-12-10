@@ -821,6 +821,64 @@
   justify-content: center;
 }
 
+/* Reunión del 10/12 · Usuarios más fácil de leer. El rol en una etiqueta: el nombre manda;
+   el fondo y el estilo del borde ayudan a distinguirlos de un vistazo, nunca solo el color. */
+.chip-rol {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.1em 0.6em;
+  font-family: var(--fuente-titulos);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--texto);
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 0.5em;
+}
+.chip-rol--administrador {
+  color: var(--blanco);
+  background: var(--petroleo);
+}
+.chip-rol--tutor {
+  background: var(--menta);
+}
+.chip-rol--familiar {
+  background: var(--aviso-fondo);
+  border-style: dashed;
+}
+.chip-rol--profesional {
+  background: var(--menta-hover);
+  border-style: double;
+  border-width: 4px;
+}
+/* Vínculos de un estudiante: cada uno en su línea y con su nombre delante. */
+.vinculo {
+  display: block;
+}
+.vinculo__que {
+  font-weight: 700;
+  color: var(--petroleo);
+}
+.vinculo__falta {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--error);
+}
+@media (min-width: 48rem) {
+  .tabla--tarjetas th,
+  .tabla--tarjetas td {
+    padding-block: 0.7rem;
+  }
+  .tabla--tarjetas .tabla__sub {
+    font-size: var(--letra-s);
+  }
+  .tabla--tarjetas td.tabla__acciones {
+    vertical-align: middle;
+  }
+}
+
+
 /* --- HU-01-02 · B20 «Editar» en cada cuenta, B23 Editar cuenta y B15 Cambiar la contraseña --- */
 /* En la tabla, el botón a la derecha y sin partirse; en la tarjeta del móvil, en su fila. */
 .tabla__acciones {
@@ -1286,6 +1344,14 @@ fieldset.elegir__lista {
 .consulta__pasos ol {
   margin: 0;
   padding-left: 1.5rem;
+}
+.consulta__pasos[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.consulta__volver {
+  align-self: flex-start;
 }
 /* Con los pasos abiertos, ocupan el sitio de los demás datos: la tarjeta no crece. */
 .consulta__tarea:has(details[open]) {

@@ -5,7 +5,10 @@ HU-01-06: entrada del estudiante con 2 imágenes o con contraseña.
 HU-01-01: crear una cuenta (B21) y cargar una lista de estudiantes.
 HU-01-04: vínculos de un estudiante con su tutor y su familiar (B25).
 HU-01-02: editar una cuenta (B23) y cambiar la contraseña temporal (B15).
+Reunión del 10/12: crear y cambiar clases desde la app.
 """
+
+import re
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
@@ -23,7 +26,8 @@ from .acceso import (
 )
 from .altas import PREFIJO_ESTUDIANTE, crear_adulto, crear_estudiante
 from .edicion import motivo_para_no_desactivar
-from .models import Clase, ImagenAcceso, Rol, Usuario
+from .models import Clase, Estudiante, ImagenAcceso, Rol, Usuario
+from .vinculos import guardar_vinculos
 
 # Lo que ve el estudiante si se equivoca. No dice qué imagen o qué letra ha fallado.
 NO_ES_CORRECTO = "No es correcto. Vuelve a intentarlo."
@@ -388,6 +392,13 @@ class EditarCuentaForm(forms.Form):
                 help_text="Si la dejas vacía y ya entraba con contraseña, se queda la que tiene.",
                 error_messages={"min_length": "La contraseña debe tener al menos 4 caracteres."},
             )
+            # Reunión del 10/12: su tutor y su familiar también se cambian aquí, con los
+            # mismos desplegables y la misma forma de guardar que en «Vínculos».
+            estudiante = cuenta.estudiante
+            self.fields["tutor"] = campo_tutor(estudiante)
+            self.fields["familiar"] = campo_familiar(estudiante)
+            self.initial.setdefault("tutor", estudiante.tutor_id)
+            self.initial.setdefault("familiar", estudiante.familiar_id)
             self.fields["avatar"] = forms.ImageField(
                 label="O sube un dibujo (opcional)",
                 label_suffix="",
@@ -478,6 +489,15 @@ class EditarCuentaForm(forms.Form):
         return estado
 
     @transaction.atomic
+    def vinculos_elegidos(self):
+        """(tutor, familiar) tras validar. Si el envío no los trae, se quedan los que tiene:
+        un campo que no llega no quita a nadie."""
+        estudiante = self.cuenta.estudiante
+        datos = self.cleaned_data
+        tutor = datos.get("tutor") if "tutor" in self.data else estudiante.tutor
+        familiar = datos.get("familiar") if "familiar" in self.data else estudiante.familiar
+        return tutor, familiar
+
     def guardar(self):
         """Guarda los cambios ya validados. Devuelve qué ha cambiado, para el mensaje."""
         datos = self.cleaned_data
@@ -523,6 +543,12 @@ class EditarCuentaForm(forms.Form):
                 cambios.append("contrasena")
                 cuenta.set_password(datos["contrasena_estudiante"])
             estudiante.save()
+            tutor, familiar = self.vinculos_elegidos()
+            if estudiante.familiar_id != (familiar.pk if familiar else None):
+                cambios.append("familiar")
+            self.cambio_vinculos = guardar_vinculos(estudiante, tutor=tutor, familiar=familiar)
+            if self.cambio_vinculos.cambia_tutor:
+                cambios.append("tutor")
         else:
             if cuenta.username != datos["usuario"]:
                 cambios.append("usuario")
@@ -615,6 +641,39 @@ class OpcionPersona(forms.ModelChoiceField):
         return f"{nombre} (actual)" if usuario.pk == self.actual_id else nombre
 
 
+def personas_para_vinculo(rol, actual_id):
+    """Los activos con el rol, más el vínculo actual aunque se haya desactivado: si no,
+    guardar sin tocar nada le quitaría el tutor (o el familiar) sin avisar."""
+    return Usuario.objects.filter(Q(rol=rol, is_active=True) | Q(pk=actual_id, rol=rol)).order_by(
+        "first_name", "last_name"
+    )
+
+
+def campo_tutor(estudiante):
+    """El desplegable «Su tutor», el mismo en «Vínculos» y en «Editar cuenta»."""
+    return OpcionPersona(
+        label="Su tutor",
+        queryset=personas_para_vinculo(Rol.TUTOR, estudiante.tutor_id),
+        required=False,
+        empty_label="Sin tutor",
+        actual_id=estudiante.tutor_id,
+        error_messages={"invalid_choice": "Elige un tutor de la lista."},
+    )
+
+
+def campo_familiar(estudiante):
+    """El desplegable «Su familiar» de «Editar cuenta» (como mucho uno, como en el modelo)."""
+    return OpcionPersona(
+        label="Su familiar",
+        queryset=personas_para_vinculo(Rol.FAMILIAR, estudiante.familiar_id),
+        required=False,
+        empty_label="Sin familiar",
+        actual_id=estudiante.familiar_id,
+        help_text="Cada estudiante tiene como mucho un familiar.",
+        error_messages={"invalid_choice": "Elige un familiar de la lista."},
+    )
+
+
 class VinculosForm(forms.Form):
     """B25 · Vínculos de un estudiante.
 
@@ -632,23 +691,8 @@ class VinculosForm(forms.Form):
         )
         super().__init__(*args, **kwargs)
         self.estudiante = estudiante
-        orden = ("first_name", "last_name")
-        # Los activos con el rol, más el vínculo actual aunque se haya desactivado:
-        # si no, guardar sin tocar nada le quitaría el tutor sin avisar.
-        tutores = Usuario.objects.filter(
-            Q(rol=Rol.TUTOR, is_active=True) | Q(pk=estudiante.tutor_id, rol=Rol.TUTOR)
-        ).order_by(*orden)
-        familiares = Usuario.objects.filter(
-            Q(rol=Rol.FAMILIAR, is_active=True) | Q(pk=estudiante.familiar_id, rol=Rol.FAMILIAR)
-        ).order_by(*orden)
-        self.fields["tutor"] = OpcionPersona(
-            label="Su tutor",
-            queryset=tutores,
-            required=False,
-            empty_label="Sin tutor",
-            actual_id=estudiante.tutor_id,
-            error_messages={"invalid_choice": "Elige un tutor de la lista."},
-        )
+        familiares = personas_para_vinculo(Rol.FAMILIAR, estudiante.familiar_id)
+        self.fields["tutor"] = campo_tutor(estudiante)
         self.fields["familiar"] = forms.ModelChoiceField(
             queryset=familiares,
             required=False,
@@ -708,3 +752,120 @@ class VinculosForm(forms.Form):
         return (tutor.pk if tutor else None) != self.estudiante.tutor_id or (
             familiar.pk if familiar else None
         ) != self.estudiante.familiar_id
+
+
+# --- Reunión del 10/12 · Clases desde la app (Manu) ---------------------------------------
+
+FORMATO_CURSO = re.compile(r"^(\d{4})-(\d{4})$")
+
+
+class EstudianteDeClase(forms.ModelMultipleChoiceField):
+    """Casilla con el nombre del estudiante y la clase en la que está ahora."""
+
+    def label_from_instance(self, estudiante):
+        return f"{estudiante.usuario.get_full_name()} · {estudiante.clase.nombre}"
+
+
+class ClaseForm(forms.ModelForm):
+    """Crear o cambiar una clase: nombre, curso, imagen y qué estudiantes tiene.
+
+    Marcar a un estudiante de otra clase lo pasa a esta. A uno que ya está no se le puede
+    desmarcar: se quedaría sin clase (para cambiarlo, se le añade a la otra).
+    """
+
+    class Meta:
+        model = Clase
+        fields = ["nombre", "curso_escolar", "imagen", "descripcion_imagen"]
+        labels = {"nombre": "Nombre", "curso_escolar": "Curso escolar"}
+        help_texts = {
+            "curso_escolar": "Por ejemplo, 2026-2027.",
+            "descripcion_imagen": "Qué se ve en la imagen, para el lector de pantalla.",
+        }
+
+    def __init__(self, *args, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
+        self.fields["nombre"].label_suffix = " *"
+        self.fields["curso_escolar"].label_suffix = " *"
+        # Sin el enlace «Actualmente: clases/…png» del ClearableFileInput (un objetivo de 30 px
+        # que no dice nada): la imagen actual ya se ve encima, y una nueva la sustituye.
+        self.fields["imagen"].widget = forms.FileInput(attrs={"accept": "image/*"})
+        if self.instance.imagen:
+            self.fields["imagen"].help_text = "Si no subes otra, se queda la que tiene."
+        actuales = (
+            list(self.instance.estudiantes.values_list("pk", flat=True)) if self.instance.pk else []
+        )
+        self.actuales = set(actuales)
+        self.fields["estudiantes"] = EstudianteDeClase(
+            label="Estudiantes de la clase",
+            queryset=Estudiante.objects.filter(Q(usuario__is_active=True) | Q(pk__in=actuales))
+            .select_related("usuario", "clase")
+            .order_by("clase__nombre", "usuario__first_name", "usuario__last_name"),
+            required=False,
+            widget=forms.CheckboxSelectMultiple,
+            initial=actuales,
+        )
+
+    def clean_curso_escolar(self):
+        curso = self.cleaned_data["curso_escolar"].strip()
+        encaja = FORMATO_CURSO.match(curso)
+        if not encaja or int(encaja[2]) != int(encaja[1]) + 1:
+            raise forms.ValidationError("Escribe el curso así: 2026-2027.")
+        return curso
+
+    def clean_estudiantes(self):
+        elegidos = self.cleaned_data["estudiantes"]
+        quitados = self.actuales - {e.pk for e in elegidos}
+        if quitados:
+            nombres = Estudiante.objects.filter(pk__in=quitados).select_related("usuario")
+            lista = ", ".join(sorted(e.usuario.get_full_name() for e in nombres))
+            raise forms.ValidationError(
+                f"Cada estudiante tiene que estar en una clase. Para sacar a {lista}, "
+                "añádelo desde su nueva clase."
+            )
+        return elegidos
+
+    def clean(self):
+        datos = super().clean()
+        if datos.get("imagen") and not (datos.get("descripcion_imagen") or "").strip():
+            self.add_error("descripcion_imagen", "Con imagen, di qué se ve en ella.")
+        return datos
+
+    def bloques_de_estudiantes(self):
+        """Las casillas por la clase en la que está ahora cada uno, de 6 en 6 (sin
+        desplazamiento: cada bloque es una parte del formulario)."""
+        bloques = []
+        for opcion in self["estudiantes"]:
+            grupo = opcion.data["value"].instance.clase.nombre
+            if bloques and bloques[-1][0] == grupo and len(bloques[-1][2]) < 6:
+                bloques[-1][2].append(opcion)
+            else:
+                bloques.append((grupo, bool(bloques) and bloques[-1][0] == grupo, [opcion]))
+        return bloques
+
+
+class TutorDeClaseForm(forms.Form):
+    """El tutor de todos los estudiantes de la clase (HU-01-04, con la lógica de Vínculos)."""
+
+    tutor = forms.ModelChoiceField(
+        label="Tutor de la clase",
+        queryset=Usuario.objects.filter(rol=Rol.TUTOR, is_active=True).order_by(
+            "first_name", "last_name"
+        ),
+        empty_label="Elige un tutor",
+        error_messages={
+            "required": "Elige el tutor de la clase.",
+            "invalid_choice": "Elige un tutor de la lista.",
+        },
+    )
+
+    def __init__(self, *args, actual=None, **kwargs):
+        kwargs.setdefault("label_suffix", "")
+        super().__init__(*args, **kwargs)
+        self.fields["tutor"].label_from_instance = lambda u: (
+            f"{u.get_full_name()} (actual)" if actual and u.pk == actual.pk else u.get_full_name()
+        )
+        # El desplegable está dentro del formulario de la clase, pero lo manda el suyo.
+        self.fields["tutor"].widget.attrs["form"] = "form-tutor"
+        if actual and not self.is_bound:
+            self.initial["tutor"] = actual.pk

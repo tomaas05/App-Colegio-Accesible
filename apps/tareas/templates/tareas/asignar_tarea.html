@@ -5,7 +5,7 @@
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
 {# Boceto B43 · Asignar a estudiantes. HU-03-03. Solo salen los estudiantes de quien asigna. #}
-{# Sin desplazamiento (decisión 0005): qué tarea, a quién, a qué hora y qué días son bloques  #}
+{# Sin desplazamiento (decisión 0005): qué tarea, a quién, qué días y a qué hora son bloques  #}
 {# y en cada pantalla se ven los que caben. «Guardar» está en la última, donde «Siguiente».  #}
 {% block volver %}{% url 'tareas:catalogo' as atras %}{% include "_volver.html" with url=atras texto="Biblioteca" etiqueta="Biblioteca de tareas: volver" only %}{% endblock %}
 {% block h1 %}Asignar{% if tarea %} «{{ tarea.nombre }}»{% else %} una tarea{% endif %}{% endblock %}
@@ -39,14 +39,6 @@
       </fieldset>
       {% endwith %}
 
-      <fieldset class="parte parte--caja">
-        <legend>A qué hora</legend>
-        <div class="admin__dos">
-          {% include "tareas/_campo.html" with campo=form.hora_inicio %}
-          {% include "tareas/_campo.html" with campo=form.hora_fin %}
-        </div>
-      </fieldset>
-
       {% with campo=form.dias_semana %}
       <fieldset class="parte parte--caja" id="{{ campo.auto_id }}"{% if campo.errors %} aria-describedby="{{ campo.auto_id }}_error"{% endif %}>
         <legend>Qué días</legend>
@@ -67,6 +59,17 @@
           {% include "tareas/_campo.html" with campo=form.vigencia_desde %}
           {% include "tareas/_campo.html" with campo=form.vigencia_hasta %}
         </div>
+      </fieldset>
+
+      {# Reunión del 10/12: primero el día y después la hora, viendo lo que ya tiene esos días #}
+      {# y si se solapa (HTMX, views.asignar_ya_tiene; al guardar se comprueba igual).         #}
+      <fieldset class="parte parte--caja">
+        <legend>A qué hora</legend>
+        <div class="admin__dos">
+          {% include "tareas/_campo.html" with campo=form.hora_inicio %}
+          {% include "tareas/_campo.html" with campo=form.hora_fin %}
+        </div>
+        <div class="ya-tiene" id="ya-tiene" aria-live="polite" hx-get="{% url 'tareas:asignar_ya_tiene' %}" hx-trigger="load, change from:closest form" hx-include="closest form" hx-swap="innerHTML"></div>
       </fieldset>
     </div>
   </div>

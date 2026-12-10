@@ -1,0 +1,25 @@
+{# Reunión del 10/12 · «Asignar»: lo que ya tiene cada estudiante elegido los días elegidos,  #}
+{# por hora, y si se solapa con la hora elegida (texto y símbolo, no solo color). Lo pinta    #}
+{# HTMX en #ya-tiene al cambiar algo del formulario (views.asignar_ya_tiene).                 #}
+{% if not filas or not dias %}
+<p class="ya-tiene__nota">Elige a quién y qué días para ver las tareas que ya tiene{% if filas|length != 1 %}n{% endif %} esos días.</p>
+{% else %}
+{% if solapes %}<p class="ya-tiene__aviso"><span aria-hidden="true">⚠</span> {% if solapes == 1 %}Hay 1 tarea que se solapa{% else %}Hay {{ solapes }} tareas que se solapan{% endif %} con esa hora. Elige otra hora.</p>{% elif hay_hora %}<p class="ya-tiene__ok"><span aria-hidden="true">✓</span> Esa hora está libre esos días.</p>{% endif %}
+{% for estudiante, lista in filas %}
+<h3 class="ya-tiene__quien">{{ estudiante.usuario.get_full_name }}</h3>
+{% if lista %}
+<ul class="ya-tiene__lista">
+  {% for y in lista %}
+  <li class="ya-tiene__tarea{% if y.se_solapa %} ya-tiene__tarea--solapa{% endif %}">
+    <span class="ya-tiene__hora">{{ y.asignacion.hora_inicio|time:"H:i" }}–{{ y.asignacion.hora_fin|time:"H:i" }}</span>
+    <span>{{ y.asignacion.tarea.nombre }}</span>
+    {% include "tareas/_dias.html" with dias=y.dias only %}
+    {% if y.se_solapa %}<strong class="ya-tiene__marca"><span aria-hidden="true">⚠</span> Se solapa</strong>{% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="ya-tiene__nota">Esos días no tiene ninguna tarea.</p>
+{% endif %}
+{% endfor %}
+{% endif %}

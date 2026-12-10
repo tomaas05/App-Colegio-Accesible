@@ -106,12 +106,17 @@ a.centro__tarjeta[href]:hover {
   width: 100%;
   max-width: 28rem;
 }
-/* Hora de inicio y hora de fin, una al lado de la otra. */
+/* Hora de inicio y hora de fin, una al lado de la otra si caben; si no, una debajo de la
+   otra. Reunión del 10/12: en el iPad se montaban. La columna medía como mucho 14rem y
+   podía quedar más estrecha que el campo de hora de Safari, que no encoge por debajo de su
+   ancho propio y se metía en la columna de al lado. Ahora cada columna mide al menos 9em
+   (crece con la letra) y el campo nunca pasa de su columna (base.css). */
 .centro__horas {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 14rem));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9em), 1fr));
+  max-width: 30rem;
   align-content: start;
-  gap: 0.75rem;
+  gap: var(--separacion);
 }
 
 /* --- Comedor de cada día --- */

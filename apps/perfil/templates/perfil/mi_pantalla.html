@@ -54,7 +54,7 @@
               {% elif g.campo == "tamano_botones" %}<span class="muestra-tam-boton" data-botones="{{ valor }}" aria-hidden="true">Botón</span>
               {% elif g.campo == "posicion_botones" %}{% include "perfil/_muestra_posicion.html" with valor=valor only %}
               {% elif g.campo == "tema" %}<span class="muestra-color" data-tema="{{ valor }}" data-paleta="{{ perfil.paleta }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
-              {% elif g.campo == "paleta" %}<span class="muestra-color" data-paleta="{{ valor }}" data-tema="{{ perfil.tema }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
+              {% elif g.campo == "paleta" %}<span class="muestra-color muestra-color--paleta" data-paleta="{{ valor }}" data-tema="{{ perfil.tema }}" aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
               {% elif g.campo == "muestra_hora" and valor != "ninguno" %}<span class="muestra-hora" aria-hidden="true">{% reloj_muestra valor %}</span>
               {% elif g.campo == "contenido_botones" %}<span class="muestra-boton muestra-boton--{{ valor }}" aria-hidden="true"></span>
               {% elif g.campo == "tipo_temporizador" %}<span class="muestra-temp muestra-temp--{{ valor }}" aria-hidden="true">{% if valor == "lineal" %}<span class="muestra-temp__relleno"></span>{% elif valor == "radial" %}<svg viewBox="0 0 88 88" focusable="false"><circle class="muestra-temp__fondo" cx="44" cy="44" r="36"></circle><circle class="muestra-temp__arco" cx="44" cy="44" r="36" stroke-dasharray="226.2" stroke-dashoffset="85"></circle></svg>{% endif %}</span>{% endif %}

@@ -55,7 +55,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     # El estudiante que vuelve a la portada sale de su sesión (antes, en un context processor).
-    "apps.usuarios.middleware.EstudianteSaleAlVolverALaEntrada",
+    "apps.usuarios.middleware.PantallasDeEntradaConSesion",
     # Con una contraseña temporal solo se puede cambiarla o salir (HU-01-02).
     "apps.usuarios.middleware.CambiarContrasenaTemporal",
     "django.contrib.messages.middleware.MessageMiddleware",
@@ -144,7 +144,11 @@ AXES_LOCKOUT_TEMPLATE = "usuarios/bloqueado.html"
 LOGIN_URL = "inicio"
 LOGIN_REDIRECT_URL = "usuarios:panel"
 LOGOUT_REDIRECT_URL = "inicio"
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+# Reunión del 10/12 (apps/usuarios/sesion.py): la sesión del adulto dura una jornada, 12 h,
+# también si cierra el navegador; la del estudiante, hasta que pulsa «Salir» (o un mes sin
+# usarla). Antes caducaba al cerrar el navegador, y el iPad y Android lo hacen solos.
+SESSION_EXPIRE_AT_BROWSER_CLOSE = False
+SESSION_COOKIE_AGE = 12 * 60 * 60
 
 # ---------------------------------------------------------------------------
 # Idioma y hora

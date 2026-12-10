@@ -29,6 +29,19 @@ body {
   overflow-wrap: anywhere; /* el texto nunca se corta (RNF4.1.6) */
 }
 
+/* Campos de fecha y hora (reunión del 10/12, «Hora de inicio» y «Hora de fin» montadas en
+   el iPad). Safari les da un ancho mínimo propio y no encogen dentro de una rejilla: se
+   salían de su columna. Así miden lo que mide su columna y el texto va a la izquierda. */
+input[type="time"],
+input[type="date"] {
+  min-width: 0;
+  max-width: 100%;
+}
+input[type="time"]::-webkit-date-and-time-value,
+input[type="date"]::-webkit-date-and-time-value {
+  text-align: start;
+}
+
 h1,
 h2,
 h3 {
@@ -303,6 +316,19 @@ html[data-contenido-botones="texto"] .volver-picto__img {
    la palabra se sigue leyendo. Igual en todas las pantallas. Con el perfil «solo texto», la
    palabra se ve siempre. */
 @media (max-width: 30rem) {
+  /* Reunión del 10/12: volver, el título y «Escuchar» en una sola fila. Antes «Escuchar»
+     bajaba a una segunda fila y la barra se comía 160 px de un móvil de 640 (la tarea en
+     marcha ya no cabía). El título se parte en dos líneas antes que bajar. */
+  .barra--sencilla {
+    flex-wrap: nowrap;
+  }
+  .barra--sencilla .barra__titulo {
+    flex: 1 1 0;
+  }
+  .barra--sencilla > .boton,
+  .barra--sencilla > .volver-picto {
+    flex: none;
+  }
   /* Con letra grande, el título va en la letra del perfil (no más grande): una palabra larga
      como «Miércoles» cabe al lado del botón de volver sin salirse. */
   html[data-letra-grande] .barra--sencilla .barra__titulo h1 {
@@ -597,6 +623,27 @@ button:disabled,
 .paginador--apilado [data-pag="1"] {
   margin-left: auto;
 }
+/* Reunión del 10/12: en el móvil, con letra grande (botones de 72 u 88), «Anterior» y
+   «Siguiente» no caben en una fila y cada uno se comía una fila entera. Se quedan las
+   flechas, grandes, y la palabra se sigue leyendo (es el nombre del botón). */
+@media (max-width: 30rem) {
+  html[data-letra-grande] .paginador--apilado .paginador__palabra {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  html[data-letra-grande] .paginador--apilado [data-pag] {
+    flex: 0 1 auto;
+    min-width: var(--toque);
+  }
+  html[data-letra-grande] .paginador--apilado [data-pag] > [aria-hidden] {
+    font-size: 1.8em;
+    line-height: 1;
+  }
+}
 /* El texto del centro se lee pero no se ve: los botones ya dicen a dónde llevan. */
 .paginador--sin-estado .paginador__estado {
   position: absolute;
@@ -666,10 +713,21 @@ button:disabled,
 }
 .pie--pasos > .paginador {
   flex: 1 1 0;
+  /* Reunión del 10/12: «Anterior» nunca encoge por debajo de su botón; antes, con letra 32
+     en el móvil, «Enviar para aprobar» se le ponía encima. */
+  min-width: min-content;
 }
 .pie--pasos > .pie__acciones {
-  flex: none;
+  flex: 0 1 auto;
   flex-wrap: nowrap;
+  min-width: 0;
+}
+/* Si no cabe en una línea, el texto del botón de guardar se parte en dos (sigue midiendo
+   lo que pide el perfil y no tapa a «Anterior»). */
+.pie--pasos > .pie__acciones > .boton--principal {
+  min-width: 0;
+  white-space: normal;
+  text-align: center;
 }
 .pie--pasos > .pie__acciones:not(:has(> :not([hidden]))) {
   display: none;

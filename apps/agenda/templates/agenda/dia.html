@@ -28,6 +28,8 @@
     <ol class="linea" id="tareas" aria-labelledby="titulo" data-paginar data-estado="Tareas {desde} a {hasta} de {de}" data-max="{% if perfil_activo.baja_sobrecarga_sensorial %}1{% elif agenda.alcance == 'actual_sig' %}2{% else %}{{ perfil_activo.max_tarjetas_efectivo|default:6 }}{% endif %}" data-ahora="{{ ahora|time:'H:i' }}">
       {% for t in agenda.en_alcance %}
       {% url 'agenda:detalle' t.asignacion.pk as enlace %}
+      {# Reunión del 10/12: la tarea «Comedor» ya empezada lleva a anotar quién come. #}
+      {% if t.en_curso and t.asignacion.comedor_del_dia %}{% url 'centro:comedor_hoy' as enlace %}{% endif %}
       {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}
       {% include "agenda/_tarjeta.html" with inicio=True %}
       {% else %}
@@ -47,7 +49,9 @@
   <div id="siguiente" class="pie-siguiente" role="status">{% include "agenda/_aviso_siguiente.html" %}</div>
   {# HU-03-09 (RF2.13.1): solo si su tutor le ha dado permiso para crear tareas de ocio. #}
   {% if puede_crear_ocio %}
-  <a class="boton boton--aux pie-agenda__ocio" href="{% url 'tareas:mis_tareas_ocio' %}">Mi ocio</a>
+  {# Reunión del 10/12: en la tableta, como «Tareas de hoy» de Mi horario (grande, con su  #}
+  {# pictograma); en el móvil, del tamaño de los botones del perfil para no quitar sitio.  #}
+  <a class="boton boton--principal volver-picto pie-agenda__ocio" href="{% url 'tareas:mis_tareas_ocio' %}"><img class="volver-picto__img" src="{% static 'img/pictogramas/pelota.png' %}" alt="" width="64" height="64"> Mi ocio</a>
   {% endif %}
 </div>
 {% endzona_botones %}

@@ -53,6 +53,15 @@
   .grupo {
     padding: 0.25rem 0.6rem 0.6rem;
   }
+  /* Reunión del 10/12: en el móvil el título de cada parte ocupaba tres líneas y no dejaba
+     sitio a los campos (tarea de ocio). Con la letra del texto sigue siendo el más fuerte. */
+  .grupo > legend,
+  .buscador-picto > label {
+    font-size: var(--letra-s);
+  }
+  .buscador-picto {
+    padding: 0.6rem;
+  }
 }
 .tarea-form fieldset {
   min-width: 0;
@@ -895,4 +904,146 @@
 /* --- HU-03-10 · «Permisos de ocio» encima de las tareas por aprobar (solo el tutor) --- */
 .ocio-permisos {
   margin: 0 0 var(--separacion);
+}
+
+/* --- Reunión del 10/12 · Elegir el día de una tarea de ocio (crear_tarea_ocio.html) ---
+   Los 7 días desde hoy en una fila de botones: la letra, la forma y el color de cada día
+   (_dia_forma.html) y el número del mes. Si no caben en una fila (móvil, letra grande), pasan
+   a dos o tres, nunca más pequeños de 48 px. La casilla se queda para el teclado y el
+   pulsador, pero no se ve: el foco y el día elegido se ven en el botón entero. Elegido: fondo,
+   borde doble y el número en negrita (no solo el color). */
+.dias-elegir {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+.dias-elegir__titulo {
+  padding: 0;
+  margin-bottom: 0.35rem;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
+}
+.dias-elegir__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(var(--toque), 2.6em), 1fr));
+  gap: var(--separacion);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dia-elegir {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.2rem;
+  min-height: var(--toque);
+  padding: 0.3rem 0.2rem;
+  background: var(--blanco);
+  border: 2px solid var(--petroleo);
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+.dia-elegir input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.dia-elegir .dia-forma {
+  width: 1.4em;
+  height: 1.4em;
+  font-size: 0.9em;
+}
+.dia-elegir__numero {
+  font-family: var(--fuente-titulos);
+  line-height: 1;
+}
+.dia-elegir:has(input:checked) {
+  background: var(--menta);
+  border-style: double;
+  border-width: 0.3rem;
+}
+.dia-elegir:has(input:checked) .dia-elegir__numero {
+  font-weight: 800;
+  text-decoration: underline;
+}
+.dia-elegir:has(input:focus-visible) {
+  outline: var(--foco-grosor) solid var(--focus);
+  outline-offset: var(--foco-separacion);
+}
+
+/* Reunión del 10/12 · «Subir foto» o «Elegir pictograma», en la misma parte (crear_tarea). */
+.imagen-o-picto__o {
+  margin: 0;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
+  text-align: center;
+}
+
+/* Reunión del 10/12 · «Asignar»: lo que ya tiene esos días (_ya_tiene.html). Lo que se solapa
+   lleva ⚠, «Se solapa» y borde de error: no solo el color. */
+.ya-tiene {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.ya-tiene:empty {
+  display: none;
+}
+.ya-tiene__nota,
+.ya-tiene__ok,
+.ya-tiene__aviso {
+  margin: 0;
+}
+.ya-tiene__aviso {
+  padding: 0.4rem 0.75rem;
+  font-weight: 700;
+  color: var(--error);
+  background: var(--error-fondo);
+  border: 2px solid var(--error);
+  border-radius: 0.75rem;
+}
+.ya-tiene__ok {
+  font-weight: 700;
+  color: var(--petroleo);
+}
+.ya-tiene__quien {
+  margin: 0.2rem 0 0;
+  font-size: var(--letra-s);
+}
+.ya-tiene__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ya-tiene__tarea {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--menta-hover);
+  border-radius: 0.6rem;
+}
+.ya-tiene__tarea--solapa {
+  border-color: var(--error);
+  border-width: 3px;
+}
+.ya-tiene__hora {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.ya-tiene__marca {
+  color: var(--error);
 }

@@ -36,7 +36,7 @@ Despega la usan estudiantes con pulsador (barrido), poca precisión o dificultad
 | Objetivo táctil | ≥ 48 px (perfil: 56, 72 u 88) | `min-width/min-height: var(--toque)` o `var(--toque-grande)` |
 | Separación entre objetivos | ≥ 12 px | `gap: var(--separacion)` |
 | Foco | 4 px visible | ya en `base.css` (`:focus-visible`); no lo quites ni lo tapes con `overflow: hidden` sin dejar margen |
-| Contraste | 4,5:1 texto · 3:1 iconos, bordes de control y foco | solo tokens de color (`tokens.css` documenta los ratios); `--verde` y `--naranja` nunca para texto ni para transmitir estado |
+| Contraste | 4,5:1 texto · 3:1 iconos, bordes de control y foco | solo tokens de color (`tokens.css` documenta los ratios); `--verde` y `--naranja` nunca para texto ni para transmitir estado. Los colores favoritos del perfil (`data-paleta`) los calcula `apps/perfil/colores.py` y los escribe `python manage.py generar_colores` entre las marcas `COLORES:INICIO/FIN`: nunca a mano |
 | Color | nunca la única señal | símbolo + texto, forma (`_dia_forma.html`), borde discontinuo… |
 | Orden | DOM = visual = barrido | **sin `order`, sin `flex-direction: *-reverse` para reordenar, sin `tabindex` positivo**, sin `position: absolute` para recolocar controles |
 | Solo icono | nombre accesible | `aria-label` que empiece por el texto visible si lo hay (2.5.3); el SVG con `aria-hidden="true" focusable="false"` |

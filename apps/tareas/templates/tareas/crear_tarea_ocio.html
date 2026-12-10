@@ -1,47 +1,41 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static botones %}
 
 {% block titulo %}{% if editando %}Cambiar tarea de ocio{% else %}Nueva tarea de ocio{% endif %} · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
 {% block pantalla %}pantalla--estrecha{% endblock %}
-{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver.html" with url=atras texto="Mis tareas" etiqueta="Volver a Mis tareas de ocio" only %}{% endblock %}
+{# Reunión del 10/12: la barra sencilla del estudiante (decisión 0008), que ocupa la mitad.  #}
+{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver_picto.html" with url=atras texto="Mis tareas" picto="pelota" etiqueta="Mis tareas, volver a Mis tareas de ocio" only %}{% endblock %}
 {% block h1 %}{% if editando %}Cambiar tarea de ocio{% else %}Crear tarea de ocio{% endif %}{% endblock %}
 
 {% block contenido %}
 {% include "usuarios/_mensajes.html" %}
 
-<section class="encaja" aria-labelledby="titulo-form-ocio">
-  <h2 id="titulo-form-ocio" class="visualmente-oculto">
-    {% if editando %}Cambiar tarea de ocio{% else %}Crear tarea de ocio{% endif %}
-  </h2>
-
-  {% if form.errors %}
-  <div class="aviso-error" role="alert" tabindex="-1">
-    <span class="aviso-error__ico" aria-hidden="true">⚠️</span>
-    <div>
-      <p>Hay algo que revisar:</p>
-      <ul>
-        {% for field in form %}
-        {% for error in field.errors %}
-        <li>{{ error }}</li>
-        {% endfor %}
-        {% endfor %}
-        {% for error in form.non_field_errors %}
-        <li>{{ error }}</li>
-        {% endfor %}
-      </ul>
-    </div>
-  </div>
-  {% endif %}
-
-  <form method="post" class="formulario" novalidate data-form-tarea>
+{# Reunión del 10/12: como «Crear tarea» (B40), el formulario se queda con el alto que sobra #}
+{# y paginar.js enseña las partes que caben; antes se salía por abajo en el móvil.          #}
+<form method="post" class="formulario encaja" novalidate data-form-tarea aria-label="{% if editando %}Cambiar tarea de ocio{% else %}Crear tarea de ocio{% endif %}">
     {% csrf_token %}
     {{ form.arasaac_id_ocio }}
     {{ form.descripcion_imagen }}
 
     {% zona_botones %}
+    <div class="encaja">
     <div class="bloques" id="bloques" data-paginar data-pag-variable data-items=".bloque" data-foco="titulo" data-estado="Parte {n} de {total}">
+      {% if form.errors %}
+      <div class="bloque" data-pag-inicio>
+        <div class="aviso-error" role="alert" tabindex="-1">
+          <span class="aviso-error__ico" aria-hidden="true">⚠️</span>
+          <div>
+            <p>Hay algo que revisar:</p>
+            <ul>
+              {% for field in form %}{% for error in field.errors %}<li>{{ error }}</li>{% endfor %}{% endfor %}
+              {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+            </ul>
+          </div>
+        </div>
+      </div>
+      {% endif %}
       <fieldset class="grupo">
         <legend>1. Elige un pictograma o escribe un nombre</legend>
 
@@ -58,8 +52,20 @@
       <fieldset class="grupo">
         <legend>2. Elige el día y la hora (fuera del horario del cole)</legend>
 
+        {# Los 7 días desde hoy, con la letra, la forma y el color de cada día (_dia_forma).  #}
+        {# En el móvil pasan a dos filas: cada botón mide al menos 48 px (reunión del 10/12). #}
         <div class="bloque">
-          {% include "tareas/_campo.html" with campo=form.fecha %}
+          {% with campo=form.fecha %}
+          <fieldset class="dias-elegir"{% if campo.errors %} aria-describedby="{{ campo.auto_id }}_error"{% endif %}>
+            <legend class="dias-elegir__titulo">{{ campo.label }}</legend>
+            <ul class="dias-elegir__lista" role="list">
+              {% for radio, dia in form.dias_para_elegir %}
+              <li><label class="dia-elegir">{{ radio.tag }}{% include "_dia_forma.html" with numero=dia.isoweekday only %}<span class="dia-elegir__numero" aria-hidden="true">{{ dia.day }}</span><span class="visualmente-oculto">{{ dia|date:"l j \d\e F" }}{% if dia == form.hoy %}, hoy{% endif %}</span></label></li>
+              {% endfor %}
+            </ul>
+            {% for error in campo.errors %}<p class="campo__error" id="{{ campo.auto_id }}_error">{{ error }}</p>{% endfor %}
+          </fieldset>
+          {% endwith %}
         </div>
 
         <div class="bloque">
@@ -69,6 +75,7 @@
           </div>
         </div>
       </fieldset>
+    </div>
     </div>
 
     {% botones %}
@@ -81,8 +88,7 @@
       </div>
     </div>
     {% endzona_botones %}
-  </form>
-</section>
+</form>
 {% endblock %}
 
 {% block scripts %}<script src="{% static 'js/usuarios.js' %}" defer></script><script src="{% static 'js/tarea.js' %}" defer></script>{% endblock %}
