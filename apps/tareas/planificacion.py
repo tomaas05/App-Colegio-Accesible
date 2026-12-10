@@ -196,6 +196,54 @@ def choque_en_fecha(estudiante, fecha, hora_inicio, hora_fin, *, excluir=None):
     return None
 
 
+def _otras_series(estudiante, desde, hasta, excluir=None):
+    """[(asignación, su último día)] de las series del estudiante que tienen algún día entre
+    `desde` y `hasta`. Una serie cancelada solo cuenta hasta el día antes de cancelarse."""
+    otras = estudiante.asignaciones.select_related("tarea").filter(
+        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
+        vigencia_desde__lte=hasta,
+        estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
+    )
+    if excluir is not None:
+        otras = otras.exclude(pk=excluir.pk)
+    for otra in otras:
+        fin_otra = otra.vigencia_hasta or date.max
+        if otra.cancelada:
+            fin_otra = min(fin_otra, otra.cancelada_el - timedelta(days=1))
+        if max(desde, otra.vigencia_desde) <= min(hasta, fin_otra):
+            yield otra, fin_otra
+
+
+@dataclass(frozen=True)
+class YaTiene:
+    """Una tarea que el estudiante ya tiene esos días (reunión del 10/12, asignar)."""
+
+    asignacion: Asignacion
+    dias: list  # los días elegidos en los que la tiene
+    se_solapa: bool  # con las horas elegidas
+
+
+def ya_tiene(estudiante, dias, desde=None, hasta=None, hora_inicio=None, hora_fin=None, hoy=None):
+    """Reunión del 10/12 · Lo que el estudiante ya tiene los días elegidos (entre `desde` y
+    `hasta`), por hora, y si se solapa con las horas elegidas. Para enseñarlo al asignar
+    antes de elegir la hora. La comprobación que vale al guardar es `choque_en_serie`."""
+    hoy = hoy or timezone.localdate()
+    desde = max(desde or hoy, hoy)
+    hasta = hasta or date.max
+    dias = set(dias)
+    if desde > hasta or not dias:
+        return []
+    lista = []
+    for otra, _ in _otras_series(estudiante, desde, hasta):
+        comunes = sorted(dias & set(otra.dias_semana))
+        if comunes:
+            solapa = bool(hora_inicio and hora_fin) and _se_cruzan(
+                hora_inicio, hora_fin, otra.hora_inicio, otra.hora_fin
+            )
+            lista.append(YaTiene(otra, comunes, solapa))
+    return sorted(lista, key=lambda y: (y.asignacion.hora_inicio, y.asignacion.hora_fin))
+
+
 def choque_en_serie(
     estudiante, dias, hora_inicio, hora_fin, desde, hasta=None, *, excluir=None, hoy=None
 ):
@@ -210,20 +258,7 @@ def choque_en_serie(
     if desde > hasta_:
         return None
     dias = set(dias)
-    otras = estudiante.asignaciones.select_related("tarea").filter(
-        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
-        vigencia_desde__lte=hasta_,
-        estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
-    )
-    if excluir is not None:
-        otras = otras.exclude(pk=excluir.pk)
-    for otra in otras:
-        # Una serie cancelada solo cuenta hasta el día antes de cancelarse.
-        fin_otra = otra.vigencia_hasta or date.max
-        if otra.cancelada:
-            fin_otra = min(fin_otra, otra.cancelada_el - timedelta(days=1))
-        if max(desde, otra.vigencia_desde) > min(hasta_, fin_otra):
-            continue
+    for otra, fin_otra in _otras_series(estudiante, desde, hasta_, excluir):
         if dias & set(otra.dias_semana) and _se_cruzan(
             hora_inicio, hora_fin, otra.hora_inicio, otra.hora_fin
         ):

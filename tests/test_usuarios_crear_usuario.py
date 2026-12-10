@@ -162,11 +162,13 @@ def test_pa2_creo_un_adulto_y_entra_con_su_usuario(admin, client, rol):
 
 
 def test_pa2_el_administrador_nuevo_puede_abrir_clases(admin, client):
-    """Su panel lleva a «Clases» en la administración de Django: tiene que poder entrar."""
+    """Su panel lleva a «Clases» (desde la reunión del 10/12, en la app). Sigue pudiendo
+    entrar también en la administración de Django."""
     admin.post(reverse("usuarios:crear"), adulto_nuevo(rol=Rol.ADMINISTRADOR))
     nuevo = Usuario.objects.get(username="elena")
     assert nuevo.is_staff and nuevo.is_superuser
     client.force_login(nuevo)
+    assert client.get(reverse("usuarios:lista_clases")).status_code == 200
     assert client.get(reverse("admin:usuarios_clase_changelist")).status_code == 200
 
 

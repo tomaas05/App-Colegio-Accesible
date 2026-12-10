@@ -412,10 +412,10 @@ class TareaOcioForm(ConPictograma, forms.Form):
     )
     arasaac_id_ocio = forms.CharField(required=False, widget=forms.HiddenInput())
     descripcion_imagen = forms.CharField(required=False, max_length=150, widget=forms.HiddenInput())
-    fecha = forms.DateField(
-        label="Día",
-        widget=forms.DateInput(format="%Y-%m-%d", attrs={"class": "form-control", "type": "date"}),
-    )
+    # Reunión del 10/12: el día se elige en una fila de botones (los 7 días desde hoy, con la
+    # letra, la forma y el color de cada día), no en el calendario del navegador, que en el
+    # móvil no cabía y era difícil de manejar. Llega igual: AAAA-MM-DD.
+    fecha = forms.DateField(label="Día", widget=forms.RadioSelect)
     hora_inicio = forms.TimeField(
         label="Hora de inicio",
         widget=forms.TimeInput(format="%H:%M", attrs={"class": "form-control", "type": "time"}),
@@ -425,9 +425,23 @@ class TareaOcioForm(ConPictograma, forms.Form):
         widget=forms.TimeInput(format="%H:%M", attrs={"class": "form-control", "type": "time"}),
     )
 
-    def __init__(self, *args, tiene_imagen=False, **kwargs):
+    DIAS_PARA_ELEGIR = 7
+
+    def __init__(self, *args, tiene_imagen=False, hoy=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.tiene_imagen = tiene_imagen
+        self.hoy = hoy = hoy or timezone.localdate()
+        dias = [hoy + timedelta(days=n) for n in range(self.DIAS_PARA_ELEGIR)]
+        # Al cambiar una tarea de otro día, ese día también se puede dejar.
+        actual = self.initial.get("fecha")
+        if isinstance(actual, date) and actual not in dias:
+            dias.insert(0, actual)
+        self.dias = dias
+        self.fields["fecha"].widget.choices = [(d.isoformat(), d.isoformat()) for d in dias]
+
+    def dias_para_elegir(self):
+        """[(casilla, fecha)] para pintar cada día con su forma (crear_tarea_ocio.html)."""
+        return list(zip(self["fecha"], self.dias, strict=True))
 
     def clean_arasaac_id_ocio(self):
         return _id_de_pictograma(self.cleaned_data.get("arasaac_id_ocio"))

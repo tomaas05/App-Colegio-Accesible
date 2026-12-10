@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Clases · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">{% endblock %}
+
+{# Reunión del 10/12 · Clases desde la app, como «Usuarios» (B20). Antes llevaba a la       #}
+{# administración de Django. Sin desplazamiento: las que no caben, con «Anterior / Siguiente». #}
+{% block volver %}{% url 'usuarios:panel' as atras %}{% include "_volver.html" with url=atras texto="Inicio" etiqueta="Volver al inicio" only %}{% endblock %}
+{% block h1 %}Clases{% endblock %}
+{% block acciones %}
+<div class="barra__acciones">
+  <a class="boton boton--principal boton--mediano" href="{% url 'usuarios:crear_clase' %}"><span aria-hidden="true">+</span> Crear clase</a>
+</div>
+{% endblock %}
+
+{% block contenido %}
+{% include "usuarios/_mensajes.html" %}
+{% url 'usuarios:lista_clases' as url_lista %}
+{% include "_buscador.html" with url=url_lista texto=texto etiqueta="Buscar clase" ayuda="Nombre o curso" cuantos=filas|length only %}
+
+{% if filas %}
+<div class="tabla-caja encaja">
+  <table class="tabla tabla--tarjetas clases-tabla" role="table" aria-label="Clases">
+    <thead role="rowgroup">
+      <tr role="row"><th role="columnheader" scope="col">Clase</th><th role="columnheader" scope="col">Tutor</th><th role="columnheader" scope="col">Estudiantes</th><th role="columnheader" scope="col"><span class="visualmente-oculto">Acciones</span></th></tr>
+    </thead>
+    <tbody role="rowgroup" id="clases" data-paginar data-pag-desplaza="(max-width: 47.99rem)" data-estado="Clases {desde} a {hasta} de {de}">
+      {% for fila in filas %}
+      <tr role="row">
+        <th role="rowheader" scope="row">
+          {{ fila.clase.nombre }}
+          <span class="tabla__sub">Curso {{ fila.clase.curso_escolar }}</span>
+        </th>
+        <td role="cell" data-columna="Tutor">
+          {% for t in fila.tutores %}{{ t.get_full_name }}{% if not forloop.last %}, {% endif %}{% empty %}Sin tutor{% endfor %}
+          {% if fila.tutores and fila.sin_tutor %}<span class="tabla__sub">{{ fila.sin_tutor }} sin tutor</span>{% endif %}
+        </td>
+        <td role="cell" data-columna="Estudiantes">{{ fila.estudiantes|length }}</td>
+        <td role="cell" class="tabla__acciones"><a class="boton boton--aux boton--mediano" href="{% url 'usuarios:editar_clase' fila.clase.pk %}">Editar<span class="visualmente-oculto"> la clase {{ fila.clase.nombre }}</span></a></td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "_paginador.html" with de="clases" que="Más clases" only %}
+{% elif hay_clases %}
+<p class="aviso-vacio">Ninguna clase coincide con «{{ texto }}».</p>
+{% else %}
+<p class="aviso-vacio">Todavía no hay clases. Crea la primera con «Crear clase».</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="{% static 'js/usuarios.js' %}" defer></script>{% endblock %}

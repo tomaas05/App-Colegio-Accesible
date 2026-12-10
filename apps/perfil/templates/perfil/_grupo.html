@@ -9,11 +9,21 @@
 {# tema y colores como una muestra pintada con ellos. Las muestras son decorativas: el    #}
 {# nombre de la opción es lo que se lee. «Cómo se ve la hora»: cada modo con una clase de   #}
 {# ejemplo (de 10:00 a 11:00), como la verá el alumno. «Posición de los botones» (HU-04-06):  #}
-{# una pantalla en pequeño con la barra de botones arriba o abajo.                           #}
+{# una pantalla en pequeño con la barra de botones arriba o abajo. «Colores» (reunión del    #}
+{# 10/12): una muestra grande de cada color y una pantalla en pequeño con el elegido.        #}
 {% load reloj %}
 <fieldset class="perfil-panel grupo-opciones encaja" data-panel="{{ clave }}">
   <legend>{{ titulo }}</legend>
   {% if ayuda %}<p class="grupo-opciones__ayuda" data-letra="20">{{ ayuda }}</p>{% endif %}
+  {% if clave == "paleta" %}
+  {# Reunión del 10/12: una pantalla en pequeño (barra, tarjeta de tarea y botón principal)  #}
+  {# pintada con los colores de la tarjeta, que cambian al elegir otro (perfil.js). Decorativa. #}
+  <div class="muestra-pantalla" aria-hidden="true">
+    <span class="muestra-pantalla__barra">Tareas de hoy</span>
+    <span class="muestra-pantalla__tarjeta"><b>Leer un cuento</b> <span>10:00</span></span>
+    <span class="muestra-pantalla__boton">Empezar</span>
+  </div>
+  {% endif %}
   <div class="encaja">
     {# data-pag-variable: las opciones con muestra y la casilla del permiso miden distinto; #}
     {# cada pantalla se llena midiendo las suyas.                                          #}
@@ -25,7 +35,7 @@
         {% elif clave == "tamano_botones" %}<span class="muestra-tam-boton" data-botones="{{ radio.data.value }}" aria-hidden="true">Botón</span>
         {% elif clave == "posicion_botones" %}{% include "perfil/_muestra_posicion.html" with valor=radio.data.value only %}
         {% elif clave == "tema" %}<span class="muestra-color" data-tema="{{ radio.data.value }}" data-paleta="{{ perfil.paleta }}" data-muestra-tema aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
-        {% elif clave == "paleta" %}<span class="muestra-color" data-paleta="{{ radio.data.value }}" data-tema="{{ perfil.tema }}" data-muestra-paleta aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
+        {% elif clave == "paleta" %}<span class="muestra-color muestra-color--paleta" data-paleta="{{ radio.data.value }}" data-tema="{{ perfil.tema }}" data-muestra-paleta aria-hidden="true"><span class="muestra-color__barra"></span>Aa</span>
         {% elif clave == "hora" and radio.data.value != "ninguno" %}<span class="muestra-hora" aria-hidden="true">{% reloj_muestra radio.data.value %}</span>{% endif %}
       </label>
       {% endfor %}

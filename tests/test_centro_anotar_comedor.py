@@ -14,7 +14,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.agenda import servicios as agenda
-from apps.agenda.models import Ejecucion, EstadoEjecucion
+from apps.agenda.models import EstadoEjecucion
 from apps.centro import comedor, servicios
 from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada, ComedorDelDia
 from apps.usuarios.models import Clase, Estudiante, Usuario
@@ -114,16 +114,36 @@ def test_pa1_un_estudiante_dado_de_baja_no_sale(entra):
     assert "0 de 5" in html(entra.get(URL))
 
 
-def test_pa1_se_llega_desde_la_tarea_comedor_ya_empezada(entra, hugo):
+def test_pa1_al_empezar_la_tarea_comedor_va_directo_a_anotar(entra, hugo):
+    """Reunión del 10/12: sin el botón «Anotar quién come». «Empezar» lleva a las clases y,
+    con la tarea en marcha, su tarjeta de «Tareas de hoy» también. «Volver a la tarea» lleva
+    a «Terminar» y «No puedo hacerla»."""
     asignacion = ComedorDelDia.objects.get(fecha=HOY).asignacion
     tarea = reverse("agenda:detalle", args=[asignacion.pk])
     assert "Anotar quién come" not in html(entra.get(tarea))  # sin empezar
 
-    Ejecucion.objects.create(asignacion=asignacion, fecha=HOY, estado=EstadoEjecucion.EN_CURSO)
+    respuesta = entra.post(reverse("agenda:empezar", args=[asignacion.pk]))
+    assert respuesta.status_code == 302 and respuesta["Location"] == URL
+    assert asignacion.ejecuciones.get(fecha=HOY).estado == EstadoEjecucion.EN_CURSO
+
     pagina = html(entra.get(tarea))
-    assert f'href="{URL}"' in pagina and "Anotar quién come" in pagina
+    assert "Anotar quién come" not in pagina
+    assert reverse("agenda:terminar", args=[asignacion.pk]) in pagina
+    assert reverse("agenda:no_puedo", args=[asignacion.pk]) in pagina
+    assert f'href="{URL}"' in html(entra.get(reverse("agenda:dia")))  # su tarjeta
     # Y desde las clases se vuelve a la tarea.
     assert f'href="{tarea}"' in html(entra.get(URL))
+
+
+def test_las_demas_tareas_siguen_en_su_pantalla_al_empezar(client, datos, monkeypatch):
+    lucia = est("A01")
+    client.force_login(lucia.usuario)
+    regar = lucia.asignaciones.get(tarea__nombre="Regar las plantas")
+    monkeypatch.setattr(
+        agenda, "ahora", lambda: timezone.make_aware(datetime.combine(HOY, time(12, 5)))
+    )
+    respuesta = client.post(reverse("agenda:empezar", args=[regar.pk]))
+    assert respuesta["Location"] == reverse("agenda:detalle", args=[regar.pk])
 
 
 # --- PA2: marco si cada compañero come o no come ----------------------------------------

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}Eliminar la clase {{ clase.nombre }} · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">{% endblock %}
+
+{# Reunión del 10/12 · ¿Eliminar la clase? Como «Eliminar cuenta» (B24): «Cancelar» a la      #}
+{# izquierda y con el foco, «Eliminar» a la derecha. Solo una clase sin estudiantes.          #}
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% include "_volver.html" with url=volver texto="Editar clase" etiqueta="Volver a Editar clase sin eliminar" only %}{% endblock %}
+{% block h1 %}Eliminar clase{% endblock %}
+
+{% block contenido %}
+<section class="baja" aria-labelledby="baja-titulo" aria-describedby="baja-texto">
+  <h2 id="baja-titulo">¿Eliminar la clase {{ clase.nombre }} ({{ clase.curso_escolar }})?</h2>
+  <ul class="baja__lista" id="baja-texto">
+    {% if se_puede %}
+    <li>No tiene estudiantes.</li>
+    <li>{% if casillas %}Se borra también su horario escolar ({{ casillas }} casilla{{ casillas|pluralize }}).{% else %}No tiene horario escolar.{% endif %}</li>
+    <li>No se puede deshacer.</li>
+    {% else %}
+    <li>No se puede eliminar: tiene estudiantes (también desactivados). Pásalos antes a otra clase.</li>
+    {% endif %}
+  </ul>
+  <div class="baja__botones">
+    <a class="boton boton--aux" href="{{ volver }}" autofocus>{% if se_puede %}Cancelar{% else %}Volver{% endif %}</a>
+    {% if se_puede %}
+    <form method="post">
+      {% csrf_token %}
+      <button class="boton boton--peligro" type="submit">Eliminar<span class="visualmente-oculto"> la clase {{ clase.nombre }}</span></button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

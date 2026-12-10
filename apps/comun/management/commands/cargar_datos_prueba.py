@@ -6,6 +6,8 @@ Uso:
     python manage.py cargar_datos_prueba --tarea-ahora # tarea para Lucía dentro de 1 minuto
                                                        # y para Hugo dentro de 6 (aviso previo);
                                                        # y hoy, tareas hechas con su emoción
+    python manage.py cargar_datos_prueba --visita      # 5 aulas de visita y una visita guiada
+                                                       # de hoy que guía Hugo (HU-05-08)
 
 Todos los datos son inventados. Las imágenes son marcadores de posición
 generados al vuelo (cuadros de color con texto), no pictogramas reales.
@@ -23,7 +25,9 @@ from django.utils import timezone
 from PIL import Image, ImageDraw
 
 from apps.agenda.models import Ejecucion, EjecucionPaso, EstadoEjecucion, EstadoPaso
-from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada
+from apps.centro import visitas
+from apps.centro.models import AsistenciaComedor, AulaVisita, ClaseComedorTerminada, VisitaGuiada
+from apps.centro.servicios import ErrorDeCentro
 from apps.comun import pictos_interfaz
 from apps.comun.fuentes import fuente_titulos
 from apps.horario.catalogo import crear_actividades
@@ -103,6 +107,14 @@ class Command(BaseCommand):
                 "otra dentro de 6 minutos (para ver el aviso de 5 minutos antes)."
             ),
         )
+        parser.add_argument(
+            "--visita",
+            action="store_true",
+            help=(
+                "Crea 5 aulas de visita con lo que se hace en cada una y una visita guiada "
+                "de hoy, de una hora, que guía Hugo (reunión del 10/12)."
+            ),
+        )
 
     def handle(self, *args, **opciones):
         if opciones["reiniciar"]:
@@ -116,6 +128,8 @@ class Command(BaseCommand):
             if opciones["tarea_ahora"]:
                 self.tarea_ahora()
                 self.emociones_de_hoy()
+            if opciones["visita"]:
+                self.visita_de_hoy()
             return
 
         with transaction.atomic():
@@ -124,12 +138,18 @@ class Command(BaseCommand):
         if opciones["tarea_ahora"]:
             self.tarea_ahora()
             self.emociones_de_hoy()
+        if opciones["visita"]:
+            self.visita_de_hoy()
         self.resumen()
 
     # ------------------------------------------------------------------ borrar
     def borrar_todo(self):
         with transaction.atomic():
             Ejecucion.objects.all().delete()
+            # Las visitas y sus aulas también: antes se quedaban, y un aula de prueba escrita
+            # a mano («Aula 1»: «Aaa») seguía saliendo tras reiniciar (reunión del 10/12).
+            VisitaGuiada.objects.all().delete()
+            AulaVisita.objects.all().delete()
             ActividadDelDia.objects.all().delete()
             Asignacion.objects.all().delete()
             Paso.objects.all().delete()
@@ -554,6 +574,59 @@ class Command(BaseCommand):
             )
         )
         self.tarea_pronto()
+
+    # Las aulas que se enseñan en las visitas, en el orden del recorrido (HU-05-08).
+    AULAS_VISITA = [
+        ("Biblioteca", "Aquí leemos cuentos, buscamos libros y escuchamos historias."),
+        ("Huerto", "Plantamos tomates, lechugas y flores, y las regamos cada día."),
+        ("Taller de cocina", "Preparamos recetas sencillas: bocadillos, macedonia y galletas."),
+        ("Sala de informática", "Usamos los ordenadores y las tabletas para aprender y jugar."),
+        ("Gimnasio", "Hacemos psicomotricidad y jugamos con pelotas, aros y colchonetas."),
+    ]
+
+    def visita_de_hoy(self):
+        """Reunión del 10/12: para probar «Visita guiada» → «Ver las aulas». Crea las aulas que
+        falten y una visita de una hora que guía Hugo, desde la hora en punto siguiente."""
+        aulas = [
+            AulaVisita.objects.filter(nombre=nombre).first() or visitas.crear_aula(nombre, texto)
+            for nombre, texto in self.AULAS_VISITA
+        ]
+        hugo = Estudiante.objects.get(codigo_estudiante="A04")
+        ahora = timezone.localtime()
+        if ahora.isoweekday() > 5:
+            self.stdout.write(
+                self.style.WARNING("Hoy no es lectivo: hay 5 aulas, pero no se crea la visita.")
+            )
+            return
+        # Desde ahora (o las 8:00) y, si choca con otra tarea de Hugo, desde cada hora en punto.
+        primera = max(ahora.replace(second=0, microsecond=0), ahora.replace(hour=8, minute=0))
+        candidatas = [primera] + [
+            ahora.replace(hour=h, minute=0, second=0, microsecond=0)
+            for h in range(primera.hour + 1, 20)
+        ]
+        for inicio in candidatas:
+            fin = inicio + timedelta(hours=1)
+            if fin.date() != inicio.date():
+                break
+            datos = visitas.Datos(
+                fecha=inicio.date(),
+                hora_inicio=inicio.time(),
+                hora_fin=fin.time(),
+                aulas=aulas,
+                embajadores=[hugo],
+            )
+            try:
+                visitas.crear_visita(datos, por=Usuario.objects.get(username="admin"))
+            except ErrorDeCentro:
+                continue  # choca con otra tarea de Hugo: la hora siguiente
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f"Visita guiada hoy de {datos.hora_inicio:%H:%M} a {datos.hora_fin:%H:%M}, "
+                    "con Hugo de embajador y 5 aulas."
+                )
+            )
+            return
+        self.stdout.write(self.style.WARNING("Hoy ya no hay hueco: hay 5 aulas, sin visita."))
 
     def tarea_pronto(self):
         """Decisión 0009: a Hugo, una tarea dentro de 6 minutos. Al minuto de entrar le sale

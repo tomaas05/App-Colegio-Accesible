@@ -10,6 +10,8 @@ urlpatterns = [
     path("catalogo/", views.catalogo_tareas, name="catalogo"),
     path("asignar/", views.asignar_tarea, name="asignar_tarea"),
     path("asignar/<int:tarea_id>/", views.asignar_tarea, name="asignar_tarea_con_id"),
+    # Reunión del 10/12: lo que ya tienen esos días, mientras se asigna (HTMX).
+    path("asignar/ya-tiene/", views.asignar_ya_tiene, name="asignar_ya_tiene"),
     path("<int:tarea_id>/plan-b/", views.plan_b, name="plan_b"),
     path("planificadas/", views.tareas_planificadas, name="tareas_planificadas"),
     path(

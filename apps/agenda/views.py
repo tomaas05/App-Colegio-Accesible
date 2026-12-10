@@ -16,6 +16,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from apps.centro import visitas
+from apps.centro.models import ComedorDelDia
 from apps.comun.models import Notificacion, TipoAviso, avisar, pendientes
 from apps.perfil.models import Paleta, TipoAvisoTiempo
 from apps.perfil.templatetags.temporizador import SONIDO_AVISO_WAV
@@ -301,6 +302,11 @@ def empezar(request, pk):
         raise Http404 from None
     except servicios.ErrorDeAgenda as error:
         messages.error(request, str(error))
+        return redirect("agenda:detalle", pk=pk)
+    # Reunión del 10/12 (HU-05-04): al empezar la tarea «Comedor», directamente a anotar
+    # quién come. Desde allí, «Volver a la tarea» lleva a «Terminar» y «No puedo hacerla».
+    if ComedorDelDia.objects.filter(asignacion_id=pk).exists():
+        return redirect("centro:comedor_hoy")
     return redirect("agenda:detalle", pk=pk)
 
 

@@ -35,6 +35,8 @@
             <ol>
               {% for paso in pasos %}<li>{{ paso.descripcion|default:paso.descripcion_imagen }}</li>{% endfor %}
             </ol>
+            {# Reunión del 10/12: una salida clara de los pasos (base.js; sin JS, el resumen). #}
+            <button type="button" class="boton boton--aux boton--mediano consulta__volver" data-cerrar-plegable hidden><span aria-hidden="true">‹</span> Volver a la tarea<span class="visualmente-oculto"> {{ t.tarea.nombre }}</span></button>
           </details>
           {% endif %}
           {% endwith %}

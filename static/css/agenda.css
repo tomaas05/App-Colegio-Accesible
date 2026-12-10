@@ -321,6 +321,51 @@ a.tarjeta:hover {
 .ficha__hora {
   color: var(--gris);
 }
+/* Reunión del 10/12 · La tarea ya empezada (sin pasos) en el móvil: solo lo esencial, en una
+   pantalla. La imagen y el tiempo, más pequeños y en una fila; la descripción ya la vio antes
+   de empezar: se sigue leyendo y «Escuchar» la dice, pero no se ve. Así caben el tiempo,
+   «Terminar» y «No puedo hacerla» sin pasar de página. */
+@media (max-width: 47.99rem) {
+  .ejec--en-curso .ficha__imagen {
+    width: min(3.5rem, 9dvh);
+    height: min(3.5rem, 9dvh);
+  }
+  .ejec--en-curso .desc {
+    padding: 0.25rem 0.5rem;
+    border-width: 0;
+  }
+  .ejec--en-curso .desc p {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .ejec--en-curso .tiempo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--separacion);
+    padding-block: 0.4rem;
+  }
+  .ejec--en-curso .tiempo > .tiempo__aviso,
+  .ejec--en-curso .tiempo > .tiempo__agotado {
+    flex: 1 1 100%;
+  }
+  .ejec--en-curso .tiempo__cuerpo {
+    flex: 1 1 auto;
+  }
+  .ejec--en-curso .tiempo__cuerpo {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--separacion);
+  }
+  .ejec--en-curso .tiempo .lineal {
+    flex: 1 1 8rem;
+  }
+}
 .desc {
   display: flex;
   flex-wrap: wrap;
@@ -1665,6 +1710,19 @@ dialog.confirmar::backdrop {
  * el equipo en la revisión de la PR #55). */
 .pie-agenda__ocio {
   margin-inline-start: auto;
+}
+@media (min-width: 48rem) {
+  .pie--agenda .pie-agenda__ocio {
+    flex: 0 1 28rem;
+    justify-content: center;
+  }
+}
+@media (max-width: 47.99rem) {
+  .pie--agenda .pie-agenda__ocio {
+    min-height: var(--toque);
+    padding: 0.2rem 1rem 0.2rem 0.4rem;
+    font-size: var(--letra-s);
+  }
 }
 @media (max-width: 47.99rem) {
   html[data-letra-grande] .pie--agenda:has(.siguiente) .pie-agenda__ocio {

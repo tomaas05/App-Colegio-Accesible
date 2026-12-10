@@ -313,8 +313,13 @@ def test_la_lista_de_usuarios_dice_los_vinculos_de_cada_adulto(admin):
 
 
 def test_la_lista_de_usuarios_enlaza_a_los_vinculos(admin):
+    """Reunión del 10/12: «Cambiar» abre «Editar cuenta» por el paso «Su tutor», que
+    guarda con la misma lógica que esta pantalla."""
     contenido = admin.get(reverse("usuarios:lista") + "?clase=").content.decode()
-    assert f'href="{url("A01")}"' in contenido
+    lucia = estudiante("A01")
+    assert (
+        f'href="{reverse("usuarios:editar", args=[lucia.usuario_id])}?parte=vinculos"' in contenido
+    )
     assert "los vínculos de Lucía Fernández" in contenido
 
 

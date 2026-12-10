@@ -32,6 +32,18 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  // Reunión del 10/12: «Volver a la tarea» dentro de unos pasos abiertos (_consulta_tareas):
+  // cierra el plegable y devuelve el foco a «Ver sus N pasos». Sin JavaScript no se ve.
+  document.querySelectorAll("[data-cerrar-plegable]").forEach(function (b) {
+    var plegable = b.closest("details");
+    if (!plegable) return;
+    b.hidden = false;
+    b.addEventListener("click", function () {
+      plegable.open = false;
+      plegable.querySelector("summary").focus();
+    });
+  });
+
   var boton = document.querySelector("[data-menu]");
   var panel = boton && document.getElementById(boton.getAttribute("aria-controls"));
   if (!boton || !panel) return;
