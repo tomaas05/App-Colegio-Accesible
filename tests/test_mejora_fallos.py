@@ -33,12 +33,13 @@ def test_el_context_processor_no_cierra_la_sesion(client, datos, rf):
 
 
 @pytest.mark.parametrize("ruta", ["/", "/estudiante/", "/entrar/"])
-def test_el_estudiante_que_vuelve_a_la_entrada_sale_de_su_sesion(client, datos, ruta):
-    """Lo mismo que antes, pero en un middleware: el siguiente estudiante empieza limpio."""
+def test_el_estudiante_que_vuelve_a_la_entrada_va_a_su_semana_sin_salir(client, datos, ruta):
+    """Reunión del 10/12: al estudiante solo le cierra la sesión «Salir». Abrir la portada (el
+    acceso directo del iPad lleva a ella) le devuelve a su semana con la sesión abierta."""
     entrar(client, "est-a01")
-    html = client.get(ruta).content.decode()
-    assert client.session.get("_auth_user_id") is None
-    assert ">Salir</button>" not in html  # la página ya se pinta sin sesión
+    respuesta = client.get(ruta)
+    assert respuesta.status_code == 302 and respuesta["Location"] == reverse("horario:inicio")
+    assert client.session.get("_auth_user_id") is not None
 
 
 def test_un_adulto_no_sale_al_abrir_la_portada(client, datos):

@@ -5,7 +5,7 @@ se puede asignar salen de `estudiantes_de(request.user)`, la única regla de vis
 Pictogramas: el servidor los trae de ARASAAC y guarda una copia (decisión 0004).
 """
 
-from datetime import date, timedelta
+from datetime import date, time, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -248,6 +248,64 @@ def asignar_tarea(request, tarea_id=None):
         form = AsignacionForm(initial=inicial, usuario=request.user)
 
     return render(request, "tareas/asignar_tarea.html", {"form": form, "tarea": tarea_inicial})
+
+
+def _fecha_o_none(texto):
+    try:
+        return date.fromisoformat(texto or "")
+    except ValueError:
+        return None
+
+
+def _hora_o_none(texto):
+    try:
+        return time.fromisoformat(texto or "")
+    except ValueError:
+        return None
+
+
+@gestiona_tareas
+@require_GET
+def asignar_ya_tiene(request):
+    """Reunión del 10/12 · Lo que ya tienen los estudiantes elegidos los días elegidos, con
+    aviso si se solapa con la hora. Lo pide HTMX desde «Asignar» al cambiar algo (sin
+    JavaScript no sale, y al guardar se comprueba igual). Solo los estudiantes de quien
+    asigna (estudiantes_de)."""
+    ids = [int(i) for i in request.GET.getlist("estudiantes") if i.isdecimal()]
+    dias = sorted(
+        {int(d) for d in request.GET.getlist("dias_semana") if d.isdecimal() and 1 <= int(d) <= 7}
+    )
+    inicio = _hora_o_none(request.GET.get("hora_inicio"))
+    fin = _hora_o_none(request.GET.get("hora_fin"))
+    if inicio and fin and fin <= inicio:
+        inicio = fin = None
+    desde = _fecha_o_none(request.GET.get("vigencia_desde"))
+    hasta = _fecha_o_none(request.GET.get("vigencia_hasta"))
+    # Con las fechas al revés o ya pasadas no se puede decir que esa hora esté libre.
+    if hasta and hasta < max(desde or hasta, timezone.localdate()):
+        inicio = fin = None
+    estudiantes = (
+        estudiantes_de(request.user)
+        .filter(pk__in=ids)
+        .order_by("usuario__first_name", "usuario__last_name")
+    )
+    filas = [
+        (
+            estudiante,
+            planificacion.ya_tiene(estudiante, dias, desde, hasta, inicio, fin),
+        )
+        for estudiante in estudiantes
+    ]
+    return render(
+        request,
+        "tareas/_ya_tiene.html",
+        {
+            "filas": filas,
+            "dias": dias,
+            "hay_hora": bool(inicio and fin),
+            "solapes": sum(1 for _, lista in filas for y in lista if y.se_solapa),
+        },
+    )
 
 
 # --- Tareas planificadas (B44): HU-03-04 modificar y HU-03-05 cancelar ---
@@ -1068,7 +1126,11 @@ def editar_tarea_ocio(request, asignacion_id):
         tarea__ambito=Ambito.OCIO,
     )
     if request.method == "POST":
-        form = TareaOcioForm(request.POST, tiene_imagen=bool(asignacion.tarea.imagen))
+        form = TareaOcioForm(
+            request.POST,
+            tiene_imagen=bool(asignacion.tarea.imagen),
+            initial={"fecha": asignacion.vigencia_desde},
+        )
         if form.is_valid():
             datos = form.cleaned_data
             fecha = datos["fecha"]

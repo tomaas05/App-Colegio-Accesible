@@ -1,9 +1,11 @@
 """Lo que se comprueba en cada petición antes de llegar a la pantalla (Manu).
 
 1. Pantallas de entrada (portada, avatares, contraseña del estudiante y entrada de
-   adultos): son para quien todavía no ha entrado. Un estudiante con sesión que vuelve
-   a ellas sale de su sesión; un adulto con sesión va a su panel (como ya hacía
-   «Entrar»), en vez de ver la portada con su barra y su panel lateral encima.
+   adultos): son para quien todavía no ha entrado. Quien ya tiene sesión va a su pantalla:
+   el estudiante a su semana y el adulto a su panel (como ya hacía «Entrar»). Para que
+   entre otro, antes «Salir» (reunión del 10/12: al estudiante no se le cierra la sesión
+   sola; antes la cerraba abrir la portada, y el acceso directo del iPad lleva a ella).
+   Además, la sesión del estudiante se renueva cada día que la usa (sesion.py).
 
 Antes lo hacía el context processor del perfil al pintar la plantilla; un context
 processor no debe tener efectos secundarios (se ejecuta en cada plantilla, también en
@@ -13,9 +15,10 @@ las de error). Aquí ocurre una vez, antes de la vista, y solo con GET.
 """
 
 from django.conf import settings
-from django.contrib.auth import logout
 from django.shortcuts import redirect
 from django.urls import reverse
+
+from .sesion import renovar_si_hace_falta
 
 # La portada «¿Quién eres?», elegir clase y avatar, y la entrada de adultos.
 RUTAS_ENTRADA = ("/estudiante/", "/entrar/")
@@ -25,11 +28,10 @@ def es_ruta_de_entrada(ruta):
     return ruta == "/" or ruta.startswith(RUTAS_ENTRADA)
 
 
-class EstudianteSaleAlVolverALaEntrada:
-    """Pantallas de entrada con alguien ya dentro.
+class PantallasDeEntradaConSesion:
+    """Pantallas de entrada con alguien ya dentro: cada uno va a su pantalla.
 
-    Estudiante: sale de su sesión, para que el siguiente empiece sin ella (tabletas
-    compartidas). Adulto: va a su panel; para entrar como otra persona, antes «Salir».
+    También renueva la sesión del estudiante el primer día que la usa (sesion.py).
     """
 
     def __init__(self, get_response):
@@ -37,15 +39,11 @@ class EstudianteSaleAlVolverALaEntrada:
 
     def __call__(self, request):
         usuario = getattr(request, "user", None)
-        if (
-            request.method == "GET"
-            and es_ruta_de_entrada(request.path)
-            and getattr(usuario, "is_authenticated", False)
-        ):
+        if getattr(usuario, "is_authenticated", False):
             if usuario.es_estudiante:
-                logout(request)
-            else:
-                return redirect("usuarios:panel")
+                renovar_si_hace_falta(request)
+            if request.method == "GET" and es_ruta_de_entrada(request.path):
+                return redirect("horario:inicio" if usuario.es_estudiante else "usuarios:panel")
         return self.get_response(request)
 
 

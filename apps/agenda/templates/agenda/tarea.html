@@ -32,7 +32,7 @@
 {# toda la pantalla (modo «pasos»): arriba el tiempo, en medio el paso que toca, grande, y #}
 {# abajo el botón principal. «Qué es» ya lo ha visto antes de empezar (y sigue «Escuchar»). #}
 {% with modo_pasos=t.en_curso %}
-<div class="ejec{% if modo_pasos and t.pasos %} ejec--pasos{% endif %}" id="partes" data-paginar data-pag-variable data-estado="Parte {n} de {total}">
+<div class="ejec{% if modo_pasos and t.pasos %} ejec--pasos{% elif t.en_curso %} ejec--en-curso{% endif %}" id="partes" data-paginar data-pag-variable data-estado="Parte {n} de {total}">
   {% if not modo_pasos or not t.pasos %}
   <div class="col col--que" data-titulo="Qué es">
     <div class="ficha">

@@ -85,7 +85,7 @@
 
     {# Paso 2: las opciones de una categoría. Cada una, la misma plantilla. #}
     {% include "perfil/_grupo.html" with clave="tema" titulo="Tema" campo=form.tema %}
-    {% include "perfil/_grupo.html" with clave="paleta" titulo="Paleta de colores" campo=form.paleta %}
+    {% include "perfil/_grupo.html" with clave="paleta" titulo="Su color favorito" campo=form.paleta ayuda="Su pantalla se pinta con ese color, siempre con un contraste que se lee bien." %}
     {% include "perfil/_grupo.html" with clave="tipo_letra" titulo="Tipo de letra" campo=form.tipo_letra %}
     {% include "perfil/_grupo.html" with clave="tamano_letra" titulo="Tamaño de letra" campo=form.tamano_letra %}
     {% include "perfil/_grupo.html" with clave="tamano_botones" titulo="Tamaño de los botones" campo=form.tamano_botones %}

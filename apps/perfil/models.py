@@ -17,8 +17,19 @@ class Tema(models.TextChoices):
 
 
 class Paleta(models.TextChoices):
+    """Los colores de la app (HU-04-01). Reunión del 10/12: el alumno elige su color favorito.
+    «estandar» es el verde azulado de siempre; los demás colores salen de apps/perfil/colores.py
+    (con el contraste ajustado a WCAG AA). «Suave» y «Alto contraste» siguen como alternativa."""
+
+    ESTANDAR = "estandar", "Verde azulado"
+    AZUL = "azul", "Azul"
+    MORADO = "morado", "Morado"
+    ROSA = "rosa", "Rosa"
+    ROJO = "rojo", "Rojo"
+    NARANJA = "naranja", "Naranja"
+    MARRON = "marron", "Marrón"
+    GRIS = "gris", "Gris"
     SUAVE = "suave", "Suave"
-    ESTANDAR = "estandar", "Estándar"
     ALTO_CONTRASTE = "alto_contraste", "Alto contraste"
 
 

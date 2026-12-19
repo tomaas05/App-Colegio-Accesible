@@ -195,6 +195,138 @@
   --error-fondo: #260d00;
   --focus: #99ccff;
 }
+
+/* COLORES:INICIO · lo escribe «python manage.py generar_colores» desde
+   apps/perfil/colores.py (reunión del 10/12). No lo cambies a mano: cambia allí el tono
+   y vuelve a generarlo. Cada color tiene su tema claro y su tema oscuro. */
+/* Azul */
+[data-paleta="azul"]:not([data-tema="oscuro"]) {
+  --petroleo: #134986;
+  --verde-oscuro: #1961b3;
+  --verde: #2079df;
+  --menta: #e7eff8;
+  --menta-hover: #d9e5f2;
+  --gris: #5a6572;
+}
+[data-tema="oscuro"][data-paleta="azul"] {
+  --petroleo: #bed5ef;
+  --verde-oscuro: #88b0dd;
+  --verde: #4781c2;
+  --menta: #1d2835;
+  --menta-hover: #253446;
+  --gris: #b9c1cb;
+  --blanco: #0f161f;
+}
+/* Morado */
+[data-paleta="morado"]:not([data-tema="oscuro"]) {
+  --petroleo: #4c2a6f;
+  --verde-oscuro: #663894;
+  --verde: #7f46b9;
+  --menta: #f0e9f7;
+  --menta-hover: #e6daf1;
+  --gris: #695c75;
+}
+[data-tema="oscuro"][data-paleta="morado"] {
+  --petroleo: #d6c4e9;
+  --verde-oscuro: #b290d5;
+  --verde: #854ebc;
+  --menta: #291d35;
+  --menta-hover: #362546;
+  --gris: #c2b9cb;
+  --blanco: #170f1f;
+}
+/* Rosa */
+[data-paleta="rosa"]:not([data-tema="oscuro"]) {
+  --petroleo: #7a1f4d;
+  --verde-oscuro: #a32966;
+  --verde: #cc3380;
+  --menta: #f8e7f0;
+  --menta-hover: #f2d9e6;
+  --gris: #755c69;
+}
+[data-tema="oscuro"][data-paleta="rosa"] {
+  --petroleo: #efbed6;
+  --verde-oscuro: #dd88b2;
+  --verde: #c24785;
+  --menta: #351d29;
+  --menta-hover: #462536;
+  --gris: #cbb9c2;
+  --blanco: #1f0f17;
+}
+/* Rojo */
+[data-paleta="rojo"]:not([data-tema="oscuro"]) {
+  --petroleo: #7e1b23;
+  --verde-oscuro: #a8242f;
+  --verde: #d22d3a;
+  --menta: #f8e7e9;
+  --menta-hover: #f2d9db;
+  --gris: #755c5e;
+}
+[data-tema="oscuro"][data-paleta="rojo"] {
+  --petroleo: #efbec2;
+  --verde-oscuro: #dd888f;
+  --verde: #c24752;
+  --menta: #351d1f;
+  --menta-hover: #462528;
+  --gris: #cbb9ba;
+  --blanco: #1f0f10;
+}
+/* Naranja */
+[data-paleta="naranja"]:not([data-tema="oscuro"]) {
+  --petroleo: #76370a;
+  --verde-oscuro: #a54d0d;
+  --verde: #ec6d13;
+  --menta: #f8eee7;
+  --menta-hover: #f2e3d9;
+  --gris: #72645a;
+}
+[data-tema="oscuro"][data-paleta="naranja"] {
+  --petroleo: #efd2be;
+  --verde-oscuro: #ddab88;
+  --verde: #c27a47;
+  --menta: #35271d;
+  --menta-hover: #463325;
+  --gris: #cbc0b9;
+  --blanco: #1f160f;
+}
+/* Marrón */
+[data-paleta="marron"]:not([data-tema="oscuro"]) {
+  --petroleo: #64432b;
+  --verde-oscuro: #8b5d3c;
+  --verde: #b2774d;
+  --menta: #f6efea;
+  --menta-hover: #f0e4db;
+  --gris: #72645a;
+}
+[data-tema="oscuro"][data-paleta="marron"] {
+  --petroleo: #e7d3c6;
+  --verde-oscuro: #d1ad94;
+  --verde: #b67c54;
+  --menta: #35271d;
+  --menta-hover: #463325;
+  --gris: #cbc0b9;
+  --blanco: #1f160f;
+}
+/* Gris */
+[data-paleta="gris"]:not([data-tema="oscuro"]) {
+  --petroleo: #434c51;
+  --verde-oscuro: #5c6970;
+  --verde: #73848c;
+  --menta: #eef0f1;
+  --menta-hover: #e3e6e8;
+  --gris: #5c6970;
+}
+[data-tema="oscuro"][data-paleta="gris"] {
+  --petroleo: #d2d8da;
+  --verde-oscuro: #abb5ba;
+  --verde: #788991;
+  --menta: #252a2d;
+  --menta-hover: #30373b;
+  --gris: #bcc4c8;
+  --blanco: #151819;
+}
+/* COLORES:FIN */
+
 /* Tipo de letra (RF4.1.2) */
 [data-fuente="nunito"] {
   --fuente-texto: "Nunito", Arial, sans-serif;

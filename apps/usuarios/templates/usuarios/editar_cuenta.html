@@ -14,7 +14,7 @@
 {% block sub %}<span class="barra__sub">{{ cuenta.get_full_name }} · {{ cuenta.get_rol_display }}{% if cuenta.es_estudiante %} · Código {{ cuenta.estudiante.codigo_estudiante }}{% endif %}</span>{% endblock %}
 
 {% block contenido %}
-<form class="formulario encaja" method="post" enctype="multipart/form-data" novalidate data-editar-acceso>
+<form class="formulario encaja" id="form-editar" method="post" enctype="multipart/form-data" novalidate data-editar-acceso{% if cuenta.es_estudiante %} data-vinculos data-estudiante="{{ cuenta.get_full_name }}" data-tutor-actual="{{ cuenta.estudiante.tutor.get_full_name }}" data-tutor-actual-id="{{ cuenta.estudiante.tutor_id|default:'' }}"{% endif %}>
   {% csrf_token %}
   <div class="encaja">
     <div class="partes" id="bloques" data-paginar data-pag-variable data-foco="titulo" data-estado="Paso {n} de {total}">
@@ -35,6 +35,29 @@
           <img src="{{ cuenta.estudiante.avatar.url }}" alt="" width="64" height="64">
           <span>Su avatar ahora</span>
         </div>
+      </fieldset>
+      {# Reunión del 10/12: su tutor y su familiar, aquí también. Los mismos desplegables y la #}
+      {# misma forma de guardar que en «Vínculos» (forms.campo_tutor, vinculos.guardar_vinculos); #}
+      {# «Cambiar» en la lista de Usuarios abre por aquí (?parte=vinculos).                      #}
+      <fieldset class="parte parte--caja" id="vinculos"{% if confirmar_tutor or parte == "vinculos" and not form.errors %} data-pag-inicio{% endif %}>
+        <legend>Su tutor</legend>
+        {% if confirmar_tutor %}
+        {# HU-01-05 sin JavaScript: la misma pregunta que la ventana y una casilla para confirmarla. #}
+        <div class="baja" role="alert">
+          {% include "usuarios/_cambiar_tutor.html" with estudiante=cuenta.estudiante nuevo=confirmar_tutor.nuevo pasan=pasan id="pregunta-tutor" only %}
+          <div class="campo campo--casilla"><input type="checkbox" id="confirmado" name="confirmado" value="1"><label for="confirmado">Sí, cambiar el tutor</label></div>
+        </div>
+        {% endif %}
+        {% include "_filtrar.html" with para=form.tutor.id_for_label etiqueta="Buscar tutor" ayuda="Nombre o apellidos" only %}
+        <div class="campo">{{ form.tutor.as_field_group }}</div>
+        {# RF1.2.4: al cambiar de tutor se avisa antes de guardar (lo escribe usuarios.js). #}
+        <p class="aviso-pendiente" role="status" data-aviso-tutor hidden></p>
+      </fieldset>
+      {# El familiar en su paso: los dos juntos no cabían en el móvil (decisión 0005). #}
+      <fieldset class="parte parte--caja">
+        <legend>Su familiar</legend>
+        {% include "_filtrar.html" with para=form.familiar.id_for_label etiqueta="Buscar familiar" ayuda="Nombre o apellidos" only %}
+        <div class="campo">{{ form.familiar.as_field_group }}</div>
       </fieldset>
       <fieldset class="parte parte--caja">
         <legend>{{ form.avatar_galeria.label }}</legend>
@@ -138,6 +161,17 @@
       {% csrf_token %}
       <button class="boton boton--peligro" type="submit">Eliminar<span class="visualmente-oculto"> la cuenta de {{ cuenta.get_full_name }}</span></button>
     </form>
+  </div>
+</dialog>
+{% endif %}
+
+{% if cuenta.es_estudiante and cuenta.estudiante.tutor %}
+{# HU-01-05: la misma ventana que en «Vínculos» (usuarios.js). «Cancelar» tiene el foco.   #}
+<dialog class="baja baja--ventana" id="confirmar-tutor" aria-labelledby="confirmar-tutor-titulo" aria-describedby="confirmar-tutor-texto">
+  {% include "usuarios/_cambiar_tutor.html" with estudiante=cuenta.estudiante pasan=pasan id="confirmar-tutor" ventana=True only %}
+  <div class="baja__botones">
+    <form method="dialog"><button class="boton boton--aux" type="submit" autofocus>Cancelar</button></form>
+    <button class="boton boton--principal" type="submit" form="form-editar" name="confirmado" value="1">Sí, cambiar</button>
   </div>
 </dialog>
 {% endif %}

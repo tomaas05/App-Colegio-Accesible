@@ -196,6 +196,55 @@ def choque_en_fecha(estudiante, fecha, hora_inicio, hora_fin, *, excluir=None):
     return None
 
 
+def _otras_series(estudiante, desde, hasta, excluir=None):
+    """[(asignación, su último día)] de las series del estudiante que tienen algún día entre
+    `desde` y `hasta`. Una serie cancelada solo cuenta hasta el día antes de cancelarse."""
+    otras = estudiante.asignaciones.select_related("tarea").filter(
+        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
+        vigencia_desde__lte=hasta,
+        estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
+    )
+    if excluir is not None:
+        otras = otras.exclude(pk=excluir.pk)
+    for otra in otras:
+        fin_otra = otra.vigencia_hasta or date.max
+        if otra.cancelada:
+            fin_otra = min(fin_otra, otra.cancelada_el - timedelta(days=1))
+        if max(desde, otra.vigencia_desde) <= min(hasta, fin_otra):
+            yield otra, fin_otra
+
+
+@dataclass(frozen=True)
+class YaTiene:
+    """Una tarea que el estudiante ya tiene esos días (reunión del 10/12, asignar)."""
+
+    asignacion: Asignacion
+    dias: list  # los días elegidos en los que la tiene
+    se_solapa: bool  # con las horas elegidas
+
+
+def ya_tiene(estudiante, dias, desde=None, hasta=None, hora_inicio=None, hora_fin=None, hoy=None):
+    """Reunión del 10/12 · Lo que el estudiante ya tiene los días elegidos (entre `desde` y
+    `hasta`), por hora, y si se solapa con las horas elegidas. Para enseñarlo al asignar
+    antes de elegir la hora. Usa la misma regla que al guardar (`choque_en_serie`): cuentan
+    los días sueltos que una tarea tiene cambiados o cancelados."""
+    hoy = hoy or timezone.localdate()
+    desde = max(desde or hoy, hoy)
+    hasta = hasta or date.max
+    dias = set(dias)
+    if desde > hasta or not dias:
+        return []
+    lista = []
+    for otra, fin_otra in _otras_series(estudiante, desde, hasta):
+        comunes = sorted(dias & set(otra.dias_semana))
+        if comunes:
+            choque = None
+            if hora_inicio and hora_fin:
+                choque = _choque_con(otra, dias, hora_inicio, hora_fin, desde, min(hasta, fin_otra))
+            lista.append(YaTiene(otra, comunes, choque is not None))
+    return sorted(lista, key=lambda y: (y.asignacion.hora_inicio, y.asignacion.hora_fin))
+
+
 def choque_en_serie(
     estudiante, dias, hora_inicio, hora_fin, desde, hasta=None, *, excluir=None, hoy=None
 ):
@@ -210,40 +259,34 @@ def choque_en_serie(
     if desde > hasta_:
         return None
     dias = set(dias)
-    otras = estudiante.asignaciones.select_related("tarea").filter(
-        Q(vigencia_hasta__isnull=True) | Q(vigencia_hasta__gte=desde),
-        vigencia_desde__lte=hasta_,
-        estado_aprobacion__in=ESTADOS_VISIBLES_AGENDA,
+    for otra, fin_otra in _otras_series(estudiante, desde, hasta_, excluir):
+        choque = _choque_con(otra, dias, hora_inicio, hora_fin, desde, min(hasta_, fin_otra))
+        if choque:
+            return choque
+    return None
+
+
+def _choque_con(otra, dias, hora_inicio, hora_fin, desde, hasta):
+    """El choque de ese horario con una serie concreta entre dos fechas, o None."""
+    comunes = dias & set(otra.dias_semana)
+    if comunes and _se_cruzan(hora_inicio, hora_fin, otra.hora_inicio, otra.hora_fin):
+        # Puede que justo esos días la otra tenga otras horas o esté cancelada; para no
+        # rechazar de más, se mira día a día solo si la otra tiene excepciones.
+        if not otra.excepciones.exists():
+            return Choque(otra, otra.hora_inicio, otra.hora_fin)
+        for fecha in _fechas(desde, hasta, comunes):
+            o = ocurrencia(otra, fecha, otra.excepciones.filter(fecha=fecha).first())
+            if not o.cancelada and _se_cruzan(hora_inicio, hora_fin, o.hora_inicio, o.hora_fin):
+                return Choque(otra, o.hora_inicio, o.hora_fin, fecha if o.cambiada else None)
+    # Días sueltos de la otra con otras horas que sí se cruzan.
+    cambiadas = otra.excepciones.filter(
+        tipo=TipoExcepcion.MODIFICADA, fecha__gte=desde, fecha__lte=hasta
     )
-    if excluir is not None:
-        otras = otras.exclude(pk=excluir.pk)
-    for otra in otras:
-        # Una serie cancelada solo cuenta hasta el día antes de cancelarse.
-        fin_otra = otra.vigencia_hasta or date.max
-        if otra.cancelada:
-            fin_otra = min(fin_otra, otra.cancelada_el - timedelta(days=1))
-        if max(desde, otra.vigencia_desde) > min(hasta_, fin_otra):
-            continue
-        if dias & set(otra.dias_semana) and _se_cruzan(
-            hora_inicio, hora_fin, otra.hora_inicio, otra.hora_fin
+    for excepcion in cambiadas:
+        if excepcion.fecha.isoweekday() in dias and _se_cruzan(
+            hora_inicio, hora_fin, excepcion.hora_inicio, excepcion.hora_fin
         ):
-            # Puede que justo esos días la otra tenga otras horas o esté cancelada; para no
-            # rechazar de más, se mira día a día solo si la otra tiene excepciones.
-            if not otra.excepciones.exists():
-                return Choque(otra, otra.hora_inicio, otra.hora_fin)
-            for fecha in _fechas(desde, min(hasta_, fin_otra), dias & set(otra.dias_semana)):
-                o = ocurrencia(otra, fecha, otra.excepciones.filter(fecha=fecha).first())
-                if not o.cancelada and _se_cruzan(hora_inicio, hora_fin, o.hora_inicio, o.hora_fin):
-                    return Choque(otra, o.hora_inicio, o.hora_fin, fecha if o.cambiada else None)
-        # Días sueltos de la otra con otras horas que sí se cruzan.
-        cambiadas = otra.excepciones.filter(
-            tipo=TipoExcepcion.MODIFICADA, fecha__gte=desde, fecha__lte=min(hasta_, fin_otra)
-        )
-        for excepcion in cambiadas:
-            if excepcion.fecha.isoweekday() in dias and _se_cruzan(
-                hora_inicio, hora_fin, excepcion.hora_inicio, excepcion.hora_fin
-            ):
-                return Choque(otra, excepcion.hora_inicio, excepcion.hora_fin, excepcion.fecha)
+            return Choque(otra, excepcion.hora_inicio, excepcion.hora_fin, excepcion.fecha)
     return None
 
 

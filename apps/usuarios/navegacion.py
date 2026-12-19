@@ -21,8 +21,8 @@ OPCIONES_POR_ROL = {
         ),
         (
             "Clases",
-            "Crear y editar clases, desde la administración de Django.",
-            "admin:usuarios_clase_changelist",
+            "Crear y editar clases, su tutor y sus estudiantes.",
+            "usuarios:lista_clases",
         ),
         (
             "Horario escolar",
@@ -128,7 +128,7 @@ OPCIONES_POR_ROL = {
 # en templates/_icono.html. Una opción sin icono aquí sale con la flecha.
 ICONOS = {
     "usuarios:lista": "personas",
-    "admin:usuarios_clase_changelist": "escuela",
+    "usuarios:lista_clases": "escuela",
     "horario:cargar": "reloj",
     "usuarios:vinculos": "enlace",
     "centro:comedor": "calendario",

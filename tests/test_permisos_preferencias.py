@@ -307,7 +307,7 @@ def test_pa4_lo_no_marcado_se_mantiene_al_volver_a_entrar(client, lucia):
     # Lucía cambia lo suyo y sale; el tutor, mientras, cambia algo que ella no puede tocar.
     entra_por_sus_imagenes(client)
     assert cambia_en_mi_pantalla(client, "tamano_letra", "tamano_letra", "20").status_code == 302
-    client.get(reverse("inicio"))  # volver a la portada cierra la sesión del estudiante
+    client.post(reverse("usuarios:salir"))  # reunión del 10/12: solo «Salir» cierra su sesión
     assert client.get(reverse("agenda:dia")).status_code == 302
 
     el_tutor_guarda(client, lucia, tipo_temporizador=TipoTemporizador.LINEAL, aviso_1_min=False)

@@ -485,6 +485,7 @@ def sin_aviso(page):
     expect(page.locator(AVISO_ABIERTO)).to_have_count(0)
 
 
+@pytest.mark.aviso_previo
 @pytest.mark.parametrize("alumno", list(ESTUDIANTES), indirect=True)
 @pytest.mark.parametrize("tamano", list(RESOLUCIONES))
 def test_c_el_aviso_se_ve_entero_y_pasa_axe(live_server, page, alumno, tamano, monkeypatch):
@@ -505,6 +506,7 @@ def test_c_el_aviso_se_ve_entero_y_pasa_axe(live_server, page, alumno, tamano, m
     revisar(page, letra=peor(alumno))
 
 
+@pytest.mark.aviso_previo
 @pytest.mark.parametrize("tamano", ["movil-360", "tablet-horizontal"])
 def test_c_con_el_teclado_el_foco_vuelve_y_no_sale_dos_veces(
     live_server, page, alumno, monkeypatch, tamano
@@ -533,6 +535,7 @@ def test_c_con_el_teclado_el_foco_vuelve_y_no_sale_dos_veces(
     sin_aviso(page)
 
 
+@pytest.mark.aviso_previo
 def test_c_dentro_de_otra_tarea_tambien_avisa(live_server, page, alumno, monkeypatch):
     """En tableta: en un móvil de 360×640, en los 5 últimos minutos de una tarea con pasos, el
     aviso del temporizador («¡Quedan 4 minutos!» y la siguiente tarea) ya hacía desplazarse
@@ -552,6 +555,7 @@ def test_c_dentro_de_otra_tarea_tambien_avisa(live_server, page, alumno, monkeyp
     revisar(page)
 
 
+@pytest.mark.aviso_previo
 def test_c_no_avisa_de_la_tarea_que_tiene_abierta(live_server, page, alumno, monkeypatch):
     a_la_hora(monkeypatch, 10, 25)
     manos = alumno.asignaciones.get(tarea__nombre__icontains="manos")

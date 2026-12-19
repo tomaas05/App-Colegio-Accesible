@@ -66,7 +66,8 @@ def test_pa1_el_panel_ensena_las_opciones_de_cada_rol(client, datos):
 
     client.force_login(Usuario.objects.get(username="admin"))
     contenido = client.get(reverse("usuarios:panel")).content.decode()
-    assert reverse("admin:index") in contenido
+    # Reunión del 10/12: «Clases» se gestiona en la app, ya no en la administración de Django.
+    assert reverse("usuarios:lista_clases") in contenido
     assert "Crear una tarea" not in contenido  # el administrador no crea tareas
 
 

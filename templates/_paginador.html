@@ -11,7 +11,7 @@
 {# Empieza oculto: paginar.js lo enseña solo si hay más de una página. Sin JavaScript no  #}
 {# aparece y la lista se ve entera.                                                       #}
 <nav class="paginador{% if sin_estado %} paginador--sin-estado{% endif %}" data-paginador="{{ de }}" aria-label="{{ que|default:'Páginas' }}"{% if total %} data-total="{{ total }}" data-desde="{{ desde|default:0 }}" data-url-anterior="{{ url_anterior|default:'' }}" data-url-siguiente="{{ url_siguiente|default:'' }}"{% endif %} hidden>
-  <button class="boton--aux" type="button" data-pag="-1"><span aria-hidden="true">‹</span> {{ anterior|default:"Anterior" }}</button>
+  <button class="boton--aux" type="button" data-pag="-1"><span aria-hidden="true">‹</span> <span class="paginador__palabra">{{ anterior|default:"Anterior" }}</span></button>
   <p class="paginador__estado" data-pag-estado></p>
-  <button class="boton--aux" type="button" data-pag="1"{% if final %} data-no-ultima="{{ de }}"{% endif %}>{{ siguiente|default:"Siguiente" }} <span aria-hidden="true">›</span></button>
+  <button class="boton--aux" type="button" data-pag="1"{% if final %} data-no-ultima="{{ de }}"{% endif %}><span class="paginador__palabra">{{ siguiente|default:"Siguiente" }}</span> <span aria-hidden="true">›</span></button>
 </nav>

@@ -1,7 +1,7 @@
 from django.contrib.auth.views import LogoutView
 from django.urls import path
 
-from . import views
+from . import views, views_clases
 
 app_name = "usuarios"
 
@@ -35,4 +35,10 @@ urlpatterns = [
     path("usuarios/<int:pk>/eliminar/", views.eliminar_cuenta, name="eliminar"),
     # HU-01-04: tutor y familiar de cada estudiante (solo el administrador).
     path("usuarios/vinculos/", views.vinculos, name="vinculos"),
+    # Reunión del 10/12: las clases desde la app (antes, desde la administración de Django).
+    path("clases/", views_clases.lista, name="lista_clases"),
+    path("clases/nueva/", views_clases.crear, name="crear_clase"),
+    path("clases/<int:pk>/", views_clases.editar, name="editar_clase"),
+    path("clases/<int:pk>/tutor/", views_clases.tutor, name="tutor_clase"),
+    path("clases/<int:pk>/eliminar/", views_clases.eliminar, name="eliminar_clase"),
 ]

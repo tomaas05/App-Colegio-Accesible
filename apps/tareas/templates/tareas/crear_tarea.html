@@ -48,11 +48,14 @@
 
       <fieldset class="grupo">
         <legend>Imagen de la tarea</legend>
-        <div class="bloque">
-          <p class="campo__ayuda">Sube una imagen de tu equipo o busca un pictograma.</p>
+        {# Reunión del 10/12: «Subir foto» y «Elegir pictograma», juntos en la misma parte (antes, #}
+        {# en dos: quien no pasaba de página no sabía que podía elegir un pictograma).            #}
+        <div class="bloque imagen-o-picto">
+          <p class="campo__ayuda">Elige una de las dos: sube una foto de tu equipo o busca un pictograma.</p>
           {% include "tareas/_campo.html" with campo=form.imagen %}
+          <p class="imagen-o-picto__o" aria-hidden="true">o</p>
+          {% include "tareas/_buscador_pictograma.html" with campo=form.arasaac_id_tarea.html_name elegido=form.pictograma_elegido %}
         </div>
-        <div class="bloque">{% include "tareas/_buscador_pictograma.html" with campo=form.arasaac_id_tarea.html_name elegido=form.pictograma_elegido %}</div>
         <div class="bloque">{% include "tareas/_campo.html" with campo=form.descripcion_imagen %}</div>
       </fieldset>
 

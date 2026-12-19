@@ -5,10 +5,9 @@
 {% if not t.es_plan_b %}{% with trabajo=t.asignacion.reprografia %}{% if trabajo %}
 {% include "centro/_reprografia_datos.html" with trabajo=trabajo only %}
 {% endif %}{% endwith %}{% endif %}
-{# HU-05-04 · En la tarea «Comedor» del encargado de hoy, ya empezada: ir a anotar quién come. #}
-{% if t.en_curso and t.asignacion.comedor_del_dia %}
-<a class="boton boton--mediano comedor__ir" href="{% url 'centro:comedor_hoy' %}"><span aria-hidden="true">🍽️</span> Anotar quién come</a>
-{% endif %}
+{# HU-05-04 · Reunión del 10/12: en la tarea «Comedor» ya no hay botón «Anotar quién come».  #}
+{# Al pulsar «Empezar» se va directamente a anotar (agenda.views.empezar) y, con la tarea en #}
+{# marcha, su tarjeta de «Tareas de hoy» también lleva allí (agenda/dia.html).               #}
 {# HU-05-06 · En la tarea «Reparto del menú» del que lo reparte este mes, ya empezada: ir a  #}
 {# anotar a quién le ha dado el menú.                                                         #}
 {% if t.en_curso and t.asignacion.reparto_menu %}

@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block titulo %}¿Cambiar el tutor de {{ clase.nombre }}? · Despega{% endblock %}
+{% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}">{% endblock %}
+
+{# Reunión del 10/12 · La pregunta de HU-01-05 para toda una clase: algunos estudiantes ya   #}
+{# tenían otro tutor. Como «¿Cambiar el tutor?» de Vínculos: «Cancelar» a la izquierda y con #}
+{# el foco; «Sí, cambiar» manda lo mismo, ya confirmado.                                     #}
+{% block pantalla %}pantalla--estrecha{% endblock %}
+{% block volver %}{% url 'usuarios:editar_clase' clase.pk as atras %}{% include "_volver.html" with url=atras texto="Editar clase" etiqueta="Volver a Editar clase sin cambiar nada" only %}{% endblock %}
+{% block h1 %}Tutor de la clase{% endblock %}
+{% block sub %}<span class="barra__sub">{{ clase.nombre }} · {{ clase.curso_escolar }}</span>{% endblock %}
+
+{% block contenido %}
+{% with nuevo=cambio.tutor n=cambio.cambian|length %}
+<section class="baja" aria-labelledby="cambiar-tutor-titulo" aria-describedby="cambiar-tutor-texto">
+  <h2 id="cambiar-tutor-titulo">¿Cambiar el tutor de {{ clase.nombre }}?</h2>
+  <ul class="baja__lista" id="cambiar-tutor-texto">
+    <li>{{ nuevo.get_full_name }} será el tutor de {{ n }} estudiante{{ n|pluralize }}.</li>
+    <li>{% if cambio.tareas %}{{ cambio.tareas }} tarea{{ cambio.tareas|pluralize }} de sus agendas pasa{{ cambio.tareas|pluralize:"n" }} a {{ nuevo.get_full_name }}.{% else %}No hay tareas que pasar: sus tutores no les han puesto ninguna que siga en su agenda.{% endif %}</li>
+    <li>{% for t in cambio.anteriores %}{{ t.get_full_name }}{% if not forloop.last %}{% if forloop.revcounter == 2 %} y {% else %}, {% endif %}{% endif %}{% endfor %} deja{{ cambio.anteriores|length|pluralize:"n" }} de ver{% if cambio.con_otro|length == 1 %}lo{% else %}los{% endif %}.</li>
+    <li>Los estudiantes entran igual y ven su agenda sin cambios.</li>
+  </ul>
+  <div class="baja__botones">
+    <a class="boton boton--aux" href="{% url 'usuarios:editar_clase' clase.pk %}" autofocus>Cancelar</a>
+    <form method="post" action="{% url 'usuarios:tutor_clase' clase.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="tutor" value="{{ nuevo.pk }}">
+      <button class="boton boton--principal" type="submit" name="confirmado" value="1">Sí, cambiar</button>
+    </form>
+  </div>
+</section>
+{% endwith %}
+{% endblock %}

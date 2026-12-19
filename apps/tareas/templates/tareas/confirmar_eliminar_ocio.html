@@ -1,11 +1,11 @@
-{% extends "base.html" %}
+{% extends "base_estudiante.html" %}
 {% load static botones %}
 
 {% block titulo %}Borrar tarea de ocio · Despega{% endblock %}
 {% block estilos %}<link rel="stylesheet" href="{% static 'css/usuarios.css' %}"><link rel="stylesheet" href="{% static 'css/tarea.css' %}">{% endblock %}
 
 {% block pantalla %}pantalla--estrecha{% endblock %}
-{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver.html" with url=atras texto="Mis tareas" etiqueta="Volver a Mis tareas de ocio" only %}{% endblock %}
+{% block volver %}{% url 'tareas:mis_tareas_ocio' as atras %}{% include "_volver_picto.html" with url=atras texto="Mis tareas" picto="pelota" etiqueta="Mis tareas, volver a Mis tareas de ocio" only %}{% endblock %}
 {% block h1 %}Borrar tarea de ocio{% endblock %}
 
 {% block contenido %}

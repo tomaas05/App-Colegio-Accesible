@@ -71,10 +71,10 @@ def revisar(page, nombre, ancho, alto):
 
 
 def otro_dia():
-    """Un día de esta semana que no es hoy."""
-    hoy = timezone.localdate()
-    lunes = hoy - timedelta(days=hoy.weekday())
-    return lunes if hoy != lunes else lunes + timedelta(days=1)
+    """Un día lectivo de la semana de HOY (el día fijo de estas pruebas, no el real: en fin de
+    semana son semanas distintas y el enlace no existía)."""
+    lunes = HOY - timedelta(days=HOY.weekday())
+    return lunes if HOY != lunes else lunes + timedelta(days=1)
 
 
 @pytest.mark.parametrize("nombre", RESOLUCIONES)

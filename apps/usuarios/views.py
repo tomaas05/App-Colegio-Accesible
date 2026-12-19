@@ -53,6 +53,7 @@ from .navegacion import (  # noqa: F401 (OPCIONES_POR_ROL se importaba de aquí)
     opciones_de,
 )
 from .permisos import admin_requerido
+from .sesion import alargar_sesion_de_estudiante
 from .texto import coincide, normalizar
 from .vinculos import estudiantes_de, guardar_vinculos, pide_confirmar, tareas_que_pasan
 
@@ -216,6 +217,8 @@ def entrar_estudiante(request, codigo):
         form = Formulario(request.POST, usuario=estudiante.usuario)
         if form.is_valid():
             login(request, estudiante.usuario, backend=BACKEND_ESTUDIANTE)
+            # Reunión del 10/12: su sesión no se cierra sola, solo con «Salir» (sesion.py).
+            alargar_sesion_de_estudiante(request)
             # PA7: entra en su propia agenda; la agenda solo enseña la del usuario con sesión.
             return redirect(_siguiente(request) or destino_tras_entrar(estudiante.usuario))
     else:
@@ -342,6 +345,8 @@ TEXTO_CAMBIOS = {
     "usuario": "el usuario",
     "correo": "el correo",
     "estado": "el estado",
+    "tutor": "su tutor",
+    "familiar": "su familiar",
 }
 
 
@@ -352,7 +357,7 @@ def _lista_en_texto(partes):
     return ", ".join(partes[:-1]) + " y " + partes[-1]
 
 
-def _mensaje_cambios(cuenta, cambios):
+def _mensaje_cambios(cuenta, cambios, pasadas=0):
     nombre = cuenta.get_full_name()
     if not cambios:
         return f"No has cambiado nada en la cuenta de {nombre}."
@@ -361,12 +366,17 @@ def _mensaje_cambios(cuenta, cambios):
     if "clase" in cambios:
         estudiante = cuenta.estudiante
         texto += f" Ahora está en {estudiante.clase.nombre}"
-        if estudiante.tutor_id:
+        if estudiante.tutor_id and "tutor" not in cambios:
             texto += (
                 f" y sigue con su tutor, {estudiante.tutor.get_full_name()}"
-                " (se cambia en «Vínculos»)"
+                " (se cambia en el paso «Su tutor»)"
             )
         texto += "."
+    if "tutor" in cambios and cuenta.estudiante.tutor_id:
+        texto += f" Su tutor ahora es {cuenta.estudiante.tutor.get_full_name()}."
+    if pasadas:
+        pasan = _plural(pasadas, "tarea ha pasado", "tareas han pasado")
+        texto += f" {pasan.capitalize()} a {cuenta.estudiante.tutor.first_name}."
     if "estado" in cambios:
         texto += (
             " Ya puede entrar."
@@ -381,7 +391,10 @@ def _mensaje_cambios(cuenta, cambios):
 def editar_cuenta(request, pk):
     """B23 · Editar cuenta (PA1 a PA5), activar o desactivar y restablecer la contraseña."""
     cuenta = get_object_or_404(
-        Usuario.objects.select_related("estudiante__clase", "estudiante__tutor"), pk=pk
+        Usuario.objects.select_related(
+            "estudiante__clase", "estudiante__tutor", "estudiante__familiar"
+        ),
+        pk=pk,
     )
     aqui = reverse("usuarios:editar", args=[cuenta.pk])
     puede_restablecer = edicion.puede_restablecer(cuenta, request.user)
@@ -399,9 +412,20 @@ def editar_cuenta(request, pk):
         form = EditarCuentaForm(request.POST, request.FILES, cuenta=cuenta, quien=request.user)
     else:
         form = EditarCuentaForm(cuenta=cuenta, quien=request.user)
+    confirmar_tutor = None
     if form.is_bound and form.is_valid():
-        messages.success(request, _mensaje_cambios(cuenta, form.guardar()))
-        return redirect("usuarios:lista")
+        # HU-01-05 también aquí (reunión del 10/12): si cambia un tutor que ya tenía, antes se
+        # pregunta. Con JavaScript, en la ventana de siempre; sin él, en el paso «Su tutor»,
+        # con una casilla para confirmarlo.
+        if cuenta.es_estudiante:
+            tutor, _ = form.vinculos_elegidos()
+            if pide_confirmar(cuenta.estudiante, tutor) and not request.POST.get("confirmado"):
+                confirmar_tutor = {"nuevo": tutor}
+        if confirmar_tutor is None:
+            cambios = form.guardar()
+            pasadas = form.cambio_vinculos.tareas_pasadas if cuenta.es_estudiante else 0
+            messages.success(request, _mensaje_cambios(cuenta, cambios, pasadas))
+            return redirect("usuarios:lista")
 
     # HU-01-03: lo que se borraría con la cuenta o por qué no se puede (B24).
     baja = bajas.baja_de(cuenta, request.user)
@@ -418,6 +442,11 @@ def editar_cuenta(request, pk):
             "temporal": temporal,
             "es_propia": cuenta.pk == request.user.pk,
             "baja": baja,
+            # Tutor y familiar (reunión del 10/12): el paso por el que se abre al venir desde
+            # «Cambiar» de la lista, la pregunta sin JavaScript y lo que dice la ventana.
+            "parte": request.GET.get("parte", ""),
+            "confirmar_tutor": confirmar_tutor,
+            "pasan": tareas_que_pasan(cuenta.estudiante).count() if cuenta.es_estudiante else 0,
         },
     )
 

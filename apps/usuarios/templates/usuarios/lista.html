@@ -19,9 +19,10 @@
 {% block contenido %}
 {% include "usuarios/_mensajes.html" %}
 
-{# Buscar y filtrar: plegado; con filtros puestos, base.js lo abre en pantallas anchas. #}
+{# Buscar y filtrar: plegado, para que quepan más cuentas; con filtros puestos, base.js lo   #}
+{# abre en pantallas anchas. Reunión del 10/12: el título dice por qué se puede filtrar.    #}
 <details class="plegable plegable--solo"{% if filtros_url %} data-abrir-ancho{% endif %}>
-  <summary>Buscar y filtrar · <span id="cuantas">{{ pagina.paginator.count }} cuenta{{ pagina.paginator.count|pluralize }}{% if filtros_url %} con estos filtros{% endif %}</span></summary>
+  <summary>Buscar y filtrar por rol o clase · <span id="cuantas">{{ pagina.paginator.count }} cuenta{{ pagina.paginator.count|pluralize }}{% if filtros_url %} con estos filtros{% endif %}</span></summary>
   <form class="admin__filtros" method="get" role="search" aria-label="Buscar y filtrar cuentas">
     <div class="campo">
       <label for="filtro-q">Buscar</label>
@@ -63,12 +64,16 @@
           {{ cuenta.get_full_name }}
           <span class="tabla__sub">{% if cuenta.es_estudiante %}Código {{ cuenta.estudiante.codigo_estudiante }}{% else %}{{ cuenta.username }}{% endif %}</span>
         </th>
-        <td role="cell" data-columna="Rol">{{ cuenta.get_rol_display }}</td>
+        <td role="cell" data-columna="Rol"><span class="chip-rol chip-rol--{{ cuenta.rol }}">{{ cuenta.get_rol_display }}</span></td>
         <td role="cell" data-columna="Clase"{% if not cuenta.es_estudiante %} class="tabla__vacia"{% endif %}>{% if cuenta.es_estudiante %}{{ cuenta.estudiante.clase.nombre }}{% else %}—{% endif %}</td>
         <td role="cell" data-columna="Vínculos">
           {% if cuenta.es_estudiante %}
-          {{ cuenta.estudiante.tutor.get_full_name|default:"Sin tutor" }} · {{ cuenta.estudiante.familiar.get_full_name|default:"Sin familiar" }}
-          <a class="tabla__enlace" href="{% url 'usuarios:vinculos' %}?estudiante={{ cuenta.estudiante.codigo_estudiante|urlencode }}">Cambiar<span class="visualmente-oculto"> los vínculos de {{ cuenta.get_full_name }}</span></a>
+          {# Reunión del 10/12: cada vínculo en su línea y con su nombre, para leerlo de un vistazo. #}
+          {% with tutor=cuenta.estudiante.tutor familiar=cuenta.estudiante.familiar %}
+          <span class="vinculo"><span class="vinculo__que">Tutor:</span> {% if tutor %}{{ tutor.get_full_name }}{% else %}<em class="vinculo__falta">sin tutor</em>{% endif %}</span>
+          <span class="vinculo"><span class="vinculo__que">Familiar:</span> {% if familiar %}{{ familiar.get_full_name }}{% else %}<em class="vinculo__falta">sin familiar</em>{% endif %}</span>
+          {% endwith %}
+          <a class="tabla__enlace" href="{% url 'usuarios:editar' cuenta.pk %}?parte=vinculos">Cambiar<span class="visualmente-oculto"> los vínculos de {{ cuenta.get_full_name }}</span></a>
           {% elif cuenta.rol == "tutor" %}{{ cuenta.n_tutorizados }} estudiante{{ cuenta.n_tutorizados|pluralize }} a su cargo
           {% elif cuenta.rol == "familiar" %}Familiar de {{ cuenta.n_familiares }} estudiante{{ cuenta.n_familiares|pluralize }}
           {% elif cuenta.rol == "profesional" %}Atiende a {{ cuenta.n_atendidos }} estudiante{{ cuenta.n_atendidos|pluralize }}
