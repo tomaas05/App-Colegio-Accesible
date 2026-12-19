@@ -77,6 +77,14 @@ def test_el_estudiante_que_abre_la_portada_sigue_dentro(client, datos):
     assert client.get(reverse("horario:inicio")).status_code == 200
 
 
+def test_una_cuenta_desactivada_sale_aunque_le_quede_sesion(client, datos):
+    """Con un mes de sesión, dar de baja la cuenta tiene que cortarla en el momento."""
+    entrar_lucia(client)
+    Usuario.objects.filter(estudiante__codigo_estudiante="A01").update(is_active=False)
+    assert client.get(reverse("horario:inicio")).status_code == 302
+    assert client.get(reverse("inicio")).status_code == 200  # la portada, no su semana
+
+
 # --- Adultos: una jornada de 12 horas ------------------------------------------------
 
 

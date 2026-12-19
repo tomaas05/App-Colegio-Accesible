@@ -271,13 +271,18 @@ def asignar_ya_tiene(request):
     aviso si se solapa con la hora. Lo pide HTMX desde «Asignar» al cambiar algo (sin
     JavaScript no sale, y al guardar se comprueba igual). Solo los estudiantes de quien
     asigna (estudiantes_de)."""
-    ids = [int(i) for i in request.GET.getlist("estudiantes") if i.isdigit()]
+    ids = [int(i) for i in request.GET.getlist("estudiantes") if i.isdecimal()]
     dias = sorted(
-        {int(d) for d in request.GET.getlist("dias_semana") if d.isdigit() and 1 <= int(d) <= 7}
+        {int(d) for d in request.GET.getlist("dias_semana") if d.isdecimal() and 1 <= int(d) <= 7}
     )
     inicio = _hora_o_none(request.GET.get("hora_inicio"))
     fin = _hora_o_none(request.GET.get("hora_fin"))
     if inicio and fin and fin <= inicio:
+        inicio = fin = None
+    desde = _fecha_o_none(request.GET.get("vigencia_desde"))
+    hasta = _fecha_o_none(request.GET.get("vigencia_hasta"))
+    # Con las fechas al revés o ya pasadas no se puede decir que esa hora esté libre.
+    if hasta and hasta < max(desde or hasta, timezone.localdate()):
         inicio = fin = None
     estudiantes = (
         estudiantes_de(request.user)
@@ -287,14 +292,7 @@ def asignar_ya_tiene(request):
     filas = [
         (
             estudiante,
-            planificacion.ya_tiene(
-                estudiante,
-                dias,
-                _fecha_o_none(request.GET.get("vigencia_desde")),
-                _fecha_o_none(request.GET.get("vigencia_hasta")),
-                inicio,
-                fin,
-            ),
+            planificacion.ya_tiene(estudiante, dias, desde, hasta, inicio, fin),
         )
         for estudiante in estudiantes
     ]
@@ -1128,7 +1126,11 @@ def editar_tarea_ocio(request, asignacion_id):
         tarea__ambito=Ambito.OCIO,
     )
     if request.method == "POST":
-        form = TareaOcioForm(request.POST, tiene_imagen=bool(asignacion.tarea.imagen))
+        form = TareaOcioForm(
+            request.POST,
+            tiene_imagen=bool(asignacion.tarea.imagen),
+            initial={"fecha": asignacion.vigencia_desde},
+        )
         if form.is_valid():
             datos = form.cleaned_data
             fecha = datos["fecha"]

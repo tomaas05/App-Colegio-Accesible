@@ -969,6 +969,7 @@
   background: var(--menta);
   border-style: double;
   border-width: 0.3rem;
+  padding: 0.1rem 0; /* el borde más ancho no quita sitio: el número no baja de línea */
 }
 .dia-elegir:has(input:checked) .dia-elegir__numero {
   font-weight: 800;
@@ -1015,9 +1016,31 @@
   font-weight: 700;
   color: var(--petroleo);
 }
+/* Caja de alto fijo, como la de los pictogramas: las que no caben pasan de página. */
+.js .ya-tiene__caja.encaja {
+  flex: none;
+  height: min(14rem, 30dvh);
+  /* Sin el margen negativo de .encaja--interior: en el móvil la parte no tiene relleno y la
+     caja se salía 8 px por cada lado. Dentro no hay nada que reciba el foco. */
+  margin: 0;
+  padding: 0;
+}
+/* En el móvil cabe una tarea con su nombre, sus días y «Se solapa». */
+@media (max-width: 47.99rem) {
+  .js .ya-tiene__caja.encaja {
+    height: 8.5rem;
+  }
+}
+/* Las dos horas en una fila también en el móvil: deja sitio a lo que ya tiene. */
+.horas-dos {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 7em), 1fr));
+  gap: var(--separacion);
+}
 .ya-tiene__quien {
-  margin: 0.2rem 0 0;
-  font-size: var(--letra-s);
+  flex-basis: 100%;
+  font-family: var(--fuente-titulos);
+  font-weight: 800;
+  color: var(--petroleo);
 }
 .ya-tiene__lista {
   display: flex;
@@ -1046,4 +1069,17 @@
 }
 .ya-tiene__marca {
   color: var(--error);
+}
+
+/* Ocio en el móvil con letra grande: el título del grupo ocupaba tres líneas y la parte no
+   cabía (decisión 0005). Se sigue leyendo; cada campo dice a la vista lo que se pide. */
+@media (max-width: 30rem) {
+  html[data-letra-grande] .grupo--ocio > legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

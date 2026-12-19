@@ -80,6 +80,10 @@
 
 /* En el móvil, cada dato en su línea («Come: 4 · Ana, Hugo…»): los nombres son largos. */
 @media (max-width: 47.99rem) {
+  /* Con una fecha larga («Miércoles, 9 de diciembre») la pantalla se pasaba 2 px a 360×640. */
+  .listado__incompleto {
+    padding-block: 0;
+  }
   /* «Sin terminar», en la línea del nombre de la clase: así cabe la clase entera. */
   .listado__tabla .listado__sin-terminar {
     display: inline-block;

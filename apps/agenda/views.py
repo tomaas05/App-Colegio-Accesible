@@ -297,7 +297,7 @@ def aviso_previo(request):
 def empezar(request, pk):
     """HU-02-03. Confirmar el inicio de una tarea."""
     try:
-        servicios.empezar(request.estudiante, pk)
+        ejecucion = servicios.empezar(request.estudiante, pk)
     except Asignacion.DoesNotExist:
         raise Http404 from None
     except servicios.ErrorDeAgenda as error:
@@ -305,7 +305,8 @@ def empezar(request, pk):
         return redirect("agenda:detalle", pk=pk)
     # Reunión del 10/12 (HU-05-04): al empezar la tarea «Comedor», directamente a anotar
     # quién come. Desde allí, «Volver a la tarea» lleva a «Terminar» y «No puedo hacerla».
-    if ComedorDelDia.objects.filter(asignacion_id=pk).exists():
+    # Si ha elegido un plan B, lo que empieza es otra tarea: se queda en ella.
+    if not ejecucion.plan_b_id and ComedorDelDia.objects.filter(asignacion_id=pk).exists():
         return redirect("centro:comedor_hoy")
     return redirect("agenda:detalle", pk=pk)
 

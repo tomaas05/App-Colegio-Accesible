@@ -26,5 +26,6 @@ testpaths = ["tests", "apps"]
 addopts = "-m 'not e2e' --strict-markers"
 markers = [
     "e2e: pruebas en navegador con Playwright y axe-core",
+    "aviso_previo: deja «En 5 minutos» (decisión 0009) en las pruebas de navegador; las demás lo quitan",
     "pregunta_del_dia: deja «¿Cómo ha ido el día?» (HU-06-01); las demás pruebas la quitan",
 ]

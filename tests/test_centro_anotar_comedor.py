@@ -135,6 +135,19 @@ def test_pa1_al_empezar_la_tarea_comedor_va_directo_a_anotar(entra, hugo):
     assert f'href="{tarea}"' in html(entra.get(URL))
 
 
+def test_con_un_plan_b_empezar_lleva_a_la_tarea_y_no_al_comedor(entra, hugo):
+    """Si no podía hacer el comedor y eligió otra tarea, «Empezar» empieza esa otra."""
+    asignacion = ComedorDelDia.objects.get(fecha=HOY).asignacion
+    regar = hugo.asignaciones.get(tarea__nombre="Regar las plantas").tarea
+    asignacion.ejecuciones.create(fecha=HOY, plan_b=regar, no_realizable_el=timezone.now())
+    tarea = reverse("agenda:detalle", args=[asignacion.pk])
+    respuesta = entra.post(reverse("agenda:empezar", args=[asignacion.pk]))
+    assert asignacion.ejecuciones.get(fecha=HOY).estado == EstadoEjecucion.EN_CURSO
+    assert respuesta["Location"] == tarea
+    agenda_de_hoy = html(entra.get(reverse("agenda:dia")))
+    assert f'href="{tarea}"' in agenda_de_hoy and f'href="{URL}"' not in agenda_de_hoy
+
+
 def test_las_demas_tareas_siguen_en_su_pantalla_al_empezar(client, datos, monkeypatch):
     lucia = est("A01")
     client.force_login(lucia.usuario)

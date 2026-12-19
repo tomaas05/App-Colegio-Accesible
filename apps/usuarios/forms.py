@@ -488,7 +488,6 @@ class EditarCuentaForm(forms.Form):
                 raise forms.ValidationError(motivo)
         return estado
 
-    @transaction.atomic
     def vinculos_elegidos(self):
         """(tutor, familiar) tras validar. Si el envío no los trae, se quedan los que tiene:
         un campo que no llega no quita a nadie."""
@@ -498,6 +497,7 @@ class EditarCuentaForm(forms.Form):
         familiar = datos.get("familiar") if "familiar" in self.data else estudiante.familiar
         return tutor, familiar
 
+    @transaction.atomic
     def guardar(self):
         """Guarda los cambios ya validados. Devuelve qué ha cambiado, para el mensaje."""
         datos = self.cleaned_data
@@ -832,12 +832,12 @@ class ClaseForm(forms.ModelForm):
         return datos
 
     def bloques_de_estudiantes(self):
-        """Las casillas por la clase en la que está ahora cada uno, de 6 en 6 (sin
+        """Las casillas por la clase en la que está ahora cada uno, de 5 en 5 (sin
         desplazamiento: cada bloque es una parte del formulario)."""
         bloques = []
         for opcion in self["estudiantes"]:
             grupo = opcion.data["value"].instance.clase.nombre
-            if bloques and bloques[-1][0] == grupo and len(bloques[-1][2]) < 6:
+            if bloques and bloques[-1][0] == grupo and len(bloques[-1][2]) < 5:
                 bloques[-1][2].append(opcion)
             else:
                 bloques.append((grupo, bool(bloques) and bloques[-1][0] == grupo, [opcion]))

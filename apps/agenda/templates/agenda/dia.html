@@ -29,7 +29,7 @@
       {% for t in agenda.en_alcance %}
       {% url 'agenda:detalle' t.asignacion.pk as enlace %}
       {# Reunión del 10/12: la tarea «Comedor» ya empezada lleva a anotar quién come. #}
-      {% if t.en_curso and t.asignacion.comedor_del_dia %}{% url 'centro:comedor_hoy' as enlace %}{% endif %}
+      {% if t.en_curso and not t.es_plan_b and t.asignacion.comedor_del_dia %}{% url 'centro:comedor_hoy' as enlace %}{% endif %}
       {% if t == agenda.actual or not agenda.actual and t == agenda.siguiente %}
       {% include "agenda/_tarjeta.html" with inicio=True %}
       {% else %}

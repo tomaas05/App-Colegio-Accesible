@@ -355,8 +355,6 @@ a.tarjeta:hover {
   }
   .ejec--en-curso .tiempo__cuerpo {
     flex: 1 1 auto;
-  }
-  .ejec--en-curso .tiempo__cuerpo {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;

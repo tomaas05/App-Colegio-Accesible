@@ -54,7 +54,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
-    # El estudiante que vuelve a la portada sale de su sesión (antes, en un context processor).
+    # Quien ya ha entrado no ve la portada: va a su pantalla (reunión del 10/12).
     "apps.usuarios.middleware.PantallasDeEntradaConSesion",
     # Con una contraseña temporal solo se puede cambiarla o salir (HU-01-02).
     "apps.usuarios.middleware.CambiarContrasenaTemporal",

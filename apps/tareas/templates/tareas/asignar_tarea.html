@@ -65,11 +65,12 @@
       {# y si se solapa (HTMX, views.asignar_ya_tiene; al guardar se comprueba igual).         #}
       <fieldset class="parte parte--caja">
         <legend>A qué hora</legend>
-        <div class="admin__dos">
+        <div class="admin__dos horas-dos">
           {% include "tareas/_campo.html" with campo=form.hora_inicio %}
           {% include "tareas/_campo.html" with campo=form.hora_fin %}
         </div>
-        <div class="ya-tiene" id="ya-tiene" aria-live="polite" hx-get="{% url 'tareas:asignar_ya_tiene' %}" hx-trigger="load, change from:closest form" hx-include="closest form" hx-swap="innerHTML"></div>
+        <div class="ya-tiene__estado" id="ya-tiene-estado" role="status"></div>
+        <div class="ya-tiene" id="ya-tiene" hx-get="{% url 'tareas:asignar_ya_tiene' %}" hx-trigger="load, change from:closest form" hx-include="closest form" hx-swap="innerHTML"></div>
       </fieldset>
     </div>
   </div>

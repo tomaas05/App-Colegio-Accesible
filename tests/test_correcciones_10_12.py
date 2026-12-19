@@ -4,17 +4,27 @@ La sesión (puntos 1.1 y 1.2) tiene sus pruebas en test_sesion.py. Ninguna prueb
 la fecha ni de la hora reales.
 """
 
+from datetime import time, timedelta
 from pathlib import Path
 
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import timezone
 
 from apps.centro import visitas
 from apps.centro.models import AulaVisita
 from apps.perfil import colores
 from apps.perfil.models import Paleta
-from apps.tareas.models import Asignacion
+from apps.tareas import planificacion
+from apps.tareas.models import (
+    Ambito,
+    Asignacion,
+    ExcepcionAsignacion,
+    PermisoOcio,
+    Tarea,
+    TipoExcepcion,
+)
 from apps.usuarios.models import Clase, Estudiante, Usuario
 from apps.usuarios.navegacion import OPCIONES_POR_ROL
 
@@ -392,3 +402,105 @@ def test_el_color_elegido_se_pinta_en_las_pantallas_del_estudiante(client, datos
     hugo.perfil.save(update_fields=["paleta"])
     client.force_login(hugo.usuario)
     assert 'data-paleta="morado"' in client.get(reverse("agenda:dia")).content.decode()
+
+
+def test_editar_cuenta_se_guarda_entera_o_nada(client, datos, monkeypatch):
+    """Si falla el cambio de tutor o de familiar, la clase tampoco se queda cambiada."""
+
+    def falla(*args, **kwargs):
+        raise RuntimeError("se cayó a medias")
+
+    monkeypatch.setattr("apps.usuarios.forms.guardar_vinculos", falla)
+    admin = como(client, "admin")
+    lucia, url, datos_form = editar_lucia(clase=ptval(2).pk)
+    with pytest.raises(RuntimeError):
+        admin.post(url, datos_form)
+    lucia.refresh_from_db()
+    assert lucia.clase == ptval(1)
+
+
+# --- «Asignar»: lo que ya tiene dice lo mismo que se comprobará al guardar ---------------
+
+HOY = timezone.localdate()
+# El próximo jueves: solo se mira de hoy en adelante.
+JUEVES = HOY + timedelta(days=(3 - HOY.weekday()) % 7 + 7)
+
+
+def ya_tiene_mochila(horas=(time(9, 5), time(9, 10)), desde=JUEVES, hasta=JUEVES):
+    """Las filas de «Preparar la mochila» de Lucía (9:00 a 9:15) y el choque al guardar."""
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    filas = planificacion.ya_tiene(lucia, [4], desde, hasta, *horas)
+    choque = planificacion.choque_en_serie(lucia, [4], *horas, desde, hasta)
+    return any(y.se_solapa for y in filas), choque is not None
+
+
+def excepcion_mochila(**campos):
+    mochila = Asignacion.objects.get(
+        estudiante__codigo_estudiante="A01", tarea__nombre="Preparar la mochila"
+    )
+    Asignacion.objects.filter(pk=mochila.pk).update(vigencia_desde=JUEVES - timedelta(days=9))
+    return ExcepcionAsignacion.objects.create(
+        asignacion=mochila, fecha=JUEVES, creada_por=mochila.asignado_por, **campos
+    )
+
+
+def test_ya_tiene_no_avisa_de_una_tarea_cancelada_ese_dia(datos):
+    excepcion_mochila(tipo=TipoExcepcion.CANCELADA)
+    assert ya_tiene_mochila() == (False, False)
+    # El jueves siguiente sí la tiene.
+    assert ya_tiene_mochila(hasta=JUEVES + timedelta(days=7)) == (True, True)
+
+
+def test_ya_tiene_avisa_de_la_hora_cambiada_un_solo_dia(datos):
+    """Antes decía «Esa hora está libre» y al guardar daba error."""
+    excepcion_mochila(tipo=TipoExcepcion.MODIFICADA, hora_inicio=time(15), hora_fin=time(15, 30))
+    assert ya_tiene_mochila((time(15, 10), time(15, 20))) == (True, True)
+    assert ya_tiene_mochila() == (False, False)
+
+
+def test_ya_tiene_aguanta_datos_raros_y_fechas_al_reves(client, datos):
+    lucia = Estudiante.objects.get(codigo_estudiante="A01")
+    tutor, url = como(client, "tutor"), reverse("tareas:asignar_ya_tiene")
+    raro = {"estudiantes": ["²", "abc", "9" * 30], "dias_semana": ["²", "8"], "hora_inicio": "x"}
+    assert tutor.get(url, raro).status_code == 200
+    al_reves = {
+        "estudiantes": [lucia.pk],
+        "dias_semana": ["1"],
+        "hora_inicio": "15:00",
+        "hora_fin": "15:10",
+        "vigencia_desde": "2099-12-20",
+        "vigencia_hasta": "2099-12-10",
+    }
+    assert "está libre" not in tutor.get(url, al_reves).content.decode()
+
+
+def test_editar_ocio_con_un_error_no_pierde_el_dia_que_tenia(client, datos):
+    """Una tarea de ocio de hace días: si el formulario vuelve con un error, su día sigue ahí."""
+    leo = Estudiante.objects.select_related("usuario").get(codigo_estudiante="A04")
+    PermisoOcio.objects.update_or_create(estudiante=leo, defaults={"permitido": True})
+    antes = timezone.localdate() - timedelta(days=20)
+    tarea = Tarea.objects.create(
+        nombre="Dibujar",
+        descripcion_imagen="Dibujar",
+        ambito=Ambito.OCIO,
+        creador=leo.usuario,
+    )
+    asignacion = Asignacion.objects.create(
+        tarea=tarea,
+        estudiante=leo,
+        asignado_por=leo.usuario,
+        hora_inicio=time(18),
+        hora_fin=time(18, 30),
+        dias_semana=[antes.isoweekday()],
+        vigencia_desde=antes,
+        vigencia_hasta=antes,
+    )
+    client.force_login(leo.usuario)
+    url = reverse("tareas:editar_tarea_ocio", args=[asignacion.pk])
+    for respuesta in (
+        client.get(url),
+        client.post(url, {"nombre": "Dibujar", "fecha": antes, "hora_inicio": "", "hora_fin": ""}),
+    ):
+        valores = [str(v) for v, _ in respuesta.context["form"].fields["fecha"].widget.choices]
+        assert respuesta.status_code == 200 and valores[0] == antes.isoformat()
+        assert valores == sorted(valores) and len(valores) == 8

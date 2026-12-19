@@ -311,9 +311,8 @@ def test_buscador_de_pictogramas_con_resultados_y_un_paso(
     assert page.url.endswith("/tareas/crear/")
 
     opcion = page.get_by_role("radio", name="perro guía")
-    if not opcion.is_visible():
-        page.locator(".pictos .siguiente, .pictos .paginador button").last.click()
-
+    # En otra página de los resultados si no cabe: `ir_a` espera a que se repartan.
+    ir_a(page, "input[data-picto-nombre='perro guía']")
     opcion.check(force=True)
     assert opcion.is_checked()
     assert page.input_value("#id_descripcion_imagen") == "perro guía"

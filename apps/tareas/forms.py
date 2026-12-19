@@ -435,7 +435,7 @@ class TareaOcioForm(ConPictograma, forms.Form):
         # Al cambiar una tarea de otro día, ese día también se puede dejar.
         actual = self.initial.get("fecha")
         if isinstance(actual, date) and actual not in dias:
-            dias.insert(0, actual)
+            dias = sorted([*dias, actual])
         self.dias = dias
         self.fields["fecha"].widget.choices = [(d.isoformat(), d.isoformat()) for d in dias]
 

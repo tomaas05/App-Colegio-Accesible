@@ -10,7 +10,7 @@ Se lanzan con:  pytest -m e2e tests/e2e/test_listado_comedor.py
 
 import io
 from collections import Counter
-from datetime import timedelta
+from datetime import date, timedelta
 
 import pytest
 from django.urls import reverse
@@ -18,7 +18,7 @@ from playwright.sync_api import expect
 from pypdf import PdfReader
 
 from apps.centro import listado
-from apps.centro.models import ClaseComedorTerminada
+from apps.centro.models import AsistenciaComedor, ClaseComedorTerminada
 from apps.usuarios.models import Usuario
 from tests.e2e.ayudas import RESOLUCIONES as COMUNES
 from tests.e2e.ayudas import con_sesion, ir_a, revisar, sin_errores_axe
@@ -74,6 +74,21 @@ def test_b68_en_cada_tamano(live_server, admin, nombre, cual):
     expect(page.get_by_role("link", name="Descargar PDF")).to_be_visible()
     if cual == "incompleto":
         expect(page.get_by_text("Listado incompleto: faltan por anotar PTVAL 2.")).to_be_visible()
+
+
+def test_b68_una_fecha_larga_tambien_cabe(live_server, admin):
+    """«Miércoles, 9 de diciembre» ocupa más que «Lunes, 7 de…»: a 360×640 se pasaba 2 px y la
+    prueba de arriba fallaba solo algunos días del año."""
+    dia = date(2026, 12, 9)
+    incompleto = dias_anotados()["incompleto"]
+    if incompleto != dia:
+        for modelo in (ClaseComedorTerminada, AsistenciaComedor):
+            modelo.objects.filter(fecha=dia).delete()
+            modelo.objects.filter(fecha=incompleto).update(fecha=dia)
+    tamano(admin, "movil-360")
+    admin.goto(f"{live_server.url}{URL}?dia={dia:%Y-%m-%d}")
+    expect(admin.get_by_text("Listado incompleto: faltan por anotar PTVAL 2.")).to_be_visible()
+    revisar(admin)
 
 
 def test_con_el_teclado_elegir_el_dia_ver_y_descargar(live_server, admin, tmp_path):
